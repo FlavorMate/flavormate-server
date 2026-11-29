@@ -1,12 +1,12 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.extensions.importExport.plugins.ldJson.serializers
 
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.module.kotlin.convertValue
 import de.flavormate.extensions.importExport.plugins.ldJson.models.types.LDJsonSchema
 import de.flavormate.extensions.importExport.plugins.ldJson.models.types.step.LDJsonHowToSection
 import de.flavormate.extensions.importExport.plugins.ldJson.models.types.step.LDJsonHowToStep
 import de.flavormate.extensions.importExport.plugins.ldJson.models.types.step.LDJsonStep
+import tools.jackson.databind.JsonNode
+import tools.jackson.module.kotlin.convertValue
 
 class LDJsonStepDeserializer : LDJsonDeserializer<List<LDJsonStep>>() {
   override fun handleArray(node: JsonNode): List<LDJsonStep>? =

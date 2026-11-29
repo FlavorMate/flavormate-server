@@ -1,8 +1,6 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.extensions.importExport.plugins.ldJson.services.importer
 
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.module.kotlin.treeToValue
 import com.fleeksoft.ksoup.Ksoup
 import com.fleeksoft.ksoup.network.parseGetRequestBlocking
 import com.fleeksoft.ksoup.nodes.Document
@@ -13,8 +11,12 @@ import de.flavormate.extensions.importExport.plugins.ldJson.models.LDJsonRecipe
 import de.flavormate.shared.extensions.stripHTMLTags
 import de.flavormate.utils.URLUtils
 import org.apache.hc.core5.net.URIBuilder
+import tools.jackson.databind.JsonNode
+import tools.jackson.module.kotlin.treeToValue
 
-class IEPluginLDJsonDownloader(private val context: IEPluginContext) {
+class IEPluginLDJsonDownloader(
+  private val context: IEPluginContext,
+) {
   private val objectMapper
     get() = context.objectMapper
 
@@ -29,7 +31,10 @@ class IEPluginLDJsonDownloader(private val context: IEPluginContext) {
   private fun fetchHTML(uriBuilder: URIBuilder) =
     Ksoup.parseGetRequestBlocking(uriBuilder.toString())
 
-  private fun processHTML(html: Document, uriBuilder: URIBuilder): LDJsonRecipe {
+  private fun processHTML(
+    html: Document,
+    uriBuilder: URIBuilder,
+  ): LDJsonRecipe {
     // Extract all <script> tags containing ld+json data
     val jsonLdElements: Elements = html.select("script[type=application/ld+json]")
 

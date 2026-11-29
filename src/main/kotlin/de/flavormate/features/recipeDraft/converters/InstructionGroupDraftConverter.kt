@@ -1,44 +1,39 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.features.recipeDraft.converters
 
-import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.module.kotlin.convertValue
+import de.flavormate.configuration.jackson.CustomObjectMapper
 import de.flavormate.features.recipeDraft.daos.models.instructions.RecipeDraftInstructionGroupEntity
 import jakarta.persistence.AttributeConverter
 import jakarta.persistence.Converter
+import tools.jackson.module.kotlin.convertValue
 
 /**
- * Converts a set of `RecipeDraftInstructionGroupEntity` objects to a set of maps for database
- * storage and vice versa.
+ * Converts recipe draft instruction groups between entity objects and database-storable map
+ * structures.
  *
- * This converter is designed to facilitate the persistence of complex instruction group structures
- * as JSON within the database. It transforms the `RecipeDraftInstructionGroupEntity` objects into a
- * format suitable for storage and reconstructs them upon retrieval.
+ * This converter serializes a list of `RecipeDraftInstructionGroupEntity` instances into a
+ * JSON-compatible list of maps for persistence, and reconstructs the entity list from that stored
+ * representation when loading data from the database.
  *
- * Features:
- * - Leverages Jackson's `ObjectMapper` for efficient serialization and deserialization.
- * - Provides null safety by returning `null` when the input is `null`.
- * - Compatible with JPA's `@Convert` annotation for easy integration with entity fields.
+ * Conversion is delegated to the configured custom object mapper, ensuring that the same mapping
+ * rules are applied consistently across serialization and deserialization. Null values are
+ * preserved in both directions, allowing absent instruction group data to remain unset.
  */
 @Converter
 class InstructionGroupDraftConverter :
   AttributeConverter<List<RecipeDraftInstructionGroupEntity>, List<Map<String, Any?>>> {
   override fun convertToDatabaseColumn(
-    attribute: List<RecipeDraftInstructionGroupEntity>?
+    attribute: List<RecipeDraftInstructionGroupEntity>?,
   ): List<Map<String, Any?>>? {
     if (attribute == null) return null
-    val om = ObjectMapper().findAndRegisterModules()
-
-    return om.convertValue(attribute)
+    return CustomObjectMapper.instance.convertValue(attribute)
   }
 
   override fun convertToEntityAttribute(
-    dbData: List<Map<String, Any?>>?
+    dbData: List<Map<String, Any?>>?,
   ): List<RecipeDraftInstructionGroupEntity>? {
     if (dbData == null) return null
 
-    val om = ObjectMapper().findAndRegisterModules()
-
-    return om.convertValue(dbData)
+    return CustomObjectMapper.instance.convertValue(dbData)
   }
 }

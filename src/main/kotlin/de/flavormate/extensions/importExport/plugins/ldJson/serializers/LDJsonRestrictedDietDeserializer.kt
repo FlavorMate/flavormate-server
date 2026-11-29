@@ -1,8 +1,8 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.extensions.importExport.plugins.ldJson.serializers
 
-import com.fasterxml.jackson.databind.JsonNode
 import de.flavormate.extensions.importExport.plugins.ldJson.models.types.LDJsonRestrictedDiet
+import tools.jackson.databind.JsonNode
 
 class LDJsonRestrictedDietDeserializer : LDJsonDeserializer<LDJsonRestrictedDiet>() {
   private val prefix = "https://schema.org/"

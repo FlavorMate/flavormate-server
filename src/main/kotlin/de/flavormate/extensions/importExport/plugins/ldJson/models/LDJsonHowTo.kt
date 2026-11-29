@@ -2,10 +2,10 @@
 package de.flavormate.extensions.importExport.plugins.ldJson.models
 
 import com.fasterxml.jackson.annotation.JsonProperty
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize
 import de.flavormate.extensions.importExport.plugins.ldJson.models.types.step.LDJsonStep
 import de.flavormate.extensions.importExport.plugins.ldJson.serializers.LDJsonStepDeserializer
 import java.time.Duration
+import tools.jackson.databind.annotation.JsonDeserialize
 
 open class LDJsonHowTo : LDJsonCreativeWork() {
   @JsonProperty("@type") override val type = "HowTo"
