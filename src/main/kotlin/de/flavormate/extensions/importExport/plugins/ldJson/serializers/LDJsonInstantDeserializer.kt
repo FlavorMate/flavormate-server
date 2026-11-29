@@ -1,10 +1,10 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.extensions.importExport.plugins.ldJson.serializers
 
-import com.fasterxml.jackson.databind.JsonNode
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
+import tools.jackson.databind.JsonNode
 
 class LDJsonInstantDeserializer : LDJsonDeserializer<Instant>() {
   override fun handleArray(node: JsonNode): Instant? = null
@@ -16,9 +16,13 @@ class LDJsonInstantDeserializer : LDJsonDeserializer<Instant>() {
 
   override fun handleNumber(node: JsonNode): Instant? = null
 
-  private fun parseAsInstant(input: String): Instant? =
-    runCatching { Instant.parse(input) }.getOrNull()
+  private fun parseAsInstant(input: String): Instant? = runCatching {
+    Instant.parse(input)
+  }
+    .getOrNull()
 
-  private fun parseAsLocalDate(input: String, zone: ZoneOffset = ZoneOffset.UTC): Instant? =
-    runCatching { LocalDate.parse(input).atStartOfDay(zone).toInstant() }.getOrNull()
+  private fun parseAsLocalDate(
+    input: String,
+    zone: ZoneOffset = ZoneOffset.UTC,
+  ): Instant? = runCatching { LocalDate.parse(input).atStartOfDay(zone).toInstant() }.getOrNull()
 }

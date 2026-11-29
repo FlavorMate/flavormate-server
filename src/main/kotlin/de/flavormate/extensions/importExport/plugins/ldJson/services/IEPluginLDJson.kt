@@ -1,7 +1,6 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.extensions.importExport.plugins.ldJson.services
 
-import com.fasterxml.jackson.module.kotlin.readValue
 import de.flavormate.exceptions.FBadRequestException
 import de.flavormate.extensions.importExport.interfaces.IEPlugin
 import de.flavormate.extensions.importExport.models.IEPluginContext
@@ -25,6 +24,7 @@ import java.nio.file.Path
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import kotlin.io.path.createDirectories
+import tools.jackson.module.kotlin.readValue
 
 @ApplicationScoped
 class IEPluginLDJson(
@@ -68,7 +68,7 @@ class IEPluginLDJson(
     return inputs.map { input ->
       if (metadata.import.none { it.isImportSupported(input) }) {
         throw FBadRequestException(
-          message = "Unsupported import type ${input::class.simpleName} for ${metadata.name}"
+          message = "Unsupported import type ${input::class.simpleName} for ${metadata.name}",
         )
       }
 
@@ -89,7 +89,11 @@ class IEPluginLDJson(
    * - recipe1.json
    * - recipe2.json
    */
-  override fun export(inputs: List<IERecipe>, workDirectory: Path, context: IEPluginContext): Path {
+  override fun export(
+    inputs: List<IERecipe>,
+    workDirectory: Path,
+    context: IEPluginContext,
+  ): Path {
     val zipContent = workDirectory.resolve("zipContent").createDirectories()
 
     val exporter = IEPluginLDJsonExporter()
@@ -108,7 +112,7 @@ class IEPluginLDJson(
       workDirectory.resolve(
         "Export ${
                     LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss"))
-                }.zip"
+                }.zip",
       )
 
     ZipUtils.zipFile(sourceDir = zipContent, zipFile = zipFile)

@@ -2,9 +2,9 @@
 package de.flavormate.extensions.importExport.plugins.ldJson.models
 
 import com.fasterxml.jackson.annotation.JsonProperty
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize
 import de.flavormate.extensions.importExport.plugins.ldJson.models.types.LDJsonSchema
 import de.flavormate.extensions.importExport.plugins.ldJson.serializers.LDJsonImageDeserializer
+import tools.jackson.databind.annotation.JsonDeserialize
 
 open class LDJsonThing : LDJsonSchema(null) {
   @JsonProperty("@type") override val type: String = "Thing"
