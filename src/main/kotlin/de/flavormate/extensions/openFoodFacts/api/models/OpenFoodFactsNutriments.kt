@@ -2,8 +2,8 @@
 package de.flavormate.extensions.openFoodFacts.api.models
 
 import com.fasterxml.jackson.annotation.JsonProperty
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize
 import de.flavormate.extensions.openFoodFacts.deserializer.OFFDoubleDeserializer
+import tools.jackson.databind.annotation.JsonDeserialize
 
 /**
  * Represents the nutritional information of a product as retrieved from the OpenFoodFacts API.

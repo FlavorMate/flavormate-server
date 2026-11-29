@@ -1,16 +1,16 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.extensions.importExport.plugins.ldJson.serializers
 
-import com.fasterxml.jackson.core.JsonParser
-import com.fasterxml.jackson.databind.DeserializationContext
-import com.fasterxml.jackson.databind.JsonDeserializer
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.databind.node.JsonNodeType
 import de.flavormate.configuration.jackson.CustomObjectMapper
 import org.apache.commons.lang3.StringUtils
+import tools.jackson.core.JsonParser
+import tools.jackson.databind.DeserializationContext
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.ObjectMapper
+import tools.jackson.databind.ValueDeserializer
+import tools.jackson.databind.node.JsonNodeType
 
-abstract class LDJsonDeserializer<T> : JsonDeserializer<T?>() {
+abstract class LDJsonDeserializer<T> : ValueDeserializer<T?>() {
   protected var objectMapper: ObjectMapper = CustomObjectMapper.ieInstance
 
   override fun deserialize(

@@ -1,7 +1,6 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.extensions.auth.oidc.client
 
-import com.fasterxml.jackson.databind.JsonNode
 import de.flavormate.configuration.jackson.CustomObjectMapper
 import de.flavormate.extensions.auth.oidc.dao.models.OIDCProviderEntity
 import de.flavormate.extensions.auth.oidc.dto.models.OIDCExchangeForm
@@ -13,6 +12,7 @@ import org.apache.hc.client5.http.entity.UrlEncodedFormEntity
 import org.apache.hc.client5.http.impl.classic.BasicHttpClientResponseHandler
 import org.apache.hc.client5.http.impl.classic.HttpClients
 import org.apache.hc.core5.http.message.BasicNameValuePair
+import tools.jackson.databind.JsonNode
 
 object OIDCClient {
   fun fetchEndpoints(url: String): JsonNode {
@@ -29,7 +29,10 @@ object OIDCClient {
     return response
   }
 
-  fun exchangeToken(provider: OIDCProviderEntity, form: OIDCExchangeForm): String {
+  fun exchangeToken(
+    provider: OIDCProviderEntity,
+    form: OIDCExchangeForm,
+  ): String {
     val httpPost = HttpPost(provider.urlTokenEndpoint)
 
     httpPost.setHeader(HttpHeaders.CONTENT_TYPE, "application/x-www-form-urlencoded")

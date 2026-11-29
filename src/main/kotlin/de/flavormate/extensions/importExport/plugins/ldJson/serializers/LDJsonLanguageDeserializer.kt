@@ -1,10 +1,10 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.extensions.importExport.plugins.ldJson.serializers
 
-import com.fasterxml.jackson.databind.JsonNode
-import com.fasterxml.jackson.module.kotlin.convertValue
 import de.flavormate.extensions.importExport.plugins.ldJson.models.types.LDJsonLanguage
 import de.flavormate.extensions.importExport.plugins.ldJson.models.types.LDJsonSchema
+import tools.jackson.databind.JsonNode
+import tools.jackson.module.kotlin.convertValue
 
 class LDJsonLanguageDeserializer : LDJsonDeserializer<String>() {
   override fun handleArray(node: JsonNode): String? = node.firstNotNullOfOrNull(::handleNode)

@@ -1,7 +1,7 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.extensions.importExport.plugins.ldJson.serializers
 
-import com.fasterxml.jackson.databind.JsonNode
+import tools.jackson.databind.JsonNode
 
 class LDJsonStringDeserializer : LDJsonDeserializer<List<String>>() {
   override fun handleArray(node: JsonNode): List<String>? =

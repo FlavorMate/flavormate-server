@@ -1,13 +1,13 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.features.recipe.daos.mappers.ingredient
 
-import com.fasterxml.jackson.module.kotlin.convertValue
 import de.flavormate.extensions.openFoodFacts.dao.models.OFFProductEntity
 import de.flavormate.features.recipe.daos.models.NutritionEntity
 import de.flavormate.features.recipe.daos.models.ingredient.IngredientEntity
 import de.flavormate.features.recipeDraft.daos.models.RecipeDraftIngredientGroupItemNutritionEntity
 import de.flavormate.features.recipeDraft.daos.models.ingredients.RecipeDraftIngredientGroupItemEntity
 import de.flavormate.shared.interfaces.BasicMapper
+import tools.jackson.module.kotlin.convertValue
 
 object IngredientEntityIngredientDraftEntityMapper :
   BasicMapper<RecipeDraftIngredientGroupItemEntity, IngredientEntity>() {

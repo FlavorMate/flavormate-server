@@ -2,9 +2,9 @@
 package de.flavormate.extensions.importExport.plugins.ldJson.models.types.step
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize
 import de.flavormate.extensions.importExport.plugins.ldJson.models.types.LDJsonSchema
 import de.flavormate.extensions.importExport.plugins.ldJson.serializers.LDJsonStepDeserializer
+import tools.jackson.databind.annotation.JsonDeserialize
 
 @JsonIgnoreProperties(ignoreUnknown = true)
 data class LDJsonHowToSection(

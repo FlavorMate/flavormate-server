@@ -7,11 +7,6 @@ quarkus:
       url: jdbc:postgresql://${flavormate.database.host}:${flavormate.database.port}/${flavormate.database.database}
       max-size: 16
 
-  hibernate-orm:
-    mapping:
-      format:
-        global: ignore
-
   smallrye-jwt:
     enabled: true
 

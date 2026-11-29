@@ -1,11 +1,12 @@
 [versions]
-spotless = "8.10.4"
+spotless = "8.12.0"
 kotlin = "2.4.21"
-quarkus = "3.40.1.1"
+quarkus = "4.0.1"
 commons-io = "2.22.0"
-commons-lang3 = "3.21.0"
+commons-lang3 = "3.22.0"
 commons-compress = "1.28.0"
-jackson = "2.22.4"
+jackson = "3.3.0"
+jackson-old = "2.23.0"
 nanoid = "2.0.1"
 ksoup = "0.2.6"
 google-java-format = "1.31.0"
@@ -25,8 +26,8 @@ apache-http-client5 = { group = "org.apache.httpcomponents.client5", name = "htt
 apache-tika-core = { group = "org.apache.tika", name = "tika-core", version.ref = "tika" }
 apache-tika-langdetect = { group = "org.apache.tika", name = "tika-langdetect-optimaize", version.ref = "tika" }
 
-jackson-datatype-jsr310 = { group = "com.fasterxml.jackson.datatype", name = "jackson-datatype-jsr310", version.ref = "jackson" }
-jackson-module-kotlin = { group = "com.fasterxml.jackson.module", name = "jackson-module-kotlin", version.ref = "jackson" }
+jackson-datatype-jsr310 = { group = "com.fasterxml.jackson.datatype", name = "jackson-datatype-jsr310", version.ref = "jackson-old" }
+jackson-module-kotlin = { group = "tools.jackson.module", name = "jackson-module-kotlin", version.ref = "jackson" }
 
 nanoid = { group = "io.viascom.nanoid", name = "nanoid", version.ref = "nanoid" }
 

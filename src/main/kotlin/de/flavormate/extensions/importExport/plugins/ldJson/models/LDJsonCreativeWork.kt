@@ -2,13 +2,13 @@
 package de.flavormate.extensions.importExport.plugins.ldJson.models
 
 import com.fasterxml.jackson.annotation.JsonProperty
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize
 import de.flavormate.extensions.importExport.plugins.ldJson.models.types.LDJsonPerson
 import de.flavormate.extensions.importExport.plugins.ldJson.serializers.LDJsonDefinedTermDeserializer
 import de.flavormate.extensions.importExport.plugins.ldJson.serializers.LDJsonInstantDeserializer
 import de.flavormate.extensions.importExport.plugins.ldJson.serializers.LDJsonLanguageDeserializer
 import de.flavormate.extensions.importExport.plugins.ldJson.serializers.LDJsonPersonDeserializer
 import java.time.Instant
+import tools.jackson.databind.annotation.JsonDeserialize
 
 open class LDJsonCreativeWork : LDJsonThing() {
   @JsonProperty("@type") override val type = "CreativeWork"
