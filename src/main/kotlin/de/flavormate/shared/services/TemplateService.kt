@@ -2,6 +2,7 @@
 package de.flavormate.shared.services
 
 import de.flavormate.configuration.properties.FlavorMateProperties
+import de.flavormate.shared.enums.Language
 import de.flavormate.shared.resourceBundles.AppMessages
 import io.quarkus.qute.Template
 import io.quarkus.qute.TemplateInstance
@@ -34,7 +35,15 @@ class TemplateService(
     get() = MessageBundles.get(AppMessages::class.java, Localized(locale.language))
 
   val locale: Locale
-    get() = Locale.forLanguageTag(routingContext.preferredLanguage()?.tag() ?: "en")
+    get() {
+      // Browsers list their languages by preference, texts only exist for some of them
+      val language =
+        routingContext.acceptableLanguages().firstNotNullOfOrNull { header ->
+          header.tag()?.let { Language.from(it) }
+        } ?: Language.EN
+
+      return Locale.forLanguageTag(language.value)
+    }
 
   /**
    * Populates the given template with provided data, appends additional configuration values, and

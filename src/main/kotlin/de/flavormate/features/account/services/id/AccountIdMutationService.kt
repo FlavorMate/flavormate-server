@@ -15,7 +15,10 @@ class AccountIdMutationService(
   private val accountRepository: AccountRepository,
   private val authorizationDetails: AuthorizationDetails,
 ) {
-  fun putAccountsId(id: String, form: AccountUpdateDto) {
+  fun putAccountsId(
+    id: String,
+    form: AccountUpdateDto,
+  ) {
     val account =
       accountRepository.findById(id) ?: throw FNotFoundException(message = "Account not found!")
 
@@ -28,7 +31,13 @@ class AccountIdMutationService(
     }
 
     if (form.email != null) {
-      account.email = form.email.trim()
+      val email = form.email.trim()
+
+      if (email != account.email && accountRepository.existsByEmail(email)) {
+        throw FConflictException(message = "Email address is already in use!")
+      }
+
+      account.email = email
     }
 
     if (form.oldPassword != null && form.newPassword != null) {

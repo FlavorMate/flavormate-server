@@ -8,9 +8,13 @@ import de.flavormate.testing.givenJson
 import de.flavormate.testing.givenToken
 import de.flavormate.testing.login
 import io.quarkus.test.junit.QuarkusTest
+import io.restassured.RestAssured.given
+import io.restassured.http.ContentType
 import jakarta.inject.Inject
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 
 @QuarkusTest
 class RatingsTest {
@@ -56,6 +60,28 @@ class RatingsTest {
       .put("/v3/ratings/unknown")
       .then()
       .statusCode(404)
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = ["0", "6", "-1", "4.5", "null"])
+  fun `only 1 to 5 stars are accepted`(rating: String) {
+    val token = login(accounts.create()).access
+    val recipeId = createRecipe(token)
+
+    givenToken(token)
+      .contentType(ContentType.JSON)
+      .body("""{"rating": $rating}""")
+      .put("/v3/ratings/$recipeId")
+      .then()
+      .statusCode(400)
+
+    givenToken(token).get("/v3/ratings/$recipeId").then().statusCode(204)
+  }
+
+  @Test
+  fun `ratings need a login`() {
+    given().get("/v3/ratings/some-recipe").then().statusCode(401)
+    given().delete("/v3/ratings/some-recipe").then().statusCode(401)
   }
 
   private fun rate(

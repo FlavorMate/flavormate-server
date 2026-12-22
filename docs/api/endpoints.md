@@ -136,7 +136,7 @@ These answer with `404` while their [feature](../configuration/features.md) is o
 | Request                                       | Feature      | Description                                               |
 |-----------------------------------------------|--------------|-----------------------------------------------------------|
 | `GET /v3/ratings/{recipeId}`                  | Ratings      | Rating of a recipe                                        |
-| `PUT /v3/ratings/{recipeId}`                  | Ratings      | Rate a recipe with `rating`                               |
+| `PUT /v3/ratings/{recipeId}`                  | Ratings      | Rate a recipe with `rating`, a whole number from 1 to 5   |
 | `DELETE /v3/ratings/{recipeId}`               | Ratings      | Remove your rating                                        |
 | `GET /v3/stories`                             | Stories      | List stories                                              |
 | `GET /v3/stories/search`                      | Stories      | Search stories. Takes `query`                             |

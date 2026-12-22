@@ -1,6 +1,7 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.features.recipeDraft.services
 
+import de.flavormate.exceptions.FBadRequestException
 import de.flavormate.exceptions.FForbiddenException
 import de.flavormate.exceptions.FNotFoundException
 import de.flavormate.extensions.openFoodFacts.dao.models.OFFProductEntity
@@ -388,6 +389,8 @@ class RecipeDraftMutationService(
       throw FForbiddenException(message = "You are not allowed to create a recipe from this draft!")
     }
 
+    requireComplete(draftEntity)
+
     val recipe =
       if (draftEntity.originId == null) {
         RecipeEntity.create(authorizationDetails.accountRequired)
@@ -403,6 +406,31 @@ class RecipeDraftMutationService(
     connections.sendMessage(CommonWebSocketType.NewRecipes)
 
     return recipe.id
+  }
+
+  /** Drafts can be saved with missing values, but recipes need them. */
+  private fun requireComplete(draft: RecipeDraftEntity) {
+    val hasIngredients =
+      draft.ingredientGroups.isNotEmpty() &&
+        draft.ingredientGroups.all { group -> group.ingredients.all { it.label != null } }
+    val hasInstructions =
+      draft.instructionGroups.isNotEmpty() &&
+        draft.instructionGroups.all { group -> group.instructions.all { it.label != null } }
+
+    val missing = buildList {
+      if (draft.label == null) add("label")
+      if (draft.course == null) add("course")
+      if (draft.diet == null) add("diet")
+      if (draft.serving.amount == null || draft.serving.label == null) add("serving")
+      if (!hasIngredients) add("ingredientGroups")
+      if (!hasInstructions) add("instructionGroups")
+    }
+
+    if (missing.isNotEmpty()) {
+      throw FBadRequestException(
+        message = "Recipe draft is incomplete: ${missing.joinToString(", ")}",
+      )
+    }
   }
 
   private fun saveRecipe(

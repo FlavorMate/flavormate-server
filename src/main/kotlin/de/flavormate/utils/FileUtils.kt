@@ -9,6 +9,27 @@ import java.nio.file.Path
 import kotlin.io.path.exists
 
 object FileUtils {
+  private const val MAX_LABEL_LENGTH = 60
+
+  /**
+   * Creates a file name without extension from the label of a recipe.
+   *
+   * Labels can contain any text. Characters with a special meaning in paths are replaced, so that
+   * the file can't end up in another folder, and long labels are cut, as file systems allow only
+   * 255 bytes.
+   */
+  fun createExportName(
+    label: String,
+    id: String,
+  ): String {
+    val name =
+      label.replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "_").take(MAX_LABEL_LENGTH).trimEnd {
+        it.isHighSurrogate()
+      }
+
+    return "$name - ($id)"
+  }
+
   fun streamFile(file: Path): StreamingOutput {
     if (!file.exists()) throw IOException("File not found")
 

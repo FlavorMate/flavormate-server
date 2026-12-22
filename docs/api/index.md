@@ -70,7 +70,7 @@ Each list supports only some columns. An `orderBy` value that a list does not su
 ## Language
 
 Endpoints returning translated content, such as categories and units, need a `language` parameter. Available languages
-are `de` and `en`.
+are `de` and `en`. Any other value is answered with `400`.
 
 ## Images
 
@@ -100,4 +100,5 @@ Errors raised by the server have this form:
 }
 ```
 
-For unexpected errors, `message` is only `An error occurred`. The cause is then in the server log, at debug level.
+A missing or invalid value is answered with `400`, and `message` names the problem. For unexpected errors, `message` is
+only `An error occurred`. The cause is then in the server log, at debug level.

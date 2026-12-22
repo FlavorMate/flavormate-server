@@ -18,7 +18,9 @@ import de.flavormate.extensions.importExport.plugins.flavormate.services.importe
 import de.flavormate.extensions.importExport.plugins.flavormate.services.importer.IEPluginFlavorMateImporter
 import de.flavormate.shared.enums.Language
 import de.flavormate.shared.services.DownloadService
+import de.flavormate.utils.FileUtils
 import de.flavormate.utils.ZipUtils
+import io.quarkus.logging.Log
 import jakarta.enterprise.context.ApplicationScoped
 import java.nio.file.Files
 import java.nio.file.Path
@@ -28,7 +30,9 @@ import kotlin.io.path.*
 import kotlin.streams.asSequence
 
 @ApplicationScoped
-class IEPluginFlavormate(private val downloadService: DownloadService) : IEPlugin {
+class IEPluginFlavormate(
+  private val downloadService: DownloadService,
+) : IEPlugin {
   override val metadata =
     IEPluginMetadata(
       id = "flavormate",
@@ -71,7 +75,7 @@ class IEPluginFlavormate(private val downloadService: DownloadService) : IEPlugi
     return inputs.flatMap { input ->
       if (metadata.import.none { it.isImportSupported(input) }) {
         throw FBadRequestException(
-          message = "Unsupported import type ${input::class.simpleName} for ${metadata.name}"
+          message = "Unsupported import type ${input::class.simpleName} for ${metadata.name}",
         )
       }
       val zipFile =
@@ -97,7 +101,8 @@ class IEPluginFlavormate(private val downloadService: DownloadService) : IEPlugi
   ): List<IERecipeDraft> {
     val importer = IEPluginFlavorMateImporter()
 
-    val zipContent = workDirectory.resolve("extracted")
+    // Every file needs its own folder, otherwise the recipes of the previous files are found again
+    val zipContent = Files.createTempDirectory(workDirectory, "extracted")
 
     ZipUtils.unzipDir(zipFile, zipContent)
 
@@ -109,8 +114,9 @@ class IEPluginFlavormate(private val downloadService: DownloadService) : IEPlugi
             attrs.isRegularFile && path.name.equals("recipe.json", ignoreCase = true)
           },
         )
-        .use { stream -> stream.asSequence().firstOrNull()?.parent?.parent }
-        ?: throw FBadRequestException("No recipes found in zip file")
+        .use { stream ->
+          stream.asSequence().firstOrNull()?.parent?.parent
+        } ?: throw FBadRequestException("No recipes found in zip file")
 
     if (!rootDirectory.normalize().startsWith(zipContent.normalize())) {
       throw FBadRequestException("Invalid zip file structure: path traversal detected")
@@ -148,14 +154,18 @@ class IEPluginFlavormate(private val downloadService: DownloadService) : IEPlugi
    * - - - {UUID}.webp
    * - - - {UUID}.webp
    */
-  override fun export(inputs: List<IERecipe>, workDirectory: Path, context: IEPluginContext): Path {
+  override fun export(
+    inputs: List<IERecipe>,
+    workDirectory: Path,
+    context: IEPluginContext,
+  ): Path {
     val exporter = IEFlavorMateExporter()
 
     val zipContent = workDirectory.resolve("zipContent").createDirectories()
 
     for (input in inputs) {
       runCatching {
-        val recipeFolder = zipContent.resolve("${input.label} - (${input.id})")
+        val recipeFolder = zipContent.resolve(FileUtils.createExportName(input.label, input.id))
         val fileFolder = recipeFolder.resolve("files")
 
         val recipeFile = recipeFolder.resolve("recipe.json")
@@ -170,13 +180,14 @@ class IEPluginFlavormate(private val downloadService: DownloadService) : IEPlugi
           image.copyTo(imageFile.createParentDirectories().toFile())
         }
       }
+        .onFailure { Log.error("Failed to export recipe ${input.id}", it) }
     }
 
     val zipFile =
       workDirectory.resolve(
         "Export ${
                     LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss"))
-                }.zip"
+                }.zip",
       )
 
     ZipUtils.zipFile(sourceDir = zipContent, zipFile = zipFile)

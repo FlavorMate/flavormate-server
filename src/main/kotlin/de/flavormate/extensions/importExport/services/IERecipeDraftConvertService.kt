@@ -18,6 +18,7 @@ import de.flavormate.features.recipeDraft.repositories.RecipeDraftRepository
 import de.flavormate.features.unit.repositories.UnitLocalizedRepository
 import de.flavormate.shared.enums.FilePath
 import de.flavormate.shared.enums.ImageResolution
+import de.flavormate.shared.enums.Language
 import de.flavormate.shared.services.AuthorizationDetails
 import de.flavormate.shared.services.FileService
 import de.flavormate.utils.ImageUtils
@@ -127,11 +128,11 @@ class IERecipeDraftConvertService(
       StringUtils.trimToNull(input.label)?.let { NumberUtils.convertExtendedFractionString(it) }
         ?: return null
 
-    val regex = "^(?:(\\d*[.,]?\\d+|\\d+)\\s+)?(?:(\\w+)\\s+)?(.+)$".toRegex()
+    val regex = "^(?:(\\d*[.,]?\\d+|\\d+)\\s+)?(?:([\\p{L}\\p{M}\\p{N}_]+)\\s+)?(.+)$".toRegex()
 
     val results = regex.findAll(formatted).flatMapTo(mutableListOf()) { it.groupValues }
 
-    val amount = results[1].toDoubleOrNull()
+    val amount = parseAmount(results[1], language)
 
     val unit =
       StringUtils.trimToNull(results[2])
@@ -151,6 +152,17 @@ class IERecipeDraftConvertService(
       this.group = group
       this.nutrition = mapIngredientNutrition(input.nutrition)
     }
+  }
+
+  /** Accepts a comma as decimal separator, except for English thousands such as `1,000`. */
+  private fun parseAmount(
+    input: String,
+    language: String,
+  ): Double? {
+    val isThousands =
+      language == Language.EN.value && input.matches("[1-9]\\d{0,2},\\d{3}".toRegex())
+
+    return input.replace(",", if (isThousands) "" else ".").toDoubleOrNull()
   }
 
   private fun mapIngredientNutrition(

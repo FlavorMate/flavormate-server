@@ -7,6 +7,7 @@ import de.flavormate.shared.enums.ImageResolution
 import de.flavormate.utils.MimeTypes
 import jakarta.annotation.security.RolesAllowed
 import jakarta.enterprise.context.RequestScoped
+import jakarta.validation.constraints.NotBlank
 import jakarta.ws.rs.*
 import jakarta.ws.rs.core.MediaType
 import org.jboss.resteasy.reactive.RestPath
@@ -23,17 +24,24 @@ import org.jboss.resteasy.reactive.RestQuery
  */
 @RequestScoped
 @Path("/v3/share")
-class ShareController(val service: ShareService) {
+class ShareController(
+  val service: ShareService,
+) {
   @Path("/{id}")
   @RolesAllowed(RoleTypes.USER_VALUE)
   @POST
-  fun createShareLink(@PathParam("id") id: String) = service.createShareLink(id)
+  fun createShareLink(
+    @PathParam("id") id: String,
+  ) = service.createShareLink(id)
 
   @Path("/{token}/{id}/web")
   @Produces(MediaType.TEXT_HTML)
   @RolesAllowed(RoleTypes.SHARE_VALUE)
   @GET
-  fun shareWeb(@RestPath token: String, @RestPath id: String) = service.shareWeb(id)
+  fun shareWeb(
+    @RestPath token: String,
+    @RestPath id: String,
+  ) = service.shareWeb(id)
 
   @GET
   @Path("/{token}/{id}/file/{fileId}")
@@ -49,6 +57,9 @@ class ShareController(val service: ShareService) {
   @Path("/{token}/{id}/in-app")
   @RolesAllowed(RoleTypes.SHARE_VALUE)
   @GET
-  fun openInApp(@RestPath token: String, @RestPath id: String, @RestQuery language: String) =
-    service.openInApp(id = id, language = language)
+  fun openInApp(
+    @RestPath token: String,
+    @RestPath id: String,
+    @RestQuery @NotBlank language: String,
+  ) = service.openInApp(id = id, language = language)
 }

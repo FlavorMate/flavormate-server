@@ -10,7 +10,23 @@ Both directions are [optional features](../configuration/features.md) and handle
 
 **Imports create drafts.** Check each draft and publish it to turn it into a recipe.
 
-**Exports are always ZIP files**, also for a single recipe.
+**Exports are always ZIP files**, also for a single recipe. Files and folders are named after the recipe. Characters that
+are not allowed in file names, such as `/`, are replaced with `_`, and long names are cut. The recipe itself keeps its
+name.
+
+## Ingredients
+
+LD+JSON and Nextcloud Cookbook store each ingredient as plain text. The import splits it into amount, unit and name:
+
+| Text                      | Amount | Unit     | Name          |
+|---------------------------|--------|----------|---------------|
+| `1.5 kg potatoes`         | 1.5    | kilogram | potatoes      |
+| `1 ½ teaspoon salt`       | 1.5    | teaspoon | salt          |
+| `1,5 kg Kartoffeln`       | 1.5    | Kilogramm | Kartoffeln   |
+| `2 fresh eggs`            | 2      | -        | fresh eggs    |
+
+Units are recognized in the language of the recipe. If a file does not name its language, the server guesses it from the
+instructions. In English recipes, `1,000` means one thousand.
 
 ## FlavorMate
 

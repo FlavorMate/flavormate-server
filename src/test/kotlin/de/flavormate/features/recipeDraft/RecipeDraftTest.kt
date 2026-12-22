@@ -261,6 +261,41 @@ class RecipeDraftTest {
   }
 
   @Test
+  fun `incomplete drafts can't be published`() {
+    val id = createDraft(token)
+
+    val message =
+      givenToken(token)
+        .post("/v3/recipe-drafts/$id")
+        .then()
+        .statusCode(400)
+        .extract()
+        .jsonPath()
+        .getString("message")
+    assertThat(message)
+      .contains("label", "course", "diet", "serving", "ingredientGroups", "instructionGroups")
+
+    fillDraft(token, id)
+    publishDraft(token, id)
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = ["ingredient", "instruction"])
+  fun `rows without a label can't be published`(type: String) {
+    val id = createDraft(token)
+    fillDraft(token, id)
+    val groupId = getDraft(token, id).getString("${type}Groups[0].id")
+    updateDraft(
+      token,
+      id,
+      "${type}Groups" to
+        listOf(mapOf("id" to groupId, "${type}s" to listOf(mapOf("id" to newId())))),
+    )
+
+    givenToken(token).post("/v3/recipe-drafts/$id").then().statusCode(400)
+  }
+
+  @Test
   fun `editing and publishing without changes keeps the recipe`() {
     val recipeId =
       createRecipe(

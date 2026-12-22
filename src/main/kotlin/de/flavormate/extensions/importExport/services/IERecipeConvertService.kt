@@ -45,8 +45,10 @@ class IERecipeConvertService(
       prepTime = input.prepTime,
       restTime = input.restTime,
       serving = mapServing(input.serving),
-      instructionGroups = input.instructionGroups.map { mapInstructionGroup(it) },
-      ingredientGroups = input.ingredientGroups.map { mapIngredientGroup(it) },
+      instructionGroups =
+        input.instructionGroups.sortedBy { it.index }.map { mapInstructionGroup(it) },
+      ingredientGroups =
+        input.ingredientGroups.sortedBy { it.index }.map { mapIngredientGroup(it) },
       categories = input.categories.map { mapCategory(it, language) },
       tags = input.tags.map { it.label },
       files = input.files.mapNotNull { mapFile(it) },
@@ -62,7 +64,10 @@ class IERecipeConvertService(
     return languageDetectorService.getLanguage(text)
   }
 
-  private fun mapCategory(input: CategoryEntity, language: Language): String {
+  private fun mapCategory(
+    input: CategoryEntity,
+    language: Language,
+  ): String {
     input.translate(language.value)
     return input.label
   }
@@ -74,7 +79,7 @@ class IERecipeConvertService(
     IERecipeInstructionGroup(
       label = input.label,
       index = input.index,
-      instructions = input.instructions.map { mapInstructionGroupItem(it) },
+      instructions = input.instructions.sortedBy { it.index }.map { mapInstructionGroupItem(it) },
     )
 
   private fun mapInstructionGroupItem(input: InstructionEntity): IERecipeInstructionGroupItem =
@@ -84,7 +89,7 @@ class IERecipeConvertService(
     IERecipeIngredientGroup(
       label = input.label,
       index = input.index,
-      ingredients = input.ingredients.map { mapIngredientGroupItem(it) },
+      ingredients = input.ingredients.sortedBy { it.index }.map { mapIngredientGroupItem(it) },
     )
 
   private fun mapIngredientGroupItem(input: IngredientEntity): IERecipeIngredientGroupItem {

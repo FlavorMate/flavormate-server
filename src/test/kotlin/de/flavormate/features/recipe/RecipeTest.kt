@@ -24,6 +24,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
+import org.junit.jupiter.params.provider.ValueSource
 
 @QuarkusTest
 class RecipeTest {
@@ -92,6 +93,22 @@ class RecipeTest {
     val result = getJson(token, "/v3/recipes/random?diet=Vegan&pageSize=-1")
 
     assertThat(result.getList<String>("data.id")).contains(recipeId)
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = ["", "?diet=Unknown"])
+  fun `random recipes need valid parameters`(parameters: String) {
+    val status = if ("Unknown" in parameters) 404 else 400
+
+    givenToken(token).get("/v3/recipes/random$parameters").then().statusCode(status)
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = ["", "?language=", "?language=fr", "?language=EN"])
+  fun `recipes need a supported language`(parameters: String) {
+    val recipeId = createRecipe(token, categories = listOf(CATEGORY_CAKES))
+
+    givenToken(token).get("/v3/recipes/$recipeId$parameters").then().statusCode(400)
   }
 
   @Test

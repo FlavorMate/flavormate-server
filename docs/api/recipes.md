@@ -19,6 +19,16 @@ flowchart LR
 4. **Publish.** `POST /v3/recipe-drafts/{id}` creates or updates the recipe, deletes the draft and returns the ID of the
    recipe.
 
+## Required fields
+
+A draft can be saved with any fields missing, but publishing it needs:
+
+- `label`, `course` and `diet`
+- `serving` with `amount` and `label`
+- at least one entry in `ingredientGroups` and `instructionGroups`, and a `label` for each ingredient and instruction
+
+Otherwise the answer is `400`, `message` lists the incomplete fields, and the draft is kept.
+
 ## Partial updates
 
 A `PUT` changes only the fields it contains:
@@ -33,6 +43,7 @@ The fields are `label`, `description`, `url`, `prepTime`, `cookTime`, `restTime`
 `ingredientGroups`, `instructionGroups`, `categories` and `tags`.
 
 - Times are ISO 8601 durations such as `PT45M`.
+- `url` must start with `http://` or `https://`. Tracking parameters (`utm_...`) are removed.
 - `course` is one of `Appetizer`, `MainDish`, `Dessert`, `SideDish`, `Bakery`, `Drink`.
 - `diet` is one of `Meat`, `Fish`, `Vegetarian`, `Vegan`.
 
@@ -45,4 +56,5 @@ curl -X PUT https://flavormate.example.com/v3/recipe-drafts/<id> \
 
 ## Stories
 
-Stories work the same way, using `/v3/story-drafts` and `/v3/stories`. They have no files of their own.
+Stories work the same way, using `/v3/story-drafts` and `/v3/stories`. They have no files of their own. Publishing a
+story needs `label`, `content` and `recipe`.
