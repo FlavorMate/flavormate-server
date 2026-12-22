@@ -39,7 +39,8 @@ fields, so you can also create such files yourself.
 The [Schema.org recipe format](https://schema.org/Recipe), which most recipe websites embed in their pages. Use it to
 import a recipe by its web address. Exports contain one JSON file per recipe and no image files.
 
-An imported file must contain a single recipe object. These rules apply to files and web pages:
+An imported file must contain a single recipe object. A web page may contain other objects as well, the first recipe is
+imported. These rules apply to files and web pages:
 
 | Field                | Accepted                                                                            |
 |----------------------|-------------------------------------------------------------------------------------|

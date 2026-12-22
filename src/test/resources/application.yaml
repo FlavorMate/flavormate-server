@@ -67,3 +67,6 @@ flavormate:
     jwt:
       public-key: replaced-at-runtime
       private-key: replaced-at-runtime
+      # Differs from the default to notice texts with a fixed duration
+      reset-token:
+        duration: PT7M

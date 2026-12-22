@@ -247,37 +247,35 @@ class ImportExportTest {
   }
 
   @Test
+  fun `ld+json files can have several types`() {
+    // The last value of a field wins
+    val draft = importLDJson(""""@type": ["Recipe", "NewsArticle"], "name": "Soup"""")
+
+    assertThat(draft.getString("label")).isEqualTo("Soup")
+  }
+
+  @Test
   fun `invalid urls are not imported`() {
     assertThat(importLDJson(""""url": "javascript:alert(1)"""").getString("url")).isNull()
     assertThat(importLDJson(""""url": "https://example.org/soup"""").getString("url"))
       .isEqualTo("https://example.org/soup")
   }
 
-  @Test
-  fun `recipes are imported from websites`() {
-    val html =
-      """
-      <html><head>
-        <script type="application/ld+json">{"@type": "WebSite", "name": "Blog"}</script>
-        <script type="application/ld+json">
-          {"@graph": [{"@type": "Person", "name": "Jane"}, {"@type": "Recipe", "name": "Soup"}]}
-        </script>
-      </head><body>Soup</body></html>
-      """
-    val server = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0)
-    server.createContext("/") { exchange ->
-      exchange.responseHeaders.add("Content-Type", "text/html")
-      exchange.sendResponseHeaders(200, html.toByteArray().size.toLong())
-      exchange.responseBody.use { it.write(html.toByteArray()) }
-    }
-    server.start()
-
-    try {
-      val url = "http://localhost:${server.address.port}/soup"
+  @ParameterizedTest
+  @ValueSource(
+    strings =
+      [
+        """{"@graph": [{"@type": "Person", "name": "Jane"}, {"@type": "Recipe", "name": "Soup"}]}""",
+        """{"@type": ["Recipe"], "name": "Soup"}""",
+        """{"@type": ["NewsArticle", "recipe"], "name": "Soup"}""",
+        """[{"@type": ["Person", "Organization"], "name": "Jane"}, {"@type": "Recipe", "name": "Soup"}]""",
+        """{"@type": null, "mainEntity": {"@type": "Recipe", "name": "Soup"}}""",
+      ],
+  )
+  fun `recipes are imported from websites`(json: String) {
+    withWebsite("""{"@type": "WebSite", "name": "Blog"}""", json) { url ->
       val ids =
-        givenToken(token)
-          .multiPart("url", "$url?utm_source=test")
-          .post("/v3/import-export/import/ldJson")
+        importUrl("$url?utm_source=test")
           .then()
           .statusCode(200)
           .extract()
@@ -287,6 +285,43 @@ class ImportExportTest {
       val draft = getDraft(token, ids.single())
       assertThat(draft.getString("label")).isEqualTo("Soup")
       assertThat(draft.getString("url")).isEqualTo(url)
+    }
+  }
+
+  @Test
+  fun `scripts with invalid json are skipped`() {
+    withWebsite("""{"name": "Blog",, }""", "", """{"@type": "Recipe", "name": "Soup"}""") { url ->
+      importUrl(url).then().statusCode(200)
+    }
+  }
+
+  @Test
+  fun `websites without a recipe are not found`() {
+    withWebsite("""{"@type": ["WebSite"]}""", "invalid") { url ->
+      importUrl(url).then().statusCode(404)
+    }
+  }
+
+  private fun importUrl(url: String): Response =
+    givenToken(token).multiPart("url", url).post("/v3/import-export/import/ldJson")
+
+  /** Serves a page with one ld+json script for each of the [scripts] */
+  private fun withWebsite(
+    vararg scripts: String,
+    run: (url: String) -> Unit,
+  ) {
+    val head = scripts.joinToString("\n") { """<script type="application/ld+json">$it</script>""" }
+    val html = "<html><head>$head</head><body>Soup</body></html>".toByteArray()
+    val server = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0)
+    server.createContext("/") { exchange ->
+      exchange.responseHeaders.add("Content-Type", "text/html")
+      exchange.sendResponseHeaders(200, html.size.toLong())
+      exchange.responseBody.use { it.write(html) }
+    }
+    server.start()
+
+    try {
+      run("http://localhost:${server.address.port}/soup")
     } finally {
       server.stop(0)
     }

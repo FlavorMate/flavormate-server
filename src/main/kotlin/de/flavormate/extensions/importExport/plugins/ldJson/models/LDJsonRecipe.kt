@@ -10,7 +10,8 @@ import java.time.Duration
 import tools.jackson.databind.annotation.JsonDeserialize
 
 class LDJsonRecipe : LDJsonHowTo() {
-  @JsonProperty("@type") override val type = "Recipe"
+  // Only written, because websites also use lists such as ["Recipe", "NewsArticle"]
+  @JsonProperty("@type", access = JsonProperty.Access.READ_ONLY) override val type = "Recipe"
 
   var cookTime: Duration = Duration.ZERO
 

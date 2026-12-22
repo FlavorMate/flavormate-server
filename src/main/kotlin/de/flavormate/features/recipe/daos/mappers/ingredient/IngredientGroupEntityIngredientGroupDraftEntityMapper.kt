@@ -3,7 +3,6 @@ package de.flavormate.features.recipe.daos.mappers.ingredient
 
 import de.flavormate.features.recipe.daos.models.ingredient.IngredientGroupEntity
 import de.flavormate.features.recipeDraft.daos.models.ingredients.RecipeDraftIngredientGroupEntity
-import de.flavormate.shared.extensions.mapToSet
 import de.flavormate.shared.interfaces.BasicMapper
 
 object IngredientGroupEntityIngredientGroupDraftEntityMapper :
@@ -13,8 +12,8 @@ object IngredientGroupEntityIngredientGroupDraftEntityMapper :
       this.label = input.label
       this.index = input.index
       this.ingredients =
-        input.ingredients.mapToSet {
+        input.ingredients.mapTo(mutableSetOf()) {
           IngredientEntityIngredientDraftEntityMapper.mapNotNullBasic(it).also { it.group = this }
-        }!!
+        }
     }
 }

@@ -23,6 +23,13 @@ object TestImages {
       ImageIO.write(image, "png", this)
     }
   }
+
+  /** A file that ImageMagick cannot read */
+  fun createBroken(): File =
+    File.createTempFile("test-image", ".png").apply {
+      deleteOnExit()
+      writeText("not an image")
+    }
 }
 
 /** Uploads an image to a draft, returns the id of the file */

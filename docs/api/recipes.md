@@ -25,9 +25,8 @@ A draft can be saved with any fields missing, but publishing it needs:
 
 - `label`, `course` and `diet`
 - `serving` with `amount` and `label`
-- at least one entry in `ingredientGroups` and `instructionGroups`, and a `label` for each ingredient and instruction
-
-Delete ingredient groups without ingredients before publishing.
+- at least one entry in `ingredientGroups` and `instructionGroups`, and a `label` for each ingredient and instruction.
+  Groups without rows are allowed
 
 Otherwise the answer is `400`, `message` lists the incomplete fields, and the draft is kept.
 

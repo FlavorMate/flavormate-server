@@ -93,6 +93,29 @@ class AccountTest {
   }
 
   @Test
+  fun `a rejected change saves nothing`() {
+    val before = getJson(token, "/v3/accounts/self")
+    val diet = if (before.getString("diet") == "Vegan") "Fish" else "Vegan"
+
+    givenJson(
+        token,
+        mapOf(
+          "diet" to diet,
+          "email" to "new-${account.email}",
+          "oldPassword" to "wrong",
+          "newPassword" to "new-password",
+        ),
+      )
+      .put("/v3/accounts/${account.id}")
+      .then()
+      .statusCode(409)
+
+    val after = getJson(token, "/v3/accounts/self")
+    assertThat(after.getString("diet")).isEqualTo(before.getString("diet"))
+    assertThat(after.getString("email")).isEqualTo(account.email)
+  }
+
+  @Test
   fun `lists the recipes of an account`() {
     val recipeId = createRecipe(token)
     createRecipe(otherToken)
@@ -121,6 +144,11 @@ class AccountTest {
       .then()
       .statusCode(200)
       .contentType("image/webp")
+
+    // A file that is not an image keeps the current avatar
+    givenToken(token).multiPart("file", TestImages.createBroken()).post(path).then().statusCode(400)
+    assertThat(getJson(token, "/v3/accounts/self").getString("avatar.id")).isEqualTo(second)
+    givenToken(token).get("$path/$second?resolution=P64").then().statusCode(200)
 
     givenToken(token).delete(path).then().statusCode(200)
     assertThat(getJson(token, "/v3/accounts/self").getString("avatar")).isNull()

@@ -98,6 +98,19 @@ class RecipeDraftTest {
   }
 
   @Test
+  fun `a rejected update saves nothing`() {
+    val id = createDraft(token)
+    updateDraft(token, id, "label" to "Soup")
+
+    givenJson(token, mapOf("label" to "Cake", "url" to "javascript:alert(1)"))
+      .put("/v3/recipe-drafts/$id")
+      .then()
+      .statusCode(400)
+
+    assertThat(getDraft(token, id).getString("label")).isEqualTo("Soup")
+  }
+
+  @Test
   fun `publishing drops invalid urls of older drafts`() {
     val id = createDraft(token)
     fillDraft(token, id)
@@ -293,6 +306,20 @@ class RecipeDraftTest {
     )
 
     givenToken(token).post("/v3/recipe-drafts/$id").then().statusCode(400)
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = ["ingredientGroups", "instructionGroups"])
+  fun `empty groups can be published and edited again`(field: String) {
+    val id = createDraft(token)
+    fillDraft(token, id)
+    updateDraft(token, id, field to listOf(mapOf("id" to newId(), "label" to "Empty")))
+
+    val recipeId = publishDraft(token, id)
+    assertThat(getRecipe(token, recipeId).getList<String>("$field.label")).contains("Empty")
+
+    assertThat(publishDraft(token, editRecipe(token, recipeId))).isEqualTo(recipeId)
+    assertThat(getRecipe(token, recipeId).getList<String>("$field.label")).contains("Empty")
   }
 
   @Test

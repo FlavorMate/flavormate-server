@@ -10,7 +10,9 @@ import de.flavormate.extensions.importExport.models.IEPluginContext
 import de.flavormate.extensions.importExport.plugins.ldJson.models.LDJsonRecipe
 import de.flavormate.shared.extensions.stripHTMLTags
 import de.flavormate.utils.URLUtils
+import io.quarkus.logging.Log
 import org.apache.hc.core5.net.URIBuilder
+import tools.jackson.core.JacksonException
 import tools.jackson.databind.JsonNode
 import tools.jackson.module.kotlin.treeToValue
 
@@ -45,7 +47,14 @@ class IEPluginLDJsonDownloader(
       json = json.stripHTMLTags()
 
       // Parse the JSON into a generic JsonNode first
-      val rootNode = objectMapper.readTree(json)
+      val rootNode =
+        try {
+          objectMapper.readTree(json)
+        } catch (e: JacksonException) {
+          // Another script might still contain the recipe
+          Log.debug("Skipping invalid ld+json of $uriBuilder", e)
+          continue
+        }
 
       val recipeNode: JsonNode? = findRecipeNode(rootNode)
 
@@ -87,7 +96,11 @@ class IEPluginLDJsonDownloader(
     return null
   }
 
-  // Helper method to check if a JsonNode is a Recipe
-  private fun isRecipeNode(node: JsonNode): Boolean =
-    node.path("@type").asString().equals("recipe", ignoreCase = true)
+  // Helper method to check if a JsonNode is a Recipe, "@type" is either a text or a list of texts
+  private fun isRecipeNode(node: JsonNode): Boolean {
+    val type = node.path("@type")
+    val types = if (type.isArray) type.toList() else listOf(type)
+
+    return types.any { it.isString && it.stringValue().equals("recipe", ignoreCase = true) }
+  }
 }

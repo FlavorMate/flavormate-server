@@ -1,6 +1,7 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.extensions.recovery
 
+import de.flavormate.configuration.properties.auth.jwt.JWTProperties
 import de.flavormate.testing.IsolatedEnvironmentResource.Companion.SERVER_URL
 import de.flavormate.testing.TestAccount
 import de.flavormate.testing.TestAccounts
@@ -13,10 +14,14 @@ import jakarta.inject.Inject
 import org.assertj.core.api.Assertions.assertThat
 import org.hamcrest.Matchers.containsString
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 
 @QuarkusTest
 class RecoveryTest {
   @Inject lateinit var accounts: TestAccounts
+
+  @Inject lateinit var jwtProperties: JWTProperties
 
   @Inject lateinit var mailbox: MockMailbox
 
@@ -59,6 +64,27 @@ class RecoveryTest {
       .post(path)
       .then()
       .body(containsString("Passwort wurde erfolgreich geändert!"))
+  }
+
+  @ParameterizedTest
+  @CsvSource("en, valid for %d minutes", "de, für %d Minuten gültig")
+  fun `the mail states the configured lifetime and shows the logo`(
+    language: String,
+    text: String,
+  ) {
+    val account = accounts.create()
+
+    given()
+      .header("Accept-Language", language)
+      .body(account.email)
+      .put("/v3/recovery/password/reset")
+      .then()
+      .statusCode(200)
+
+    assertThat(mailbox.getMailsSentTo(account.email).single().html)
+      .contains(text.format(jwtProperties.resetToken().duration().toMinutes()))
+      .contains("src=\"$SERVER_URL/icons/icon.png\"")
+      .doesNotContain("localhost")
   }
 
   @Test

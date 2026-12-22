@@ -1,6 +1,7 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.extensions.recovery.services
 
+import de.flavormate.configuration.properties.FlavorMateProperties
 import de.flavormate.core.auth.services.AuthTokenService
 import de.flavormate.exceptions.FBadRequestException
 import de.flavormate.extensions.recovery.controllers.RecoveryController
@@ -19,7 +20,6 @@ import jakarta.transaction.Transactional
 import jakarta.ws.rs.NotFoundException
 import jakarta.ws.rs.Path
 import jakarta.ws.rs.core.UriBuilder
-import java.time.Duration
 import org.jboss.resteasy.reactive.RestForm
 
 /**
@@ -28,6 +28,7 @@ import org.jboss.resteasy.reactive.RestForm
  *
  * @param accountRepository Repository for accessing account-related data.
  * @param authorizationDetails Provides details about the currently authenticated user.
+ * @param flavorMateProperties Configuration of the server.
  * @param mailer Service used to send emails.
  * @param shortenerService Service to generate shortened URLs.
  * @param templateService Service to render HTML templates.
@@ -39,6 +40,7 @@ import org.jboss.resteasy.reactive.RestForm
 class RecoveryService(
   val accountRepository: AccountRepository,
   val authorizationDetails: AuthorizationDetails,
+  val flavorMateProperties: FlavorMateProperties,
   val mailer: Mailer,
   val shortenerService: ShortenerService,
   val templateService: TemplateService,
@@ -54,7 +56,8 @@ class RecoveryService(
 
   @Location("recovery/password/request/error.html") private lateinit var failureTemplate: Template
 
-  private val resetTokenExpiration = Duration.parse("PT5M")
+  private val resetTokenExpiration
+    get() = flavorMateProperties.auth().jwt().resetToken().duration()
 
   /**
    * Initiates the password reset process for the specified email address. This method verifies the

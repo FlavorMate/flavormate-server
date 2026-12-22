@@ -40,10 +40,11 @@ Errors for the client are thrown as one of the exceptions in `exceptions/FExcept
 `FNotFoundException`. `ExceptionHandler` turns them into the [error response](../api/index.md#errors). Every other
 exception becomes a `500` with a generic message.
 
-!!! warning "Check first, then change"
+!!! warning "Only throw unchecked exceptions"
 
-    `FException` is a checked exception, and `@Transactional` does not roll back for those. Everything changed before the
-    exception is saved. Do all checks before changing an entity.
+    `@Transactional` rolls back for unchecked exceptions such as `FException`, but not for checked ones such as
+    `IOException`. Kotlin does not point them out. Catch them and throw an `FException` instead, otherwise everything
+    changed before is saved although the request failed.
 
 ## Files
 

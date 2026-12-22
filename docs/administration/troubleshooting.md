@@ -28,7 +28,7 @@ as an admin, raise [`FLAVORMATE_AUTH_VERIFY_TOKEN_DURATION`](../configuration/en
 user register again. An admin can also create the account, which needs no verification.
 
 **The link for a new password does not work.** It is valid for `FLAVORMATE_AUTH_RESET_TOKEN_DURATION`, 5 minutes by
-default, even if the email states another time. It works only once.
+default, and works only once. The email states how long.
 
 **Every login answers `500`.** The server may not be allowed to read the private key. It starts anyway and notices this only
 when somebody logs in. In the [Docker setup](../installation/docker.md#2-create-the-key-pair), the key has to belong to user
@@ -55,9 +55,14 @@ Check the [mail variables](../configuration/environment.md#mail). For port 465 s
 
 ## Images
 
-**An upload fails.** The server converts images with ImageMagick. `magick -version` must work for the user running the
-server, and ImageMagick must support the format. The Docker image includes support for JPEG, PNG, WebP, GIF, TIFF, HEIC,
-JPEG 2000 and RAW. Files larger than
+**An upload fails.** The server converts images with ImageMagick, which writes the reason of a failure to the server log.
+
+- **`400`:** the file is not an image, is damaged or has a format ImageMagick does not support. The Docker image includes
+  support for JPEG, PNG, WebP, GIF, TIFF, HEIC, JPEG 2000 and RAW.
+- **`500`, `Images cannot be converted!`:** ImageMagick could not be started. `magick -version` must work for the user
+  running the server.
+
+Files larger than
 [`FLAVORMATE_SERVER_MAX_BODY_SIZE`](../configuration/environment.md#server) are rejected. A reverse proxy often has a
 lower limit of its own.
 

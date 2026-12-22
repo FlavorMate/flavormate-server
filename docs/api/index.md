@@ -62,16 +62,13 @@ Each list supports only some columns. Any other column is ignored.
 |--------------------------------------------|------------------------------------------------------|
 | Recipes, stories, recipe and story drafts  | `Label`, `CreatedOn`                                 |
 | Books                                      | `Label`, `CreatedOn`, `Visible`                      |
-| Categories, tags, units                    | `Label`                                              |
+| Categories, category groups, tags, units   | `Label`                                              |
 | Highlights, images                         | `CreatedOn`                                          |
 | Accounts                                   | `DisplayName`, `Username`, `CreatedOn`, for admins also `LastActivity` |
 | Sessions, tokens                           | `CreatedOn`, `ExpiresAt`, `Revoked`                  |
 | Links to identity providers                | `Label`, `CreatedOn`                                 |
 
-!!! warning "Lists without sorting"
-
-    Do not send `orderBy` to `GET /v3/category-groups` or `GET /v3/categories/search`. They answer some columns with
-    `500`. The global search always sorts by relevance and random recipes have no order.
+The global search always sorts by relevance, and random recipes have no order.
 
 ```json
 {
@@ -119,6 +116,8 @@ Errors raised by the server have this form:
   "id": ""
 }
 ```
+
+A change is saved completely or not at all. If one of several values is invalid, the others are not saved either.
 
 A missing or invalid value is answered with `400`, and `message` names the problem. For unexpected errors, `message` is
 only `An error occurred`. The cause is then in the server log, at debug level.

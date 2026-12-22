@@ -7,6 +7,7 @@ import de.flavormate.shared.enums.FilePath
 import de.flavormate.shared.enums.ImageResolution
 import de.flavormate.shared.services.FileService
 import de.flavormate.testing.TestAccounts
+import de.flavormate.testing.TestImages
 import de.flavormate.testing.createDraft
 import de.flavormate.testing.createRecipe
 import de.flavormate.testing.createRecipeWithImage
@@ -60,6 +61,19 @@ class RecipeImageTest {
 
     assertThat(getDraft(token, draftId).getList<Any>("files")).isEmpty()
     assertThat(fileService.readPath(FilePath.RecipeDraft, fileId)).doesNotExist()
+  }
+
+  @Test
+  fun `files that are not an image are rejected`() {
+    val draftId = createDraft(token)
+
+    givenToken(token)
+      .multiPart("file", TestImages.createBroken())
+      .post("/v3/recipe-drafts/$draftId/files")
+      .then()
+      .statusCode(400)
+
+    assertThat(getDraft(token, draftId).getList<Any>("files")).isEmpty()
   }
 
   @Test
