@@ -2,6 +2,7 @@ buildAndDeploy.fish
 # Gradle
 .gradle/
 build/
+BUGS.md
 
 *.pem
 .kotlin/
