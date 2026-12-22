@@ -117,8 +117,10 @@ A file with the lines `Bread`, `500 gram flour` and `2 fresh eggs` becomes a dra
 
 - **Check the kind of input.** The server passes on files (`FileInputSource`) and addresses (`UrlInputSource`), also those
   the plugin does not support. Reject them with `FBadRequestException`.
-- **Load addresses with `DownloadService`.** It accepts only `https`, sets timeouts and limits the size. It returns `null`
-  if the download failed. Inject it through the constructor.
+- **Load addresses with `DownloadService`.** `downloadFile` accepts only `https`, `downloadPage` also `http`. Both set
+  timeouts, limit the size and block [internal addresses](../configuration/features.md#import). They return `null` if
+  something goes wrong. Inject it through the constructor, and use no other HTTP client,
+  because users could reach the server's network through it.
 - **Read JSON with `context.objectMapper`.**
 - **Write temporary files to `workDirectory`.** The server deletes it afterwards.
 - **Pass ingredients as text**, such as `500 gram flour`. The server splits them into amount, unit and name, using

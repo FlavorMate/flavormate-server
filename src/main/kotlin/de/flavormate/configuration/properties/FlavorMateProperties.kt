@@ -5,10 +5,12 @@ import de.flavormate.configuration.properties.auth.AuthProperties
 import de.flavormate.configuration.properties.database.DatabaseProperties
 import de.flavormate.configuration.properties.features.FeatureProperties
 import de.flavormate.configuration.properties.general.GeneralProperties
+import de.flavormate.configuration.properties.imports.ImportProperties
 import de.flavormate.configuration.properties.paths.PathsProperties
 import de.flavormate.configuration.properties.server.ServerProperties
 import de.flavormate.core.features.enums.FeatureType
 import io.smallrye.config.ConfigMapping
+import io.smallrye.config.WithName
 import jakarta.enterprise.context.ApplicationScoped
 
 @ApplicationScoped
@@ -23,6 +25,8 @@ interface FlavorMateProperties {
   fun features(): Map<FeatureType, FeatureProperties>
 
   fun general(): GeneralProperties
+
+  @WithName("import") fun imports(): ImportProperties
 
   fun server(): ServerProperties
 }

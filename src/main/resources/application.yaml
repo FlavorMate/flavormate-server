@@ -128,6 +128,9 @@ flavormate:
     export:
       enabled: ${FLAVORMATE_FEATURE_EXPORT:false}
 
+  import:
+    allowed-hosts: ${FLAVORMATE_IMPORT_ALLOWED_HOSTS:}
+
   mailer:
     from: ${FLAVORMATE_MAILER_FROM}
     host: ${FLAVORMATE_MAILER_HOST:localhost}

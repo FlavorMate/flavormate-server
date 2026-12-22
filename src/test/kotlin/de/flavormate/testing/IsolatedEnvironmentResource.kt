@@ -47,6 +47,8 @@ class IsolatedEnvironmentResource :
       "flavormate.server.url" to SERVER_URL,
       "flavormate.server.path" to "/",
       "flavormate.server.port" to "8080",
+      // Tests import from local web servers. 127.0.0.1 stays forbidden
+      "flavormate.import.allowed-hosts" to "localhost",
       "flavormate.general.admin.display-name" to ADMIN_USERNAME,
       "flavormate.general.admin.username" to ADMIN_USERNAME,
       "flavormate.general.admin.password" to ADMIN_PASSWORD,

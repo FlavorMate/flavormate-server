@@ -82,8 +82,6 @@ object NumberUtils {
   }
 }
 
-operator fun Double?.plus(other: Double?): Double = (this ?: 0.0) + (other ?: 0.0)
-
 val Double.beautify
   get(): String? =
     when {

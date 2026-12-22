@@ -37,6 +37,16 @@ Anyone with the link can see the recipe and its images without an account. Links
 see `FLAVORMATE_AUTH_SHARE_TOKEN_DURATION`. Users can revoke their links earlier, see
 [Share links](../usage/content.md#share-links).
 
+## Import
+
+Users can import recipes from any address on the internet. Addresses of the server itself and its network are blocked,
+because every user could otherwise reach services that are not meant for them.
+
+To import from a server in your own network, for example a Nextcloud, add its host to
+[`FLAVORMATE_IMPORT_ALLOWED_HOSTS`](environment.md#import). Enter it as in the address, without `https://` and port. This
+is also necessary if the host has a public name that leads to an internal address in your network. The entry allows
+every service on that host, not only the one you import from.
+
 ## Bring!
 
 Bring! loads the recipe from your server, so `FLAVORMATE_SERVER_URL` must be reachable from the internet.

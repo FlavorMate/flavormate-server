@@ -37,12 +37,4 @@ class NumberUtilsTest {
     assertThat(NumberUtils.tryParseDouble("1.5", 0.0)).isEqualTo(1.5)
     assertThat(NumberUtils.tryParseDouble("abc", 7.0)).isEqualTo(7.0)
   }
-
-  @Test
-  fun `adds nullable numbers`() {
-    val nothing: Double? = null
-
-    assertThat(nothing + 1.5).isEqualTo(1.5)
-    assertThat(nothing + nothing).isEqualTo(0.0)
-  }
 }

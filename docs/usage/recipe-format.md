@@ -76,7 +76,8 @@ recipes.zip
 - Every group, ingredient and instruction needs an `index`, which decides the order.
 - Ingredients are **plain text** with amount, unit and name. See [Ingredients](import-export.md#ingredients) for how they
   are read.
-- `nutrition` is optional and takes the [same fields as the API](../api/models.md#recipe).
+- `nutrition` is optional and takes the [same fields as the API](../api/models.md#recipe). With an `openFoodFactsId` the
+  values are per 100 gram, otherwise they belong to the whole amount of the ingredient.
 - Unknown fields are ignored.
 
 ## If the import fails

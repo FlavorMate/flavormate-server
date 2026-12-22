@@ -46,7 +46,7 @@ dependencies {
   implementation(libs.jackson.module.kotlin)
   implementation(libs.nanoid)
   implementation(libs.ksoup.general)
-  implementation(libs.ksoup.network)
+  implementation(libs.ksoup.io)
   implementation(libs.apache.http.client5)
   implementation(libs.apache.tika.core)
   implementation(libs.apache.tika.langdetect)

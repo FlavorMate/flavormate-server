@@ -20,6 +20,26 @@ tailored just for you.
 ## Migration Guides
 
 <details>
+<summary>6.3.4</summary>
+
+### Imports from your own network:
+
+Imports can no longer access the server itself and its network. If you import from a server in your own network, e.g. a
+Nextcloud, add its host to the new property.
+
+### Environment Changes:
+
+The following properties have been added:
+
+**Import**
+
+|           new property            | required |                                 note                                  |
+|-----------------------------------|----------|-----------------------------------------------------------------------|
+| `FLAVORMATE_IMPORT_ALLOWED_HOSTS` | no       | Comma separated list of hosts in your network that imports may access |
+
+</details>
+
+<details>
 <summary>6.0.0</summary>
 
 ### Environment Changes:
@@ -433,6 +453,15 @@ You must have these dependencies installed:
 | FLAVORMATE_FEATURE_SHARE           | -        | Enables the ability to share recipes                                       | `true`  | `false` |
 | FLAVORMATE_FEATURE_IMPORT          | -        | Enables the ability to import recipes                                      | `true`  | `false` |
 | FLAVORMATE_FEATURE_EXPORT          | -        | Enables the ability to export recipes                                      | `true`  | `false` |
+
+</details>
+
+<details>
+<summary>Import</summary>
+
+|               Key               | Required |                              Description                              |             Example              | Default |
+|---------------------------------|----------|-----------------------------------------------------------------------|----------------------------------|---------|
+| FLAVORMATE_IMPORT_ALLOWED_HOSTS | -        | Comma separated list of hosts in your network that imports may access | `cloud.example.org,192.168.1.20` | -       |
 
 </details>
 

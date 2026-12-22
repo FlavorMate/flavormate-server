@@ -2,10 +2,14 @@
 package de.flavormate.extensions.importExport
 
 import com.sun.net.httpserver.HttpServer
+import de.flavormate.extensions.openFoodFacts.dao.models.OFFProductEntity
+import de.flavormate.extensions.openFoodFacts.enums.OFFProductState
+import de.flavormate.extensions.openFoodFacts.repositories.OFFProductRepository
 import de.flavormate.features.account.repositories.AccountRepository
 import de.flavormate.features.role.enums.RoleTypes
 import de.flavormate.testing.SeededIds.CATEGORY_CAKES
 import de.flavormate.testing.SeededIds.UNIT_GRAM_EN
+import de.flavormate.testing.SeededIds.UNIT_KILOGRAM_EN
 import de.flavormate.testing.TestAccounts
 import de.flavormate.testing.TestIngredient
 import de.flavormate.testing.createDraft
@@ -26,6 +30,9 @@ import jakarta.inject.Inject
 import java.io.File
 import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.net.URI
+import java.nio.charset.Charset
+import java.util.concurrent.ThreadLocalRandom
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipInputStream
@@ -42,6 +49,8 @@ class ImportExportTest {
   @Inject lateinit var accounts: TestAccounts
 
   @Inject lateinit var accountRepository: AccountRepository
+
+  @Inject lateinit var productRepository: OFFProductRepository
 
   private lateinit var token: String
 
@@ -194,6 +203,55 @@ class ImportExportTest {
     assertThat(files.values.map { JsonPath(it).getString("name") })
       .containsExactlyInAnyOrder("First", "Second")
     assertThat(files.values.map { JsonPath(it).getString("'@type'") }).containsOnly("Recipe")
+  }
+
+  @Test
+  fun `nutrition is added up for the whole recipe`() {
+    val flour = createProduct(energyKcal = 340.0, fat = 1.0, salt = 0.0)
+    val sugar = createProduct(energyKcal = 400.0)
+    val egg = createProduct(energyKcal = 150.0)
+    val recipeId =
+      createRecipe(
+        token,
+        ingredients =
+          listOf(
+            TestIngredient("Flour", 500.0, UNIT_GRAM_EN, mapOf("openFoodFactsId" to flour)),
+            TestIngredient("Sugar", 2.0, UNIT_KILOGRAM_EN, mapOf("openFoodFactsId" to sugar)),
+            // The weight of an egg is not known
+            TestIngredient("Egg", 3.0, nutrition = mapOf("openFoodFactsId" to egg)),
+            // Values entered by hand belong to the whole amount
+            TestIngredient("Butter", 100.0, UNIT_GRAM_EN, mapOf("energyKcal" to 750)),
+            TestIngredient("Salt"),
+          ),
+      )
+
+    for (plugin in listOf("ldJson", "nextcloud_cookbook")) {
+      val json = unzip(exportFile(plugin, recipeId)).values.single()
+
+      val nutrition = JsonPath(json).getMap<String, Any?>("nutrition") - "@context" - "@type"
+      assertThat(nutrition).isEqualTo(mapOf("calories" to "10450", "fatContent" to "5"))
+    }
+  }
+
+  @Test
+  fun `flavormate exports contain the values of products`() {
+    val product = createProduct(energyKcal = 340.0, salt = 0.0)
+    val recipeId =
+      createRecipe(
+        token,
+        ingredients =
+          listOf(TestIngredient("Flour", 500.0, UNIT_GRAM_EN, mapOf("openFoodFactsId" to product))),
+      )
+
+    val json = unzip(exportFile("flavormate", recipeId)).values.single()
+
+    // Per 100 gram, like in the API
+    val nutrition =
+      JsonPath(json).getMap<String, Any?>("ingredientGroups[0].ingredients[0].nutrition")
+    assertThat(nutrition["openFoodFactsId"]).isEqualTo(product)
+    assertThat((nutrition["energyKcal"] as Number).toDouble()).isEqualTo(340.0)
+    assertThat((nutrition["salt"] as Number).toDouble()).isZero()
+    assertThat(nutrition["fat"]).isNull()
   }
 
   @Test
@@ -362,16 +420,69 @@ class ImportExportTest {
     }
   }
 
+  /** Only `localhost` is allowed in tests, see IsolatedEnvironmentResource */
+  @Test
+  fun `addresses of the internal network answer like websites without a recipe`() {
+    withWebsite("""{"@type": "Recipe", "name": "Soup"}""") { url ->
+      importUrl(url).then().statusCode(200)
+
+      val port = URI(url).port
+      for (host in listOf("127.0.0.1", "[::1]", "2130706433", "0.0.0.0")) {
+        importUrl("http://$host:$port/soup").then().statusCode(404)
+      }
+      // Nothing listens here
+      importUrl("http://127.0.0.1:1/soup").then().statusCode(404)
+      importUrl("http://localhost:1/soup").then().statusCode(404)
+    }
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = ["ISO-8859-1", "UTF-8"])
+  fun `websites are read in their own encoding`(charset: String) {
+    withWebsite(
+      """{"@type": "Recipe", "name": "Käsespätzle"}""",
+      charset = Charset.forName(charset),
+    ) { url ->
+      val id = importUrl(url).then().statusCode(200).extract().jsonPath().getString("[0]")
+
+      assertThat(getDraft(token, id).getString("label")).isEqualTo("Käsespätzle")
+    }
+  }
+
+  private fun createProduct(
+    energyKcal: Double?,
+    fat: Double? = null,
+    salt: Double? = null,
+  ): String {
+    val id = ThreadLocalRandom.current().nextLong(1_000_000_000_000).toString()
+
+    QuarkusTransaction.requiringNew().run {
+      productRepository.persist(
+        OFFProductEntity.new(id).apply {
+          this.energyKcal = energyKcal
+          this.fat = fat
+          this.salt = salt
+          this.state = OFFProductState.Available
+        },
+      )
+    }
+
+    return id
+  }
+
   private fun importUrl(url: String): Response =
     givenToken(token).multiPart("url", url).post("/v3/import-export/import/ldJson")
 
   /** Serves a page with one ld+json script for each of the [scripts] */
   private fun withWebsite(
     vararg scripts: String,
+    charset: Charset = Charsets.UTF_8,
     run: (url: String) -> Unit,
   ) {
     val head = scripts.joinToString("\n") { """<script type="application/ld+json">$it</script>""" }
-    val html = "<html><head>$head</head><body>Soup</body></html>".toByteArray()
+    val html =
+      "<html><head><meta charset=\"$charset\">$head</head><body>Soup</body></html>"
+        .toByteArray(charset)
     val server = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0)
     server.createContext("/") { exchange ->
       exchange.responseHeaders.add("Content-Type", "text/html")

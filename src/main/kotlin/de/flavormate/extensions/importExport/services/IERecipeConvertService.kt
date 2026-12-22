@@ -12,6 +12,8 @@ import de.flavormate.features.recipe.daos.models.ingredient.IngredientEntity
 import de.flavormate.features.recipe.daos.models.ingredient.IngredientGroupEntity
 import de.flavormate.features.recipe.daos.models.instruction.InstructionEntity
 import de.flavormate.features.recipe.daos.models.instruction.InstructionGroupEntity
+import de.flavormate.features.unit.daos.models.UnitRefEntity
+import de.flavormate.features.unit.repositories.UnitConversionRepository
 import de.flavormate.shared.enums.FilePath
 import de.flavormate.shared.enums.ImageResolution
 import de.flavormate.shared.enums.Language
@@ -29,6 +31,7 @@ import org.apache.commons.lang3.StringUtils
 class IERecipeConvertService(
   private val fileService: FileService,
   private val languageDetectorService: LanguageDetectorService,
+  private val unitConversionRepository: UnitConversionRepository,
 ) {
   @Transactional
   fun convert(input: RecipeEntity): IERecipe {
@@ -106,12 +109,39 @@ class IERecipeConvertService(
       label = label,
       index = input.index,
       nutrition = input.nutrition?.let { mapNutrition(it) }?.takeUnless { it.isEmpty },
+      grams = getGrams(input),
     )
   }
 
-  private fun mapNutrition(input: NutritionEntity): IENutrition =
-    IENutrition(
-      openFoodFactsId = input.openFoodFactsId?.id,
+  private fun getGrams(input: IngredientEntity): Double? {
+    val amount = input.amount ?: return null
+    val unitRef = input.unit?.unitRef?.id ?: return null
+
+    if (unitRef == UnitRefEntity.GRAM_ID) return amount
+
+    return unitConversionRepository.findFactor(unitRef, UnitRefEntity.GRAM_ID)?.times(amount)
+  }
+
+  private fun mapNutrition(input: NutritionEntity): IENutrition {
+    val product = input.openFoodFactsId
+
+    if (product != null) {
+      return IENutrition(
+        openFoodFactsId = product.id,
+        carbohydrates = product.carbohydrates,
+        energyKcal = product.energyKcal,
+        fat = product.fat,
+        saturatedFat = product.saturatedFat,
+        sugars = product.sugars,
+        fiber = product.fiber,
+        proteins = product.proteins,
+        salt = product.salt,
+        sodium = product.sodium,
+      )
+    }
+
+    return IENutrition(
+      openFoodFactsId = null,
       carbohydrates = input.carbohydrates,
       energyKcal = input.energyKcal,
       fat = input.fat,
@@ -122,6 +152,7 @@ class IERecipeConvertService(
       salt = input.salt,
       sodium = input.sodium,
     )
+  }
 
   private fun mapFile(input: RecipeFileEntity): File? {
     val filePath =

@@ -18,6 +18,7 @@ object SeededIds {
   const val CATEGORY_CAKES = "84031d37-a902-4a01-b1dd-b322afa86b7a"
   const val CATEGORY_COOKIES = "6a4d618e-e085-4336-834d-6c5e662452b1"
   const val UNIT_GRAM_EN = "c4e31f89-ee0f-4e36-a4f4-a884b1da655f"
+  const val UNIT_KILOGRAM_EN = "5e5bdde4-d4cd-4dd4-8803-ea800887edca"
 }
 
 fun givenJson(

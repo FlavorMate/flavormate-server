@@ -89,6 +89,12 @@ All of these are `false` by default. [Optional features](features.md) explains w
 `FLAVORMATE_FEATURE_OPEN_FOOD_FACTS`, `FLAVORMATE_FEATURE_RATINGS`, `FLAVORMATE_FEATURE_RECOVERY`,
 `FLAVORMATE_FEATURE_REGISTRATION`, `FLAVORMATE_FEATURE_SHARE`, `FLAVORMATE_FEATURE_STORY`
 
+## Import
+
+| Variable                          | Required | Default | Description                                                                |
+|-----------------------------------|----------|---------|----------------------------------------------------------------------------|
+| `FLAVORMATE_IMPORT_ALLOWED_HOSTS` | -        | -       | Comma-separated hosts of your own network that [imports](features.md#import) may access, e.g. `cloud.example.org,192.168.1.20` |
+
 ## Mail
 
 Needed for [registration and password recovery](features.md). For a mail server with its own certificate authority, see

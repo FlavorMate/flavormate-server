@@ -1,81 +1,149 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.shared.services
 
-import de.flavormate.exceptions.FBadRequestException
+import de.flavormate.configuration.properties.FlavorMateProperties
 import io.quarkus.info.BuildInfo
 import io.quarkus.logging.Log
 import io.quarkus.runtime.configuration.MemorySize
 import jakarta.enterprise.context.ApplicationScoped
-import java.net.HttpURLConnection
+import java.io.IOException
+import java.io.InputStream
+import java.net.URI
 import java.nio.file.Path
 import kotlin.io.path.createTempFile
+import kotlin.io.path.deleteIfExists
+import kotlin.io.path.outputStream
+import org.apache.hc.client5.http.classic.methods.HttpGet
+import org.apache.hc.client5.http.config.ConnectionConfig
+import org.apache.hc.client5.http.config.RequestConfig
+import org.apache.hc.client5.http.impl.DefaultRedirectStrategy
+import org.apache.hc.client5.http.impl.classic.CloseableHttpClient
+import org.apache.hc.client5.http.impl.classic.HttpClients
+import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder
+import org.apache.hc.core5.http.HttpHost
+import org.apache.hc.core5.http.HttpRequest
+import org.apache.hc.core5.http.protocol.HttpContext
 import org.apache.hc.core5.net.URIBuilder
+import org.apache.hc.core5.util.Timeout
 
+/**
+ * Downloads files from addresses that users enter.
+ *
+ * Every failure has the same result, so that users cannot find out what exists in the network of
+ * the server. The reason is only logged.
+ */
 @ApplicationScoped
-class DownloadService(private val buildInfo: BuildInfo) {
-  private val version
-    get() = buildInfo.version()
+class DownloadService(
+  private val buildInfo: BuildInfo,
+  private val flavorMateProperties: FlavorMateProperties,
+) {
+  /** Downloads a file, only over `https`. Returns null if that is not possible. */
+  fun downloadFile(
+    uriBuilder: URIBuilder,
+    maxFileSize: MemorySize,
+  ): Path? = download(uriBuilder, maxFileSize, setOf("https"))
 
-  fun downloadFile(uriBuilder: URIBuilder, maxFileSize: MemorySize): Path? {
+  /** Same as [downloadFile], but also accepts `http` */
+  fun downloadPage(
+    uriBuilder: URIBuilder,
+    maxFileSize: MemorySize,
+  ): Path? = download(uriBuilder, maxFileSize, setOf("https", "http"))
+
+  private fun download(
+    uriBuilder: URIBuilder,
+    maxFileSize: MemorySize,
+    schemes: Set<String>,
+  ): Path? =
     try {
       val uri = uriBuilder.build()
 
-      // 1. Validate scheme
-      if (uri.scheme != "https") {
-        Log.info("Recipe download aborted for $uri: No https")
-        return null
-      }
+      if (uri.scheme !in schemes) throw IOException("Only $schemes is supported")
 
-      // 2. Validate host is not null
-      if (uri.host.isNullOrBlank()) {
-        Log.info("Recipe download aborted for $uri: Invalid host")
-        return null
-      }
-
-      // 3. Set timeouts and size limits to prevent DoS
-      val connection =
-        (uri.toURL().openConnection() as HttpURLConnection).apply {
-          connectTimeout = 5000 // 5 seconds
-          readTimeout = 10000 // 10 seconds
-          setRequestProperty("User-Agent", "FlavorMate/$version")
-        }
-
-      // 4. Check content length before downloading
-      val contentLength = connection.contentLengthLong
-      if (contentLength > maxFileSize.asLongValue()) {
-        Log.info("Recipe download aborted for $uri: File too large ($contentLength bytes)")
-        connection.disconnect()
-        return null
-      }
-
-      // 5. Read with size limit and write directly to temp file
-      val tmpFile = createTempFile()
-
-      connection.inputStream.use { input ->
-        tmpFile.toFile().outputStream().use { output ->
-          val buffer = ByteArray(8192)
-          var totalRead = 0L
-
-          var bytesRead = input.read(buffer)
-          while (bytesRead != -1) {
-            totalRead += bytesRead
-            if (totalRead > maxFileSize.asLongValue()) {
-              connection.disconnect()
-              tmpFile.toFile().delete()
-              throw FBadRequestException(message = "File exceeds maximum size limit")
-            }
-            output.write(buffer, 0, bytesRead)
-            bytesRead = input.read(buffer)
-          }
-        }
-      }
-
-      connection.disconnect()
-
-      return tmpFile
+      createClient(schemes).use { fetch(it, uri, maxFileSize.asLongValue()) }
     } catch (e: Exception) {
       Log.error("Failed to download recipes $uriBuilder", e)
-      return null
+      null
     }
+
+  private fun fetch(
+    client: CloseableHttpClient,
+    uri: URI,
+    maxFileSize: Long,
+  ): Path =
+    client.execute(HttpGet(uri)) { response ->
+      if (response.code != 200) throw IOException("Unexpected status ${response.code}")
+
+      if (response.entity.contentLength > maxFileSize) throw IOException("File too large")
+
+      val file = createTempFile()
+
+      try {
+        response.entity.content.use { save(it, file, maxFileSize) }
+      } catch (e: Exception) {
+        file.deleteIfExists()
+        throw e
+      }
+
+      file
+    }
+
+  /** The length is not always known in advance, so it has to be checked while reading */
+  private fun save(
+    input: InputStream,
+    file: Path,
+    maxFileSize: Long,
+  ) =
+    file.outputStream().use { output ->
+      val buffer = ByteArray(8192)
+      var totalRead = 0L
+
+      while (true) {
+        val bytesRead = input.read(buffer)
+        if (bytesRead == -1) break
+
+        totalRead += bytesRead
+        if (totalRead > maxFileSize) throw IOException("File too large")
+
+        output.write(buffer, 0, bytesRead)
+      }
+    }
+
+  private fun createClient(schemes: Set<String>): CloseableHttpClient {
+    val connections =
+      PoolingHttpClientConnectionManagerBuilder.create()
+        .setDnsResolver(
+          PublicDnsResolver(flavorMateProperties.imports().allowedHosts().orElse(listOf())),
+        )
+        .setDefaultConnectionConfig(
+          ConnectionConfig.custom()
+            .setConnectTimeout(Timeout.ofSeconds(5))
+            .setSocketTimeout(Timeout.ofSeconds(10))
+            .build(),
+        )
+        .build()
+
+    return HttpClients.custom()
+      .setConnectionManager(connections)
+      .setDefaultRequestConfig(
+        RequestConfig.custom().setResponseTimeout(Timeout.ofSeconds(10)).build(),
+      )
+      .setRedirectStrategy(SchemeRedirectStrategy(schemes))
+      .setUserAgent("FlavorMate/${buildInfo.version()}")
+      .disableCookieManagement()
+      .disableAutomaticRetries()
+      .build()
+  }
+
+  private class SchemeRedirectStrategy(
+    private val schemes: Set<String>,
+  ) : DefaultRedirectStrategy() {
+    override fun isRedirectAllowed(
+      currentTarget: HttpHost,
+      newTarget: HttpHost,
+      redirect: HttpRequest,
+      context: HttpContext,
+    ): Boolean =
+      newTarget.schemeName in schemes &&
+        super.isRedirectAllowed(currentTarget, newTarget, redirect, context)
   }
 }

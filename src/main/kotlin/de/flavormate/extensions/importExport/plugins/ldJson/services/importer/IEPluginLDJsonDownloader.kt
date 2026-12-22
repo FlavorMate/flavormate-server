@@ -2,15 +2,18 @@
 package de.flavormate.extensions.importExport.plugins.ldJson.services.importer
 
 import com.fleeksoft.ksoup.Ksoup
-import com.fleeksoft.ksoup.network.parseGetRequestBlocking
 import com.fleeksoft.ksoup.nodes.Document
+import com.fleeksoft.ksoup.parseInputStream
 import com.fleeksoft.ksoup.select.Elements
 import de.flavormate.exceptions.FNotFoundException
 import de.flavormate.extensions.importExport.models.IEPluginContext
 import de.flavormate.extensions.importExport.plugins.ldJson.models.LDJsonRecipe
 import de.flavormate.shared.extensions.stripHTMLTags
+import de.flavormate.shared.services.DownloadService
 import de.flavormate.utils.URLUtils
 import io.quarkus.logging.Log
+import kotlin.io.path.deleteIfExists
+import kotlin.io.path.inputStream
 import org.apache.hc.core5.net.URIBuilder
 import tools.jackson.core.JacksonException
 import tools.jackson.databind.JsonNode
@@ -18,6 +21,7 @@ import tools.jackson.module.kotlin.treeToValue
 
 class IEPluginLDJsonDownloader(
   private val context: IEPluginContext,
+  private val downloadService: DownloadService,
 ) {
   private val objectMapper
     get() = context.objectMapper
@@ -30,8 +34,19 @@ class IEPluginLDJsonDownloader(
     return processHTML(html, uriBuilder)
   }
 
-  private fun fetchHTML(uriBuilder: URIBuilder) =
-    Ksoup.parseGetRequestBlocking(uriBuilder.toString())
+  private fun fetchHTML(uriBuilder: URIBuilder): Document {
+    val file =
+      downloadService.downloadPage(uriBuilder, context.maxImageSize)
+        ?: throw FNotFoundException(message = "Not Found")
+
+    try {
+      return file.inputStream().use {
+        Ksoup.parseInputStream(it, baseUri = uriBuilder.toString(), charsetName = null)
+      }
+    } finally {
+      file.deleteIfExists()
+    }
+  }
 
   private fun processHTML(
     html: Document,

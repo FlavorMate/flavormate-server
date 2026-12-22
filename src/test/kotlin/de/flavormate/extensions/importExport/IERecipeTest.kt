@@ -27,6 +27,8 @@ class IERecipeTest {
 
     assertThat(nutrition?.energyKcal).isEqualTo(150.0)
     assertThat(nutrition?.fat).isEqualTo(1.5)
+    // Unknown is not the same as zero
+    assertThat(nutrition?.salt).isNull()
   }
 
   @Test

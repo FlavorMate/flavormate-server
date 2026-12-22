@@ -32,7 +32,7 @@ jackson-module-kotlin = { group = "tools.jackson.module", name = "jackson-module
 nanoid = { group = "io.viascom.nanoid", name = "nanoid", version.ref = "nanoid" }
 
 ksoup-general = { group = "com.fleeksoft.ksoup", name = "ksoup", version.ref = "ksoup" }
-ksoup-network = { group = "com.fleeksoft.ksoup", name = "ksoup-network", version.ref = "ksoup" }
+ksoup-io = { group = "com.fleeksoft.ksoup", name = "ksoup-io", version.ref = "ksoup" }
 
 assertj = { group = "org.assertj", name = "assertj-core", version.ref = "assertj" }
 [bundles]

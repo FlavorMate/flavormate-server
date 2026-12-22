@@ -50,7 +50,7 @@ erDiagram
 | `ext__url_shortener`                 | Short links and the path they redirect to                                     |
 | `ext__off__product`                  | Nutrition values from Open Food Facts                                         |
 | `category__l10n`, `category_group__l10n`, `unit_l10n` | Translations, one row per language                           |
-| `unit_conversion`                    | Factors between units. The server does not use them yet                       |
+| `unit_conversion`                    | Factors between units. Exports use them to convert ingredients to grams       |
 | `search_index`                       | A view over everything the global search finds                                |
 
 Flyway keeps its own history in `v3_flyway_schema_history`.

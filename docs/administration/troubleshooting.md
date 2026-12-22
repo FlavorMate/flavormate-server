@@ -78,6 +78,9 @@ uploaded back then cannot be repaired. Upload them again.
 
 - The website does not contain a recipe in the [supported format](../usage/import-export.md#ldjson), or blocks the
   server.
+- The address belongs to your own network. These are blocked unless you
+  [allow the host](../configuration/features.md#import). The [log](monitoring.md) then says
+  `belongs to an internal network`.
 - Images missing from the draft were not available over `https://` or could not be converted. The
   [log](monitoring.md) names the reason.
 

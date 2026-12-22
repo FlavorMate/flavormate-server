@@ -28,6 +28,18 @@ LD+JSON and Nextcloud Cookbook store each ingredient as plain text. The import s
 Units are recognized in the language of the recipe. If a file does not name its language, the server guesses it from the
 instructions. In English recipes, `1,000` means one thousand.
 
+## Nutrition
+
+LD+JSON and Nextcloud Cookbook exports, [Bring!](../configuration/features.md#bring) and shared recipes contain the
+nutrition of the whole recipe, the sum of all ingredients:
+
+- Values of Open Food Facts are converted from 100 gram to the amount of the ingredient. Ingredients whose unit cannot be
+  converted to grams, such as pieces or milliliters, are left out of the sum.
+- Values entered by hand belong to the whole amount of the ingredient.
+- A value that no ingredient has is left out.
+
+Imports in these formats do not read nutrition values.
+
 ## FlavorMate
 
 FlavorMate's own format, meant for moving recipes between FlavorMate servers. The ZIP file has one folder per recipe with

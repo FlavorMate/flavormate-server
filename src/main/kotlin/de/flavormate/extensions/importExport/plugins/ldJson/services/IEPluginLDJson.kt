@@ -64,7 +64,7 @@ class IEPluginLDJson(
     workDirectory: Path,
     context: IEPluginContext,
   ): List<IERecipeDraft> {
-    val downloader = IEPluginLDJsonDownloader(context)
+    val downloader = IEPluginLDJsonDownloader(context, downloadService)
     val mapper = IEPluginLDJsonImporter(context, languageDetectorService, downloadService)
 
     return inputs.map { input ->
