@@ -135,21 +135,19 @@ class FileCron(
     prefix: FilePath,
     repository: AccountFileRepository,
   ) {
-    DatabaseUtils.batchedRun(query = repository.findAll()) { items, _ ->
-      items.forEach { data ->
-        // Check filesystem existence outside the main logic if possible
-        val path = fileService.readPath(prefix, data.id)
-        val isNonExistent =
-          !path.exists() || Files.list(path).use { stream -> stream.findAny().isEmpty }
+    repository.findAll().list().forEach { data ->
+      // Check filesystem existence outside the main logic if possible
+      val path = fileService.readPath(prefix, data.id)
+      val isNonExistent =
+        !path.exists() || Files.list(path).use { stream -> stream.findAny().isEmpty }
 
-        if (data.ownedBy.avatar?.id != data.id) {
-          Log.info("Deleting orphan db entry: ${data.id}")
-          repository.deleteById(data.id)
-        } else if (isNonExistent) {
-          Log.info("Deleting entry with non-existent files: ${data.id}")
-          data.ownedBy.avatar = null
-          repository.deleteById(data.id)
-        }
+      if (data.ownedBy.avatar?.id != data.id) {
+        Log.info("Deleting orphan db entry: ${data.id}")
+        repository.deleteById(data.id)
+      } else if (isNonExistent) {
+        Log.info("Deleting entry with non-existent files: ${data.id}")
+        data.ownedBy.avatar = null
+        repository.deleteById(data.id)
       }
     }
   }
@@ -159,20 +157,18 @@ class FileCron(
     prefix: FilePath,
     repository: RecipeFileRepository,
   ) {
-    DatabaseUtils.batchedRun(query = repository.findAll()) { items, _ ->
-      items.forEach { data ->
-        // Check filesystem existence outside the main logic if possible
-        val path = fileService.readPath(prefix, data.id)
-        val isNonExistent =
-          !path.exists() ||
-            Files.list(path).use { stream -> stream.findAny().isEmpty } ||
-            !path.resolve(ImageResolution.Original.path).exists()
+    repository.findAll().list().forEach { data ->
+      // Check filesystem existence outside the main logic if possible
+      val path = fileService.readPath(prefix, data.id)
+      val isNonExistent =
+        !path.exists() ||
+          Files.list(path).use { stream -> stream.findAny().isEmpty } ||
+          !path.resolve(ImageResolution.Original.path).exists()
 
-        if (isNonExistent) {
-          Log.info("Deleting entry with non-existent files: ${data.id}")
-          data.recipe.files.removeIf { it.id == data.id }
-          repository.deleteById(data.id)
-        }
+      if (isNonExistent) {
+        Log.info("Deleting entry with non-existent files: ${data.id}")
+        data.recipe.files.removeIf { it.id == data.id }
+        repository.deleteById(data.id)
       }
     }
   }
@@ -182,20 +178,18 @@ class FileCron(
     prefix: FilePath,
     repository: RecipeDraftFileRepository,
   ) {
-    DatabaseUtils.batchedRun(query = repository.findAll()) { items, _ ->
-      items.forEach { data ->
-        // Check filesystem existence outside the main logic if possible
-        val path = fileService.readPath(prefix, data.id)
-        val isNonExistent =
-          !path.exists() ||
-            Files.list(path).use { stream -> stream.findAny().isEmpty } ||
-            !path.resolve(ImageResolution.Original.path).exists()
+    repository.findAll().list().forEach { data ->
+      // Check filesystem existence outside the main logic if possible
+      val path = fileService.readPath(prefix, data.id)
+      val isNonExistent =
+        !path.exists() ||
+          Files.list(path).use { stream -> stream.findAny().isEmpty } ||
+          !path.resolve(ImageResolution.Original.path).exists()
 
-        if (isNonExistent) {
-          Log.info("Deleting entry with non-existent files: ${data.id}")
-          data.recipeDraft.files.removeIf { it.id == data.id }
-          repository.deleteById(data.id)
-        }
+      if (isNonExistent) {
+        Log.info("Deleting entry with non-existent files: ${data.id}")
+        data.recipeDraft.files.removeIf { it.id == data.id }
+        repository.deleteById(data.id)
       }
     }
   }

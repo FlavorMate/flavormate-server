@@ -5,7 +5,6 @@ import de.flavormate.features.recipe.daos.models.RecipeEntity
 import de.flavormate.features.recipe.repositories.RecipeNutritionRepository
 import de.flavormate.features.recipe.repositories.RecipeRepository
 import de.flavormate.shared.extensions.trimToNull
-import de.flavormate.utils.DatabaseUtils
 import de.flavormate.utils.URLUtils
 import io.quarkus.logging.Log
 import io.quarkus.runtime.Startup
@@ -40,9 +39,7 @@ class RecipeCron(
 
   @Transactional
   fun cleanRecipeDescriptions() =
-    DatabaseUtils.batchedRun(query = repository.findAllWithDescription()) { items, _ ->
-      items.forEach(::cleanRecipeDescription)
-    }
+    repository.findAllWithDescription().list().forEach(::cleanRecipeDescription)
 
   private fun cleanRecipeDescription(recipe: RecipeEntity) {
     val originalDesc = recipe.description ?: return
@@ -58,10 +55,7 @@ class RecipeCron(
   }
 
   @Transactional
-  fun cleanRecipeUrls() =
-    DatabaseUtils.batchedRun(query = repository.findAllWithUrl()) { items, _ ->
-      items.forEach(::cleanRecipeUrl)
-    }
+  fun cleanRecipeUrls() = repository.findAllWithUrl().list().forEach(::cleanRecipeUrl)
 
   private fun cleanRecipeUrl(recipe: RecipeEntity) {
     val origUrl = recipe.url ?: return

@@ -3,7 +3,6 @@ package de.flavormate.core.cron
 
 import de.flavormate.features.tag.repositories.TagRepository
 import de.flavormate.shared.extensions.toKebabCase
-import de.flavormate.utils.DatabaseUtils
 import io.quarkus.logging.Log
 import io.quarkus.runtime.Startup
 import io.quarkus.scheduler.Scheduled
@@ -11,7 +10,9 @@ import jakarta.enterprise.context.ApplicationScoped
 import jakarta.transaction.Transactional
 
 @ApplicationScoped
-class TagCron(private val tagRepository: TagRepository) {
+class TagCron(
+  private val tagRepository: TagRepository,
+) {
   @Scheduled(cron = "0 0 0 * * ?")
   @Startup
   @Transactional
@@ -37,18 +38,16 @@ class TagCron(private val tagRepository: TagRepository) {
 
   @Transactional
   fun cleanTagLabels() {
-    DatabaseUtils.batchedRun(query = tagRepository.findAll()) { items, _ ->
-      for (tag in items) {
-        val originalLabel = tag.label
-        val cleanedLabel = originalLabel.toKebabCase()
+    for (tag in tagRepository.findAll().list()) {
+      val originalLabel = tag.label
+      val cleanedLabel = originalLabel.toKebabCase()
 
-        if (originalLabel == cleanedLabel) continue
+      if (originalLabel == cleanedLabel) continue
 
-        tag.label = tag.label.toKebabCase()
-        tagRepository.persist(tag)
+      tag.label = tag.label.toKebabCase()
+      tagRepository.persist(tag)
 
-        Log.info("Tag '$originalLabel' was unoptimized and was optimized: '$cleanedLabel'")
-      }
+      Log.info("Tag '$originalLabel' was unoptimized and was optimized: '$cleanedLabel'")
     }
   }
 }

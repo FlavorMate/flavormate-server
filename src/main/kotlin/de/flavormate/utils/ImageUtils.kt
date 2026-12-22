@@ -9,6 +9,12 @@ import java.io.IOException
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
 
+/**
+ * Converts images with ImageMagick.
+ *
+ * Phones store photos lying on their side together with their orientation. The orientation is lost
+ * in the result, so every input has to be turned first (`-auto-orient`).
+ */
 object ImageUtils {
   /**
    * Creates multiple thumbnail images for the given images. The following images are created:
@@ -92,6 +98,7 @@ object ImageUtils {
       listOf(
         "magick",
         input.toString(),
+        "-auto-orient",
         "-resize",
         "$dimensions^",
         "-gravity",
@@ -106,6 +113,7 @@ object ImageUtils {
         "40%",
         "(",
         input.toString(),
+        "-auto-orient",
         "-resize",
         dimensions,
         "-gravity",
@@ -132,6 +140,7 @@ object ImageUtils {
       listOf(
         "magick",
         input.toString(),
+        "-auto-orient",
         "-thumbnail",
         "$dimensions>",
         "-quality",

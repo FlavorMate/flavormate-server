@@ -27,6 +27,7 @@ import io.quarkus.narayana.jta.QuarkusTransaction
 import io.quarkus.test.junit.QuarkusTest
 import jakarta.inject.Inject
 import kotlin.io.path.createDirectories
+import kotlin.io.path.deleteExisting
 import kotlin.io.path.exists
 import kotlin.io.path.writeText
 import org.assertj.core.api.Assertions.assertThat
@@ -225,6 +226,18 @@ class RecipeImageTest {
     assertThat(fileService.original(FilePath.Recipe, intactFile)).exists()
     assertThat(getRecipe(token, intact).getList<String>("files.id")).containsExactly(intactFile)
     assertThat(getRecipe(token, broken).getList<Any>("files")).isEmpty()
+  }
+
+  @Test
+  fun `the file job removes all entries without an image in one run`() {
+    val draftId = createDraft(token)
+    repeat(15) {
+      fileService.original(FilePath.RecipeDraft, uploadDraftImage(token, draftId)).deleteExisting()
+    }
+
+    fileCron.run()
+
+    assertThat(getDraft(token, draftId).getList<Any>("files")).isEmpty()
   }
 
   /** Replaces the stored image with a file that ImageMagick cannot read */

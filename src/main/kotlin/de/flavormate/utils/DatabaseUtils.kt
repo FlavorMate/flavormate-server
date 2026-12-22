@@ -6,27 +6,6 @@ import io.quarkus.logging.Log
 import io.quarkus.narayana.jta.QuarkusTransaction
 
 object DatabaseUtils {
-  fun <T : Any> batchedRun(
-    query: PanacheQuery<T>,
-    run: (items: List<T>, currentBatch: Int) -> Unit,
-  ) {
-    var pageIndex = 0
-    var hasMore = true
-    val batchSize = 10
-
-    while (hasMore) {
-      val page = query.page(pageIndex, batchSize)
-      val items = page.list()
-      hasMore = page.hasNextPage()
-
-      val currentBatch = (pageIndex) * batchSize
-
-      run(items, currentBatch)
-
-      pageIndex++
-    }
-  }
-
   fun <T : Any> batchedRunSingle(
     query: PanacheQuery<T>,
     run: (item: T, currentIndex: Int) -> Unit,

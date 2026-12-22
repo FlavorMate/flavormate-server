@@ -69,6 +69,9 @@ lower limit of its own.
 **Images disappeared after a restart.** The server deletes images its database does not know. See
 [Background jobs](jobs.md) and restore a [backup](backup.md).
 
+**A photo is rotated.** Up to version 6.3.3, the server ignored the orientation that phones store in a photo. Images
+uploaded back then cannot be repaired. Upload them again.
+
 **A new image is loaded slowly.** The smaller versions are created in the background and are ready after a few seconds.
 
 ## An import fails

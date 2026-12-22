@@ -11,19 +11,6 @@ import org.mockito.Mockito.`when`
 @QuarkusTest
 class DatabaseUtilsTest {
   @Test
-  fun `batchedRun visits every page`() {
-    val query = createQuery()
-    `when`(query.page(1, 10)).thenReturn(query)
-    `when`(query.list()).thenReturn(listOf("a", "b"), listOf("c"))
-    `when`(query.hasNextPage()).thenReturn(true, false)
-    val visited = mutableListOf<String>()
-
-    DatabaseUtils.batchedRun(query) { items, _ -> visited.addAll(items) }
-
-    assertThat(visited).containsExactly("a", "b", "c")
-  }
-
-  @Test
   fun `batchedRunSingle continues after a failure`() {
     // "bad" can't be processed and therefore stays in the result
     val query = createQuery()
