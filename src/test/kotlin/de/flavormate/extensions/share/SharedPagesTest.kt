@@ -2,7 +2,9 @@
 package de.flavormate.extensions.share
 
 import de.flavormate.testing.IsolatedEnvironmentResource.Companion.SERVER_URL
+import de.flavormate.testing.SeededIds.CATEGORY_CAKES
 import de.flavormate.testing.TestAccounts
+import de.flavormate.testing.TestIngredient
 import de.flavormate.testing.createRecipe
 import de.flavormate.testing.givenToken
 import de.flavormate.testing.login
@@ -12,6 +14,8 @@ import io.restassured.path.json.JsonPath
 import jakarta.inject.Inject
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
 
 /** Public pages that contain the text of a recipe, which can be written by any user */
 @QuarkusTest
@@ -33,6 +37,51 @@ class SharedPagesTest {
     val token = login(accounts.create()).access
 
     assertIsSafe(getPage(create(token, "/v3/bring/${createMaliciousRecipe(token)}")))
+  }
+
+  @Test
+  fun `the pages keep the order of ingredients`() {
+    val token = login(accounts.create()).access
+    val labels = List(12) { "Ingredient-$it!" }
+    val recipeId = createRecipe(token, ingredients = labels.map { TestIngredient(it) })
+
+    val sharePage = getPage(getShareUrl(token, recipeId)).substringAfter("<body")
+    assertThat(labels.sortedBy { sharePage.indexOf(it) }).isEqualTo(labels)
+
+    val bringPage = getPage(create(token, "/v3/bring/$recipeId"))
+    assertThat(labels.sortedBy { bringPage.indexOf(it) }).isEqualTo(labels)
+  }
+
+  @ParameterizedTest
+  @CsvSource("de, Zutaten", "fr, Ingredients", "'fr, de;q=0.5', Zutaten")
+  fun `the share page falls back to a supported language`(
+    language: String,
+    text: String,
+  ) {
+    val token = login(accounts.create()).access
+    val url = getShareUrl(token, createRecipe(token, categories = listOf(CATEGORY_CAKES)))
+
+    val html =
+      given()
+        .header("Accept-Language", language)
+        .get(url.removePrefix(SERVER_URL))
+        .then()
+        .statusCode(200)
+        .extract()
+        .asString()
+    assertThat(html).contains(text)
+  }
+
+  private fun getShareUrl(
+    token: String,
+    recipeId: String,
+  ): String {
+    val shortUrl = create(token, "/v3/share/$recipeId")
+    return given()
+      .redirects()
+      .follow(false)
+      .get(shortUrl.removePrefix(SERVER_URL))
+      .header("Location")
   }
 
   private fun createMaliciousRecipe(token: String) =

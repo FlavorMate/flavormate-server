@@ -31,8 +31,8 @@
 ./gradlew test --tests "*AuthControllerTest.login*"  # some of its tests
 ```
 
-The tests start their own PostgreSQL container and ignore your `.env` file. CI only builds the project and does not run
-the tests, so run them before you push.
+The tests start their own PostgreSQL container and ignore your `.env` file. GitHub Actions runs them for every push to a
+branch other than `main`. If a test fails, the run has a `test-report` to download.
 
 ## Format
 

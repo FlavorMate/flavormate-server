@@ -1,6 +1,7 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.features.storyDraft.services
 
+import de.flavormate.exceptions.FBadRequestException
 import de.flavormate.exceptions.FForbiddenException
 import de.flavormate.exceptions.FNotFoundException
 import de.flavormate.features.account.dao.models.AccountEntity
@@ -45,7 +46,10 @@ class StoryDraftMutationService(
     return storyDraftRepository.deleteById(id)
   }
 
-  fun putStoryDraftsId(id: String, form: StoryDraftUpdateDto) {
+  fun putStoryDraftsId(
+    id: String,
+    form: StoryDraftUpdateDto,
+  ) {
     val entity =
       storyDraftRepository.findById(id)
         ?: throw FNotFoundException(message = "Story draft not found!")
@@ -76,6 +80,18 @@ class StoryDraftMutationService(
       throw FForbiddenException(message = "You are not allowed to create a story from this draft!")
     }
 
+    val missing = buildList {
+      if (draftEntity.label == null) add("label")
+      if (draftEntity.content == null) add("content")
+      if (draftEntity.recipe == null) add("recipe")
+    }
+
+    if (missing.isNotEmpty()) {
+      throw FBadRequestException(
+        message = "Story draft is incomplete: ${missing.joinToString(", ")}",
+      )
+    }
+
     val story =
       if (draftEntity.originId == null) {
         createStory(account, draftEntity)
@@ -91,7 +107,10 @@ class StoryDraftMutationService(
     return story.id
   }
 
-  private fun createStory(account: AccountEntity, draftEntity: StoryDraftEntity): StoryEntity {
+  private fun createStory(
+    account: AccountEntity,
+    draftEntity: StoryDraftEntity,
+  ): StoryEntity {
     val recipe =
       recipeRepository.findById(draftEntity.recipe!!.id)
         ?: throw FNotFoundException(message = "Recipe not found!")

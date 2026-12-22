@@ -145,6 +145,21 @@ class ImportExportTest {
     assertThat(unzip(exportFile(plugin, recipeId)).values).anyMatch { "Sweet/sour soup" in it }
   }
 
+  @ParameterizedTest
+  @ValueSource(strings = ["flavormate", "nextcloud_cookbook"])
+  fun `labels don't influence the location of exported files`(plugin: String) {
+    val labels = listOf("Sweet/sour soup", "../../outside", "a:b?", "x".repeat(300), "Bread")
+    val recipeIds = labels.map { createRecipe(token, label = it) }
+
+    val file = exportFile(plugin, *recipeIds.toTypedArray())
+
+    assertThat(unzip(file).keys).allMatch {
+      ".." !in it.split("/") && it.count { c -> c == '/' } == 1
+    }
+    assertThat(importFile(plugin, file).map { it.getString("label") })
+      .containsExactlyInAnyOrderElementsOf(labels)
+  }
+
   @Test
   fun `every imported file is only imported once`() {
     val files =
@@ -188,6 +203,7 @@ class ImportExportTest {
     "de, 2 EL Öl, 2.0, Esslöffel, Öl",
     "'de', '1,5 kg Kartoffeln', 1.5, Kilogramm, Kartoffeln",
     "de, 1 Päckchen Vanillezucker, 1.0, Päckchen, Vanillezucker",
+    "'en', '1,000 g flour', 1000.0, gram, flour",
   )
   fun `ingredients are split into amount, unit and label`(
     language: String,

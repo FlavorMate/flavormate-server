@@ -55,6 +55,13 @@ class StoryTest {
   }
 
   @Test
+  fun `incomplete drafts can't be published`() {
+    val draftId = createDraft()
+
+    givenToken(token).post("/v3/story-drafts/$draftId").then().statusCode(400)
+  }
+
+  @Test
   fun `drafts keep fields that are not sent and clear null`() {
     val draftId = createDraft()
     updateDraft(draftId, "label" to "Label", "content" to "Content")

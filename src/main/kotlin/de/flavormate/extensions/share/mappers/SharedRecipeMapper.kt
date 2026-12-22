@@ -21,8 +21,13 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import org.apache.commons.lang3.StringUtils
 
-class SharedRecipeMapper(private val templateService: TemplateService) {
-  fun map(input: RecipeEntity, images: List<String>): SharedRecipe =
+class SharedRecipeMapper(
+  private val templateService: TemplateService,
+) {
+  fun map(
+    input: RecipeEntity,
+    images: List<String>,
+  ): SharedRecipe =
     SharedRecipe(
       id = input.id,
       label = input.label,
@@ -33,8 +38,10 @@ class SharedRecipeMapper(private val templateService: TemplateService) {
       cookTime = input.cookTime.takeIf { it.seconds != 0L }?.let { mapDuration(it) },
       restTime = input.restTime.takeIf { it.seconds != 0L }?.let { mapDuration(it) },
       serving = mapServing(input.serving),
-      ingredientGroups = input.ingredientGroups.map { mapIngredientGroup(it) },
-      instructionGroups = input.instructionGroups.map { mapInstructionGroup(it) },
+      ingredientGroups =
+        input.ingredientGroups.sortedBy { it.index }.map { mapIngredientGroup(it) },
+      instructionGroups =
+        input.instructionGroups.sortedBy { it.index }.map { mapInstructionGroup(it) },
       diet = mapDiet(input.diet),
       course = mapCourse(input.course),
       categories = input.categories.map { mapCategory(it) },
@@ -55,7 +62,7 @@ class SharedRecipeMapper(private val templateService: TemplateService) {
   private fun mapIngredientGroup(input: IngredientGroupEntity): SharedIngredientGroup =
     SharedIngredientGroup(
       label = input.label,
-      ingredients = input.ingredients.map { mapIngredient(it) },
+      ingredients = input.ingredients.sortedBy { it.index }.map { mapIngredient(it) },
     )
 
   private fun mapIngredient(input: IngredientEntity): String =
@@ -68,7 +75,10 @@ class SharedRecipeMapper(private val templateService: TemplateService) {
       .joinToString(" ")
 
   private fun mapInstructionGroup(input: InstructionGroupEntity): SharedInstructionGroup =
-    SharedInstructionGroup(label = input.label, instructions = input.instructions.map { it.label })
+    SharedInstructionGroup(
+      label = input.label,
+      instructions = input.instructions.sortedBy { it.index }.map { it.label },
+    )
 
   private fun mapDiet(input: Diet): String =
     when (input) {

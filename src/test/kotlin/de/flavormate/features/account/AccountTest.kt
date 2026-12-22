@@ -60,6 +60,21 @@ class AccountTest {
   }
 
   @Test
+  fun `email addresses can only be used once`() {
+    val other = accounts.create()
+
+    givenJson(token, mapOf("email" to other.email))
+      .put("/v3/accounts/${account.id}")
+      .then()
+      .statusCode(409)
+    // Sending the own address again is fine
+    givenJson(token, mapOf("email" to account.email))
+      .put("/v3/accounts/${account.id}")
+      .then()
+      .statusCode(204)
+  }
+
+  @Test
   fun `changing the password requires the old one`() {
     val path = "/v3/accounts/${account.id}"
 

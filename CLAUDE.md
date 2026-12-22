@@ -8,7 +8,7 @@ FlavorMate backend: a self-hosted recipe management server in Kotlin on Quarkus 
 
 ```bash
 ./gradlew quarkusDev                 # dev mode with hot reload
-./gradlew build -x test              # what CI runs (CI never runs tests)
+./gradlew build -x test              # build only; CI runs this and the tests in separate jobs
 ./gradlew spotlessApply              # format (ktlint + ktfmt Google style, prettier, flexmark)
 ./gradlew spotlessCheck
 ./gradlew test                       # needs Docker: tests use a postgres:18-alpine dev service

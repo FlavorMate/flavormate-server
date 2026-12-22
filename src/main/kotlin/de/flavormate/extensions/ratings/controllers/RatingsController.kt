@@ -3,6 +3,8 @@ package de.flavormate.extensions.ratings.controllers
 
 import de.flavormate.extensions.ratings.dtos.RecipeRatingFormDto
 import de.flavormate.extensions.ratings.services.RatingsService
+import de.flavormate.features.role.enums.RoleTypes
+import jakarta.annotation.security.RolesAllowed
 import jakarta.enterprise.context.RequestScoped
 import jakarta.ws.rs.DELETE
 import jakarta.ws.rs.GET
@@ -11,20 +13,27 @@ import jakarta.ws.rs.Path
 import org.jboss.resteasy.reactive.RestPath
 
 @RequestScoped
+@RolesAllowed(RoleTypes.USER_VALUE)
 @Path("/v3/ratings")
-class RatingsController(private val service: RatingsService) {
+class RatingsController(
+  private val service: RatingsService,
+) {
   @GET
   @Path("/{recipeId}")
-  fun getRecipesIdRating(@RestPath recipeId: String) =
-    service.getRecipesIdRating(recipeId = recipeId)
+  fun getRecipesIdRating(
+    @RestPath recipeId: String,
+  ) = service.getRecipesIdRating(recipeId = recipeId)
 
   @PUT
   @Path("/{recipeId}")
-  fun putRecipesIdRating(@RestPath recipeId: String, form: RecipeRatingFormDto) =
-    service.putRecipesIdRating(recipeId = recipeId, form = form)
+  fun putRecipesIdRating(
+    @RestPath recipeId: String,
+    form: RecipeRatingFormDto,
+  ) = service.putRecipesIdRating(recipeId = recipeId, form = form)
 
   @DELETE
   @Path("/{recipeId}")
-  fun deleteRecipesIdRating(@RestPath recipeId: String) =
-    service.deleteRecipesIdRating(recipeId = recipeId)
+  fun deleteRecipesIdRating(
+    @RestPath recipeId: String,
+  ) = service.deleteRecipesIdRating(recipeId = recipeId)
 }

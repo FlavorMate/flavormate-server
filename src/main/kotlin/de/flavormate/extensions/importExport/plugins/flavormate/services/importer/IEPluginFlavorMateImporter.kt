@@ -6,7 +6,11 @@ import de.flavormate.extensions.importExport.plugins.flavormate.models.*
 import java.io.File
 
 class IEPluginFlavorMateImporter {
-  fun import(input: IEFlavorMateRecipe, files: List<File>?): IERecipeDraft =
+  /** Sorts all rows by their index, as older exports contain them in any order. */
+  fun import(
+    input: IEFlavorMateRecipe,
+    files: List<File>?,
+  ): IERecipeDraft =
     IERecipeDraft(
       language = input.language,
       cookTime = input.cookTime,
@@ -17,8 +21,10 @@ class IEPluginFlavorMateImporter {
       prepTime = input.prepTime,
       restTime = input.restTime,
       serving = mapServing(input.serving),
-      instructionGroups = input.instructionGroups.map { mapInstructionGroup(it) },
-      ingredientGroups = input.ingredientGroups.map { mapIngredientGroup(it) },
+      instructionGroups =
+        input.instructionGroups.sortedBy { it.index }.map { mapInstructionGroup(it) },
+      ingredientGroups =
+        input.ingredientGroups.sortedBy { it.index }.map { mapIngredientGroup(it) },
       categories = input.categories,
       tags = input.tags,
       files = files ?: emptyList(),
@@ -32,7 +38,7 @@ class IEPluginFlavorMateImporter {
     IERecipeDraftInstructionGroup(
       index = input.index,
       label = input.label,
-      instructions = input.instructions.map { mapInstructionGroupItem(it) },
+      instructions = input.instructions.sortedBy { it.index }.map { mapInstructionGroupItem(it) },
     )
 
   private fun mapInstructionGroupItem(input: IEFlavorMateRecipeInstructionGroupItem) =
@@ -42,7 +48,7 @@ class IEPluginFlavorMateImporter {
     IERecipeDraftIngredientGroup(
       index = input.index,
       label = input.label,
-      ingredients = input.ingredients.map { mapIngredientGroupItem(it) },
+      ingredients = input.ingredients.sortedBy { it.index }.map { mapIngredientGroupItem(it) },
     )
 
   private fun mapIngredientGroupItem(input: IEFlavorMateRecipeIngredientGroupItem) =
