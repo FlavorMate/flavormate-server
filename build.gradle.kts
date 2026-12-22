@@ -88,8 +88,6 @@ kotlin {
   compilerOptions {
     jvmTarget = JvmTarget.JVM_25
     javaParameters = true
-
-    freeCompilerArgs.set(listOf("-Xannotation-default-target=param-property"))
   }
 }
 
