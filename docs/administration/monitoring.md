@@ -42,7 +42,7 @@ The [background jobs](jobs.md) report what they did, at startup and at midnight.
 
 | Message                                   | Meaning                                                                            |
 |-------------------------------------------|------------------------------------------------------------------------------------|
-| `Could not generate thumbnails for image` | An uploaded image cannot be converted. It is tried again every 15 seconds          |
+| `Could not generate thumbnails for image` | An uploaded image cannot be converted. It is tried [5 times](jobs.md) until midnight or the next start |
 | `Failed to convert image`                 | An image of an import is broken. The recipe was imported without it                |
 | `Failed to download recipes`              | A web page, image or ZIP file could not be loaded during an import                 |
 | `Failed to export recipe`                 | This recipe is missing in an export                                                |

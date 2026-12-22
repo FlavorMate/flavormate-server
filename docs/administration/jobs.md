@@ -10,7 +10,7 @@ The server runs these jobs by itself. Times are in the time zone of the server, 
 | Recipes          | Midnight, on startup       | Tidies up recipe addresses and descriptions, deletes unused nutrition values                  |
 | Tags             | Midnight, on startup       | Deletes unused tags and normalizes tag names                                                  |
 | Tokens           | Midnight, on startup       | Deletes expired tokens                                                                        |
-| Files            | 5 seconds past midnight, on startup | Deletes image folders without a database entry and database entries without a file   |
+| Files            | 5 seconds past midnight, on startup | Deletes image folders without a database entry and database entries without a file, gives failed images another try |
 
 !!! danger "The files job deletes data"
 
@@ -18,7 +18,8 @@ The server runs these jobs by itself. Times are in the time zone of the server, 
     folder. See [Backup](backup.md#restore-a-backup) for the safe order when restoring.
 
 Until the images job has processed an upload, the server delivers the original image in every size. An image that cannot be
-processed is tried again in every run.
+processed is tried 5 times, always after the images that have not failed yet. The files job allows 5 more attempts, in case the cause
+was temporary, such as a full disk.
 
 The tokens job covers links such as those of shared recipes. Expired login sessions stay in the database, but cannot be
 used anymore.

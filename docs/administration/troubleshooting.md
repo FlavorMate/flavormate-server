@@ -75,7 +75,8 @@ lower limit of its own.
 
 - The website does not contain a recipe in the [supported format](../usage/import-export.md#ldjson), or blocks the
   server.
-- Images missing from the draft were not available over `https://`.
+- Images missing from the draft were not available over `https://` or could not be converted. The
+  [log](monitoring.md) names the reason.
 
 ## Nutrition values do not appear
 

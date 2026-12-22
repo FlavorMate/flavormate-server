@@ -194,25 +194,28 @@ class IERecipeDraftConvertService(
     input: File,
     draft: RecipeDraftEntity,
   ): RecipeDraftFileEntity? {
-    var entity: RecipeDraftFileEntity? = null
-    try {
-      entity =
-        RecipeDraftFileEntity.create(
-            authorizationDetails.accountRequired,
-            draft,
-            ImageResolution.Original.fileName.name,
-          )
-          .apply { this.mimeType = MimeTypes.WEBP_MIME }
-          .also { fileRecipeDraftRepository.persist(it) }
+    val entity =
+      RecipeDraftFileEntity.create(
+          authorizationDetails.accountRequired,
+          draft,
+          ImageResolution.Original.fileName.name,
+        )
+        .apply { this.mimeType = MimeTypes.WEBP_MIME }
 
+    try {
       val destination = fileService.createPath(FilePath.RecipeDraft, entity.id)
 
       ImageUtils.createOriginal(inputFile = input.toPath(), outputDir = destination)
     } catch (e: Exception) {
       Log.error("Failed to convert image ${input.path}", e)
+      fileService.deleteFolder(FilePath.RecipeDraft, entity.id)
+
+      return null
     } finally {
       input.delete()
     }
+
+    fileRecipeDraftRepository.persist(entity)
 
     return entity
   }

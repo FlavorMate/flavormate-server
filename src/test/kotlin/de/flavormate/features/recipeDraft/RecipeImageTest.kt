@@ -3,6 +3,8 @@ package de.flavormate.features.recipeDraft
 
 import de.flavormate.core.cron.FileCron
 import de.flavormate.core.cron.ImageCron
+import de.flavormate.core.cron.ImageCron.Companion.MAX_ATTEMPTS
+import de.flavormate.features.recipeDraft.repositories.RecipeDraftFileRepository
 import de.flavormate.shared.enums.FilePath
 import de.flavormate.shared.enums.ImageResolution
 import de.flavormate.shared.services.FileService
@@ -21,6 +23,7 @@ import de.flavormate.testing.newId
 import de.flavormate.testing.original
 import de.flavormate.testing.publishDraft
 import de.flavormate.testing.uploadDraftImage
+import io.quarkus.narayana.jta.QuarkusTransaction
 import io.quarkus.test.junit.QuarkusTest
 import jakarta.inject.Inject
 import kotlin.io.path.createDirectories
@@ -35,6 +38,8 @@ class RecipeImageTest {
   @Inject lateinit var accounts: TestAccounts
 
   @Inject lateinit var fileService: FileService
+
+  @Inject lateinit var draftFileRepository: RecipeDraftFileRepository
 
   @Inject lateinit var imageCron: ImageCron
 
@@ -157,6 +162,37 @@ class RecipeImageTest {
   }
 
   @Test
+  fun `broken images do not block the image job`() {
+    val draftId = createDraft(token)
+    // More than one run can handle
+    repeat(11) { breakImage(uploadDraftImage(token, draftId)) }
+    val intact = fileService.readPath(FilePath.RecipeDraft, uploadDraftImage(token, draftId))
+    val smallest = intact.resolve(ImageResolution.S32.path)
+
+    var runs = 0
+    while (!smallest.exists() && runs++ < 10) imageCron.generateThumbnails()
+
+    assertThat(smallest).exists()
+  }
+
+  @Test
+  fun `the image job gives up on broken images until the file job runs`() {
+    val broken = uploadDraftImage(token, createDraft(token))
+    breakImage(broken)
+    // Other images could need many runs
+    repeat(MAX_ATTEMPTS - 1) { increaseFailedAttempts(broken) }
+    val new = uploadDraftImage(token, createDraft(token))
+    assertThat(pendingImages()).containsSubsequence(new, broken)
+
+    var runs = 0
+    while (broken in pendingImages() && runs++ < 20) imageCron.generateThumbnails()
+    assertThat(pendingImages()).doesNotContain(broken)
+
+    fileCron.run()
+    assertThat(pendingImages()).contains(broken)
+  }
+
+  @Test
   fun `the file job removes unknown folders and entries without a file`() {
     val orphan = newId()
     fileService
@@ -177,6 +213,20 @@ class RecipeImageTest {
     assertThat(getRecipe(token, intact).getList<String>("files.id")).containsExactly(intactFile)
     assertThat(getRecipe(token, broken).getList<Any>("files")).isEmpty()
   }
+
+  /** Replaces the stored image with a file that ImageMagick cannot read */
+  private fun breakImage(draftFileId: String) =
+    fileService.original(FilePath.RecipeDraft, draftFileId).writeText("not an image")
+
+  private fun pendingImages(): List<String> =
+    QuarkusTransaction.requiringNew().call {
+      draftFileRepository.findAllTemporary(Int.MAX_VALUE, MAX_ATTEMPTS)
+    }
+
+  private fun increaseFailedAttempts(draftFileId: String) =
+    QuarkusTransaction.requiringNew().run {
+      draftFileRepository.increaseFailedAttempts(draftFileId)
+    }
 
   companion object {
     private const val WEBP = "image/webp"

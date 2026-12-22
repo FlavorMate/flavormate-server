@@ -26,7 +26,10 @@ import jakarta.inject.Inject
 import java.io.File
 import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
 import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -124,6 +127,17 @@ class ImportExportTest {
 
     val file = draft.getString("files[0].path")
     givenToken(token).get("$file?resolution=Original").then().statusCode(200)
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = ["flavormate", "nextcloud_cookbook"])
+  fun `recipes with a broken image are imported without it`(plugin: String) {
+    val export = exportFile(plugin, createRecipeWithImage(token, label = "Soup"))
+
+    val draft = importFile(plugin, breakImages(export)).single()
+
+    assertThat(draft.getString("label")).isEqualTo("Soup")
+    assertThat(draft.getList<Any>("files")).isEmpty()
   }
 
   @ParameterizedTest
@@ -370,6 +384,28 @@ class ImportExportTest {
 
   private fun createTempFile(suffix: String): File =
     File.createTempFile("import-export-test", suffix).apply { deleteOnExit() }
+
+  /** Copies an export and replaces everything but the json files with text */
+  private fun breakImages(export: File): File {
+    val copy = createTempFile(".zip")
+    var images = 0
+    ZipFile(export).use { source ->
+      ZipOutputStream(copy.outputStream()).use { target ->
+        for (entry in source.entries()) {
+          target.putNextEntry(ZipEntry(entry.name))
+          if (entry.name.endsWith(".json")) {
+            source.getInputStream(entry).use { it.copyTo(target) }
+          } else if (!entry.isDirectory) {
+            target.write("not an image".toByteArray())
+            images++
+          }
+          target.closeEntry()
+        }
+      }
+    }
+    assertThat(images).isPositive()
+    return copy
+  }
 
   private fun unzip(file: File): Map<String, String> =
     ZipInputStream(file.inputStream()).use { zip ->

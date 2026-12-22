@@ -23,7 +23,8 @@ import kotlinx.coroutines.runBlocking
  *
  * Uploads only store the original and mark the entry as temporary, so that they return quickly.
  * Until this job has processed an image, the original is served for every resolution. An image that
- * cannot be converted stays temporary and is tried again on the next run.
+ * cannot be converted stays temporary and is tried [MAX_ATTEMPTS] times. [FileCron] resets the
+ * counter, because the cause might have been temporary, such as a full disk.
  */
 @ApplicationScoped
 class ImageCron(
@@ -38,54 +39,61 @@ class ImageCron(
     if (!running.compareAndSet(false, true)) return
 
     try {
-      val recipeDraftsWithMissingThumbnails = recipeDraftFileRepository.findAllTemporary(limit = 10)
-      val recipesWithMissingThumbnails = recipeFileRepository.findAllTemporary(limit = 10)
+      val draftImages = recipeDraftFileRepository.findAllTemporary(BATCH_SIZE, MAX_ATTEMPTS)
+      val recipeImages = recipeFileRepository.findAllTemporary(BATCH_SIZE, MAX_ATTEMPTS)
 
-      runBlocking(Dispatchers.IO) {
-        recipeDraftsWithMissingThumbnails
-          .map { image ->
-            async {
-              runCatching {
-                Log.debug("Generating thumbnails for image: $image")
+      generateThumbnails(
+        prefix = FilePath.RecipeDraft,
+        images = draftImages,
+        onSuccess = recipeDraftFileRepository::updateDeleteTemporary,
+        onFailure = recipeDraftFileRepository::increaseFailedAttempts,
+      )
 
-                val outputPath = fileService.readPath(FilePath.RecipeDraft, image)
-                val originalImage = outputPath.resolve(ImageResolution.Original.fileName.name)
-
-                ImageUtils.createDynamicImage(originalImage, outputPath, newFile = false)
-
-                QuarkusTransaction.requiringNew().run {
-                  recipeDraftFileRepository.updateDeleteTemporary(image)
-                }
-              }
-                .onFailure { Log.error("Could not generate thumbnails for image: $image", it) }
-            }
-          }
-          .awaitAll()
-      }
-
-      runBlocking(Dispatchers.IO) {
-        recipesWithMissingThumbnails
-          .map { image ->
-            async {
-              runCatching {
-                Log.debug("Generating thumbnails for image: $image")
-
-                val outputPath = fileService.readPath(FilePath.Recipe, image)
-                val originalImage = outputPath.resolve(ImageResolution.Original.fileName.name)
-
-                ImageUtils.createDynamicImage(originalImage, outputPath, newFile = false)
-
-                QuarkusTransaction.requiringNew().run {
-                  recipeFileRepository.updateDeleteTemporary(image)
-                }
-              }
-                .onFailure { Log.error("Could not generate thumbnails for image: $image", it) }
-            }
-          }
-          .awaitAll()
-      }
+      generateThumbnails(
+        prefix = FilePath.Recipe,
+        images = recipeImages,
+        onSuccess = recipeFileRepository::updateDeleteTemporary,
+        onFailure = recipeFileRepository::increaseFailedAttempts,
+      )
     } finally {
       running.set(false)
     }
+  }
+
+  private fun generateThumbnails(
+    prefix: FilePath,
+    images: List<String>,
+    onSuccess: (id: String) -> Unit,
+    onFailure: (id: String) -> Unit,
+  ) =
+    runBlocking(Dispatchers.IO) {
+      images
+        .map { image ->
+          async {
+            runCatching {
+              Log.debug("Generating thumbnails for image: $image")
+
+              val outputPath = fileService.readPath(prefix, image)
+              val originalImage = outputPath.resolve(ImageResolution.Original.fileName.name)
+
+              ImageUtils.createDynamicImage(originalImage, outputPath, newFile = false)
+
+              QuarkusTransaction.requiringNew().run { onSuccess(image) }
+            }
+              .onFailure {
+                Log.error("Could not generate thumbnails for image: $image", it)
+
+                QuarkusTransaction.requiringNew().run { onFailure(image) }
+              }
+          }
+        }
+        .awaitAll()
+    }
+
+  companion object {
+    /** Images per run, separately for recipes and drafts */
+    private const val BATCH_SIZE = 10
+
+    const val MAX_ATTEMPTS = 5
   }
 }

@@ -18,6 +18,9 @@ class RecipeDraftFileEntity : OwnedEntity() {
 
   @Column(name = "temporary_file") var temporaryFile: String? = null
 
+  /** How often [de.flavormate.core.cron.ImageCron] could not convert this image */
+  @Column(name = "failed_attempts") var failedAttempts: Int = 0
+
   @JsonIgnore
   @ManyToOne
   @JoinColumn(name = "recipe_draft_id", referencedColumnName = "id")

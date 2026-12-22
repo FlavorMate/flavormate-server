@@ -15,6 +15,7 @@ import de.flavormate.utils.DatabaseUtils
 import de.flavormate.utils.ImageUtils
 import de.flavormate.utils.MimeTypes
 import io.quarkus.logging.Log
+import io.quarkus.narayana.jta.QuarkusTransaction
 import io.quarkus.runtime.Startup
 import io.quarkus.scheduler.Scheduled
 import jakarta.enterprise.context.ApplicationScoped
@@ -68,6 +69,16 @@ class FileCron(
     createMissingThumbnails()
 
     Log.info("Finished generating missing thumbnails")
+
+    resetFailedImages()
+  }
+
+  /** Lets [ImageCron] try images again that it has given up on */
+  private fun resetFailedImages() {
+    QuarkusTransaction.requiringNew().run {
+      fileRecipeRepository.resetFailedAttempts()
+      fileRecipeDraftRepository.resetFailedAttempts()
+    }
   }
 
   @Transactional
