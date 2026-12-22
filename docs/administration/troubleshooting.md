@@ -23,9 +23,10 @@ remove it again afterwards.
 | `401`, `Account not validated`                  | The user has not opened the link in the registration email                       |
 | `401`, `Invalid password`                       | The password is wrong                                                            |
 
-**The verification link has expired.** It is valid for 5 minutes by default and cannot be sent again. Delete the account
-as an admin, raise [`FLAVORMATE_AUTH_VERIFY_TOKEN_DURATION`](../configuration/environment.md#token-lifetimes) and let the
-user register again. An admin can also create the account, which needs no verification.
+**The verification link has expired.** It is valid for 5 minutes by default and cannot be sent again. The user can register
+again with the same username and email address, which replaces the old account. An admin can also create the account, which
+needs no verification. If this happens often, raise
+[`FLAVORMATE_AUTH_VERIFY_TOKEN_DURATION`](../configuration/environment.md#token-lifetimes).
 
 **The link for a new password does not work.** It is valid for `FLAVORMATE_AUTH_RESET_TOKEN_DURATION`, 5 minutes by
 default, and works only once. The email states how long.

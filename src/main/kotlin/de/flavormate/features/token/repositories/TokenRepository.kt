@@ -8,6 +8,7 @@ import io.quarkus.hibernate.orm.panache.kotlin.PanacheQuery
 import io.quarkus.hibernate.orm.panache.kotlin.PanacheRepositoryBase
 import io.quarkus.panache.common.Sort
 import jakarta.enterprise.context.ApplicationScoped
+import java.time.LocalDateTime
 
 @ApplicationScoped
 class TokenRepository : PanacheRepositoryBase<TokenEntity, String> {
@@ -23,13 +24,19 @@ class TokenRepository : PanacheRepositoryBase<TokenEntity, String> {
     return find("id = :token", params).firstResult()
   }
 
-  fun findByTokenAndResource(token: String, resource: String): TokenEntity? {
+  fun findByTokenAndResource(
+    token: String,
+    resource: String,
+  ): TokenEntity? {
     val params = mutableMapOf("resource" to resource, "token" to token)
 
     return find("securedResource = :resource and id = :token", params).firstResult()
   }
 
-  fun verifyRefreshToken(hashedJWT: String, securedResource: String): Boolean {
+  fun verifyRefreshToken(
+    hashedJWT: String,
+    securedResource: String,
+  ): Boolean {
     val params = mapOf("hashedJWT" to hashedJWT, "securedResource" to securedResource)
 
     return find(
@@ -57,20 +64,39 @@ class TokenRepository : PanacheRepositoryBase<TokenEntity, String> {
       .firstResult()
   }
 
-  fun findOwnShareTokens(sortBy: Sort, issuerId: String): PanacheQuery<TokenEntity> {
+  fun findOwnShareTokens(
+    sortBy: Sort,
+    issuerId: String,
+  ): PanacheQuery<TokenEntity> {
     val params = mapOf("tokenType" to TokenType.SHARE, "issuerId" to issuerId)
     return find("tokenType = :tokenType and issuer.id = :issuerId", sortBy, params)
   }
 
+  fun existsValidVerifyToken(accountId: String): Boolean {
+    val params =
+      mapOf("type" to TokenType.VERIFY, "accountId" to accountId, "now" to LocalDateTime.now())
+
+    return count(
+      "type = :type and securedResource = :accountId and revoked = false and expiredAt > :now",
+      params,
+    ) > 0
+  }
+
   fun deleteAllExpired(): Long = delete("expiredAt < current_timestamp")
 
-  fun findAllByOwner(sort: Sort, ownedById: String): PanacheQuery<TokenEntity> {
+  fun findAllByOwner(
+    sort: Sort,
+    ownedById: String,
+  ): PanacheQuery<TokenEntity> {
     val params = mapOf("ownedById" to ownedById)
 
     return find(query = "ownedById = :ownedById", sort = sort, params = params)
   }
 
-  fun deleteByOwnedByIdAndId(ownedById: String, id: String): Boolean {
+  fun deleteByOwnedByIdAndId(
+    ownedById: String,
+    id: String,
+  ): Boolean {
     val params = mapOf("ownedById" to ownedById, "id" to id)
     val response = delete(query = "ownedById = :ownedById and id = :id", params = params)
     return response > 0

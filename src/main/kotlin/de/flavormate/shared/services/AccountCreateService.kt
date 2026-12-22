@@ -7,6 +7,7 @@ import de.flavormate.features.account.dao.models.AccountEntity
 import de.flavormate.features.account.repositories.AccountRepository
 import de.flavormate.features.role.enums.RoleTypes
 import de.flavormate.features.role.repositories.RoleRepository
+import de.flavormate.features.token.repositories.TokenRepository
 import io.quarkus.elytron.security.common.BcryptUtil
 import jakarta.enterprise.context.RequestScoped
 
@@ -14,7 +15,14 @@ import jakarta.enterprise.context.RequestScoped
 class AccountCreateService(
   private val accountRepository: AccountRepository,
   private val roleRepository: RoleRepository,
+  private val tokenRepository: TokenRepository,
 ) {
+  /**
+   * Creates an account.
+   *
+   * Replaces registrations with the same username or email address if their verification link has
+   * expired. They could never be used otherwise, because the link cannot be sent again.
+   */
   fun createAccount(
     username: String,
     displayName: String,
@@ -23,11 +31,21 @@ class AccountCreateService(
     enabled: Boolean = false,
     verified: Boolean = false,
   ): AccountEntity {
-    val existsByEmail = accountRepository.existsByEmail(email)
-    val existsByUsername = accountRepository.existsByUsername(username)
+    val existing =
+      listOfNotNull(
+          accountRepository.findByEmail(email),
+          accountRepository.findByUsername(username),
+        )
+        .distinctBy { it.id }
 
-    if (existsByEmail || existsByUsername) {
+    if (!existing.all(::isExpiredRegistration)) {
       throw FConflictException(message = "Account already exists!")
+    }
+
+    if (existing.isNotEmpty()) {
+      existing.forEach(accountRepository::delete)
+      // Hibernate would otherwise create the new account before deleting the old one
+      accountRepository.flush()
     }
 
     val roleUser =
@@ -53,4 +71,18 @@ class AccountCreateService(
       }
       .also { accountRepository.persist(it) }
   }
+
+  /**
+   * While the link is valid, the account must not be replaced. Somebody else could otherwise change
+   * the password before the owner of the email address opens it.
+   *
+   * Unverified accounts cannot log in, but admins can transfer recipes to them.
+   */
+  private fun isExpiredRegistration(account: AccountEntity): Boolean =
+    !account.verified &&
+      account.sessions.isEmpty() &&
+      account.recipes.isEmpty() &&
+      account.stories.isEmpty() &&
+      account.books.isEmpty() &&
+      !tokenRepository.existsValidVerifyToken(account.id)
 }

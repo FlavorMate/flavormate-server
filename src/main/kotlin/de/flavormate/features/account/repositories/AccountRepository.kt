@@ -18,11 +18,17 @@ class AccountRepository : PanacheRepositoryBase<AccountEntity, String> {
     val sortColumn = sort.columns.firstOrNull()
 
     if (sortColumn?.name == AllowedSorts.adminAccounts.getValue(SearchOrderBy.LastActivity)) {
-      val aggregateFn = if (sortColumn.direction == Sort.Direction.Ascending) "min" else "max"
+      // Accounts that have never logged in count as the oldest
+      val direction =
+        if (sortColumn.direction == Sort.Direction.Descending) {
+          "desc nulls last"
+        } else {
+          "asc nulls first"
+        }
 
       return find(
         query =
-          "from AccountEntity a order by (select $aggregateFn(s.lastModifiedOn) from SessionEntity s where s.account = a)"
+          "from AccountEntity a order by (select max(s.lastModifiedOn) from SessionEntity s where s.account = a) $direction, a.id",
       )
     }
 
@@ -59,7 +65,10 @@ class AccountRepository : PanacheRepositoryBase<AccountEntity, String> {
     return count("email = :email", params) > 0
   }
 
-  fun findBySearch(sort: Sort, query: String): PanacheQuery<AccountEntity> {
+  fun findBySearch(
+    sort: Sort,
+    query: String,
+  ): PanacheQuery<AccountEntity> {
     val params = mapOf("query" to query)
     return find(
       query =
@@ -69,7 +78,10 @@ class AccountRepository : PanacheRepositoryBase<AccountEntity, String> {
     )
   }
 
-  fun findRecipesByAccountId(id: String, sort: Sort): PanacheQuery<RecipeEntity> {
+  fun findRecipesByAccountId(
+    id: String,
+    sort: Sort,
+  ): PanacheQuery<RecipeEntity> {
     val params = mapOf("id" to id)
     return find(
         query = "select r from AccountEntity a join a.recipes r where a.id = :id",
@@ -79,7 +91,10 @@ class AccountRepository : PanacheRepositoryBase<AccountEntity, String> {
       .project(RecipeEntity::class.java)
   }
 
-  fun findStoriesByAccountId(id: String, sort: Sort): PanacheQuery<StoryEntity> {
+  fun findStoriesByAccountId(
+    id: String,
+    sort: Sort,
+  ): PanacheQuery<StoryEntity> {
     val params = mapOf("id" to id)
     return find(
         query = "select s from AccountEntity a join a.stories s where a.id = :id",

@@ -24,7 +24,8 @@ A new account can log in only after both of these steps:
    [mail configuration](environment.md#mail).
 2. An admin [activates the account](../administration/accounts.md).
 
-The link is valid for 5 minutes by default, see `FLAVORMATE_AUTH_VERIFY_TOKEN_DURATION`.
+The link is valid for 5 minutes by default, see `FLAVORMATE_AUTH_VERIFY_TOKEN_DURATION`. If it has expired, the user can
+register again with the same username and email address.
 
 ## Recovery
 

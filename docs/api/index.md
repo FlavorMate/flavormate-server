@@ -68,6 +68,8 @@ Each list supports only some columns. Any other column is ignored.
 | Sessions, tokens                           | `CreatedOn`, `ExpiresAt`, `Revoked`                  |
 | Links to identity providers                | `Label`, `CreatedOn`                                 |
 
+Accounts that have never logged in count as those with the oldest activity.
+
 The global search always sorts by relevance, and random recipes have no order.
 
 ```json

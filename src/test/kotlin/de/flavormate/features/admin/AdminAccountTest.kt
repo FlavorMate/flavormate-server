@@ -16,6 +16,7 @@ import de.flavormate.testing.createDraft
 import de.flavormate.testing.createRecipe
 import de.flavormate.testing.createRecipeWithImage
 import de.flavormate.testing.editRecipe
+import de.flavormate.testing.getJson
 import de.flavormate.testing.getRecipe
 import de.flavormate.testing.givenJson
 import de.flavormate.testing.givenToken
@@ -192,6 +193,40 @@ class AdminAccountTest {
     assertThat(accountRepository.count("id = ?1", account.id)).isZero()
     assertThat(recipeRepository.count("id = ?1", recipeId)).isZero()
     assertThat(bookRepository.count("id = ?1", bookId)).isZero()
+  }
+
+  @Test
+  fun `accounts can be sorted by their last activity`() {
+    // Log in the admin first, who would otherwise have the latest activity
+    val token = adminToken
+    val never = accounts.create()
+    val first = accounts.create()
+    val second = accounts.create()
+    // The first account has both the oldest and the latest session
+    for (account in listOf(first, second, first)) login(account)
+    val ids = setOf(never.id, first.id, second.id)
+
+    fun list(
+      direction: String,
+      pageSize: Int,
+    ) =
+      getJson(
+        token,
+        "/v3/admin/accounts?orderBy=LastActivity&orderDirection=$direction&pageSize=$pageSize",
+      )
+
+    val descending = list("Descending", -1)
+    assertThat(descending.getList<String>("data.id").filter { it in ids })
+      .containsExactly(first.id, second.id, never.id)
+    val ascending = list("Ascending", -1)
+    assertThat(ascending.getList<String>("data.id").filter { it in ids })
+      .containsExactly(never.id, second.id, first.id)
+    assertThat(ascending.getList<String?>("data.lastActivity").dropWhile { it == null })
+      .doesNotContainNull()
+
+    val page = list("Descending", 2)
+    assertThat(page.getList<String>("data.id")).containsExactly(first.id, second.id)
+    assertThat(page.getLong("metadata.totalElements")).isEqualTo(accountRepository.count())
   }
 
   @Test
