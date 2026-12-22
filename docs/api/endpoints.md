@@ -126,8 +126,8 @@ Admins only.
 | Request                                | Description                                                       |
 |----------------------------------------|-------------------------------------------------------------------|
 | `GET /v3/admin/accounts`               | List all accounts                                                 |
-| `POST /v3/admin/account`               | Create an account from `displayName`, `username`, `password`, `email` |
-| `PUT /v3/admin/account/{id}`           | Set a new password, which is the request body. Ends the sessions of the account |
+| `POST /v3/admin/account`               | Create an account from `displayName`, `username`, `password`, `email`. The same [rules](models.md#account) as for a registration apply |
+| `PUT /v3/admin/account/{id}`           | Set a new password, which is the request body. Ends the sessions of the account. `400` if it does not meet the [requirements](../administration/accounts.md#passwords-and-sessions) |
 | `PUT /v3/admin/account/{id}/activeState` | Enable a disabled account and vice versa                        |
 | `DELETE /v3/admin/account/{id}`        | Delete an account                                                 |
 

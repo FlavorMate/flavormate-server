@@ -72,6 +72,8 @@ class BookTest {
 }
 ```
 
+Use `NEW_PASSWORD` where a request sets a password, because the server rejects weak ones.
+
 The first admin exists, too: `login(ADMIN_USERNAME, ADMIN_PASSWORD)`, with the constants from
 `IsolatedEnvironmentResource`.
 

@@ -3,6 +3,7 @@ package de.flavormate.extensions.recovery
 
 import de.flavormate.configuration.properties.auth.jwt.JWTProperties
 import de.flavormate.testing.IsolatedEnvironmentResource.Companion.SERVER_URL
+import de.flavormate.testing.NEW_PASSWORD
 import de.flavormate.testing.TestAccount
 import de.flavormate.testing.TestAccounts
 import de.flavormate.testing.linkSentTo
@@ -34,14 +35,14 @@ class RecoveryTest {
 
     given().get(path).then().statusCode(200)
     given()
-      .formParam("password", "new-password")
+      .formParam("password", NEW_PASSWORD)
       .post(path)
       .then()
       .statusCode(200)
       .body(containsString("Password was successfully changed!"))
 
     requestLogin(account.username, account.password).then().statusCode(401)
-    requestLogin(account.username, "new-password").then().statusCode(200)
+    requestLogin(account.username, NEW_PASSWORD).then().statusCode(200)
   }
 
   @Test
@@ -51,22 +52,37 @@ class RecoveryTest {
     val path = requestResetPath(account)
     requestRefresh(login(account)).then().statusCode(200)
 
-    given().formParam("password", "new-password").post(path).then().statusCode(200)
+    given().formParam("password", NEW_PASSWORD).post(path).then().statusCode(200)
 
     requestRefresh(tokens).then().statusCode(401)
-    requestRefresh(login(account.username, "new-password")).then().statusCode(200)
+    requestRefresh(login(account.username, NEW_PASSWORD)).then().statusCode(200)
   }
 
   @Test
   fun `the link only works once`() {
     val account = accounts.create()
     val path = requestResetPath(account)
-    given().formParam("password", "first").post(path).then().statusCode(200)
+    given().formParam("password", NEW_PASSWORD).post(path).then().statusCode(200)
 
     given().get(path).then().statusCode(401)
-    given().formParam("password", "second").post(path).then().statusCode(401)
+    given().formParam("password", "Other-Passw0rd").post(path).then().statusCode(401)
 
-    requestLogin(account.username, "first").then().statusCode(200)
+    requestLogin(account.username, NEW_PASSWORD).then().statusCode(200)
+  }
+
+  @Test
+  fun `the link still works after a rejected password`() {
+    val account = accounts.create()
+    val tokens = login(account)
+    val path = requestResetPath(account)
+
+    given().formParam("password", "password").post(path).then().statusCode(400)
+    given().formParam("password", "").post(path).then().statusCode(400)
+    given().formParam("other", "").post(path).then().statusCode(400)
+    requestRefresh(tokens).then().statusCode(200)
+
+    given().formParam("password", NEW_PASSWORD).post(path).then().statusCode(200)
+    requestLogin(account.username, NEW_PASSWORD).then().statusCode(200)
   }
 
   @Test
@@ -75,7 +91,7 @@ class RecoveryTest {
 
     given()
       .header("Accept-Language", "de")
-      .formParam("password", "new-password")
+      .formParam("password", NEW_PASSWORD)
       .post(path)
       .then()
       .body(containsString("Passwort wurde erfolgreich geändert!"))

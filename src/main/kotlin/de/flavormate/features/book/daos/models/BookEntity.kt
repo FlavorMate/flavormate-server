@@ -50,10 +50,6 @@ class BookEntity : OwnedEntity() {
 
   override fun hashCode(): Int = Objects.hash(id, label, visible)
 
-  fun setCoverRecipe() {
-    coverRecipe = recipes.filter { it.coverFile != null }.maxByOrNull { it.coverFile!!.createdOn }
-  }
-
   companion object {
     fun create(
       account: AccountEntity,

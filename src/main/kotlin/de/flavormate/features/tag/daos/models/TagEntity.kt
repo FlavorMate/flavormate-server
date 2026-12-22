@@ -33,8 +33,4 @@ class TagEntity : TracedEntity() {
   companion object {
     fun create(label: String) = TagEntity().apply { this.label = label }
   }
-
-  fun setCoverRecipe() {
-    coverRecipe = recipes.filter { it.coverFile != null }.maxByOrNull { it.coverFile!!.createdOn }
-  }
 }

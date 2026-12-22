@@ -27,7 +27,8 @@ own. Subscribers can read a book but cannot add recipes to it.
 
     They do not come back when the book becomes visible again. Everybody has to subscribe anew.
 
-The cover of a book is the most recently added cover image of its recipes.
+The cover of a book is the most recently added cover image of its recipes. If that image or recipe is deleted, the next
+one takes its place. The same applies to categories and tags.
 
 ## Categories, tags and units
 

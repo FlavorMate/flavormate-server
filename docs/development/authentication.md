@@ -87,6 +87,8 @@ rights as small as possible.
 ## Passwords and secrets
 
 - Passwords are hashed with bcrypt.
+- Every new way to set a password or an email address has to call `ValidatorUtils.requireSecurePassword` or
+  `ValidatorUtils.requireEmail`. The page for resetting a password repeats the requirements in `recovery.html`.
 - Client secrets of identity providers are encrypted with `FLAVORMATE_DB_ENCRYPTION_KEY`, because the server has to send
   them to the provider.
 - Tokens are stored as SHA-256 hashes. Short links are an exception: they contain the full address with the token.

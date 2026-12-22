@@ -10,6 +10,7 @@ import de.flavormate.features.recipeDraft.repositories.RecipeDraftFileRepository
 import de.flavormate.shared.enums.FilePath
 import de.flavormate.shared.enums.ImageResolution
 import de.flavormate.shared.interfaces.CRepository
+import de.flavormate.shared.services.CoverService
 import de.flavormate.shared.services.FileService
 import de.flavormate.utils.DatabaseUtils
 import de.flavormate.utils.ImageUtils
@@ -29,13 +30,14 @@ import org.apache.commons.io.FileUtils
  * Keeps the files folder and the database in sync, at startup and every night.
  *
  * Deletes folders that no database entry refers to as well as entries without files, and creates
- * the image sizes of old entries.
+ * the image sizes of old entries. Covers whose image was deleted are replaced.
  *
  * **This deletes real images if the database is empty or belongs to another files folder.** Restore
  * the database before starting the server, and never point tests at the files of a real server.
  */
 @ApplicationScoped
 class FileCron(
+  private val coverService: CoverService,
   private val fileAccountRepository: AccountFileRepository,
   private val fileService: FileService,
   private val fileRecipeRepository: RecipeFileRepository,
@@ -63,6 +65,8 @@ class FileCron(
     cleanRecipeDraftTable(FilePath.RecipeDraft, fileRecipeDraftRepository)
 
     Log.info("Finished deleting missing db entries")
+
+    coverService.updateCovers()
 
     Log.info("Start generating missing thumbnails")
 

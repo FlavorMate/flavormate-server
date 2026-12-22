@@ -19,6 +19,9 @@ data class TestAccount(
     get() = "$username@example.org"
 }
 
+/** Meets the requirements for new passwords */
+const val NEW_PASSWORD = "New-Passw0rd"
+
 data class TestTokens(
   val access: String,
   val refresh: String,

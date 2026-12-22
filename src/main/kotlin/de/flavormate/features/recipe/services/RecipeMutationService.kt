@@ -15,6 +15,7 @@ import de.flavormate.features.websocket.enums.CommonWebSocketType
 import de.flavormate.features.websocket.services.CommonWebSocketService
 import de.flavormate.shared.enums.FilePath
 import de.flavormate.shared.services.AuthorizationDetails
+import de.flavormate.shared.services.CoverService
 import de.flavormate.shared.services.FileService
 import de.flavormate.shared.services.TransactionService
 import jakarta.enterprise.context.RequestScoped
@@ -30,6 +31,7 @@ class RecipeMutationService(
   private val transactionService: TransactionService,
   private val categoryRepository: CategoryRepository,
   private val connections: CommonWebSocketService,
+  private val coverService: CoverService,
 ) {
   fun delete(id: String): Boolean {
     transactionService.initialize()
@@ -49,7 +51,11 @@ class RecipeMutationService(
 
     connections.sendMessage(CommonWebSocketType.NewRecipes)
 
-    return recipeRepository.deleteById(id)
+    val deleted = recipeRepository.deleteById(id)
+
+    coverService.updateCovers()
+
+    return deleted
   }
 
   // Returns the created draft id

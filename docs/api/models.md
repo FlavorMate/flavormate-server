@@ -180,11 +180,12 @@ Other accounts are returned in a short form with `id`, `displayName`, `username`
 | Field                        | Description                                                                             |
 |------------------------------|-----------------------------------------------------------------------------------------|
 | `diet`                       | Preferred diet                                                                          |
-| `email`                      | New address. `409` if another account uses it                                           |
-| `oldPassword`, `newPassword` | Change the password. Send both, a single one is ignored. `409` if the old one is wrong. Ends all other sessions |
+| `email`                      | New address. `400` if it is not valid, `409` if another account uses it                 |
+| `oldPassword`, `newPassword` | Change the password. Send both, a single one is ignored. `409` if the old one is wrong, `400` if the new one does not meet the [requirements](../administration/accounts.md#passwords-and-sessions). Ends all other sessions |
 
 `POST /v3/registration` takes `username`, `displayName`, `password` and `email` and returns `true`. It answers `409` if the
-username or email address is taken.
+username or email address is taken, and `400` if the email address is not valid or the password does not meet the
+[requirements](../administration/accounts.md#passwords-and-sessions).
 
 `PUT /v3/recovery/password/reset` takes the email address as plain text, not as JSON.
 

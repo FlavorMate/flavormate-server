@@ -33,6 +33,7 @@ import de.flavormate.shared.extensions.mapToSet
 import de.flavormate.shared.extensions.toKebabCase
 import de.flavormate.shared.extensions.trimToNull
 import de.flavormate.shared.services.AuthorizationDetails
+import de.flavormate.shared.services.CoverService
 import de.flavormate.shared.services.FileService
 import de.flavormate.shared.services.TransactionService
 import de.flavormate.utils.URLUtils
@@ -64,6 +65,7 @@ class RecipeDraftMutationService(
   private val recipeDraftInstructionGroupRepository: RecipeDraftInstructionGroupRepository,
   private val recipeDraftInstructionGroupItemRepository: RecipeDraftInstructionGroupItemRepository,
   private val connections: CommonWebSocketService,
+  private val coverService: CoverService,
 ) {
   fun delete(id: String): Boolean {
     transactionService.initialize()
@@ -493,7 +495,6 @@ class RecipeDraftMutationService(
     for (category in removedCategories) {
       recipe.categories.remove(category)
       category.recipes.remove(recipe)
-      category.setCoverRecipe()
       categoryRepository.persist(category)
     }
 
@@ -507,7 +508,6 @@ class RecipeDraftMutationService(
       categoryRepository.findById(category.id)?.also {
         recipe.categories.add(it)
         it.recipes.add(recipe)
-        it.setCoverRecipe()
         categoryRepository.persist(it)
       }
     }
@@ -521,7 +521,6 @@ class RecipeDraftMutationService(
     for (tag in removedTags) {
       recipe.tags.remove(tag)
       tag.recipes.removeIf { it.id == recipe.id }
-      tag.setCoverRecipe()
       tagRepository.persist(tag)
     }
 
@@ -538,10 +537,11 @@ class RecipeDraftMutationService(
           ?: TagEntity.create(label).also { tagRepository.persist(it) }
       recipe.tags.add(tagEntity)
       tagEntity.recipes.add(recipe)
-      tagEntity.setCoverRecipe()
       tagRepository.persist(tagEntity)
     }
 
     recipeRepository.persist(recipe)
+
+    coverService.updateCovers()
   }
 }

@@ -50,10 +50,6 @@ class CategoryEntity : CoreEntity() {
 
   override fun hashCode(): Int = Objects.hash(id, label)
 
-  fun setCoverRecipe() {
-    coverRecipe = recipes.filter { it.coverFile != null }.maxByOrNull { it.coverFile!!.createdOn }
-  }
-
   fun translate(language: String) {
     val localization = localizations.first { it.id.language == language }
     label = localization.value

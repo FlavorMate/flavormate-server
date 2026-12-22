@@ -1,8 +1,10 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.features.account
 
+import de.flavormate.features.account.repositories.AccountRepository
 import de.flavormate.shared.enums.FilePath
 import de.flavormate.shared.services.FileService
+import de.flavormate.testing.NEW_PASSWORD
 import de.flavormate.testing.TestAccount
 import de.flavormate.testing.TestAccounts
 import de.flavormate.testing.TestImages
@@ -14,6 +16,7 @@ import de.flavormate.testing.login
 import de.flavormate.testing.requestLogin
 import de.flavormate.testing.requestRefresh
 import de.flavormate.testing.toTokens
+import io.quarkus.narayana.jta.QuarkusTransaction
 import io.quarkus.test.junit.QuarkusTest
 import jakarta.inject.Inject
 import org.assertj.core.api.Assertions.assertThat
@@ -23,6 +26,8 @@ import org.junit.jupiter.api.Test
 @QuarkusTest
 class AccountTest {
   @Inject lateinit var accounts: TestAccounts
+
+  @Inject lateinit var accountRepository: AccountRepository
 
   @Inject lateinit var fileService: FileService
 
@@ -80,18 +85,50 @@ class AccountTest {
   fun `changing the password requires the old one`() {
     val path = "/v3/accounts/${account.id}"
 
-    givenJson(token, mapOf("oldPassword" to "wrong", "newPassword" to "new-password"))
+    givenJson(token, mapOf("oldPassword" to "wrong", "newPassword" to NEW_PASSWORD))
       .put(path)
       .then()
       .statusCode(409)
     requestLogin(account.username, account.password).then().statusCode(200)
 
-    givenJson(token, mapOf("oldPassword" to account.password, "newPassword" to "new-password"))
+    givenJson(token, mapOf("oldPassword" to account.password, "newPassword" to NEW_PASSWORD))
       .put(path)
       .then()
       .statusCode(204)
     requestLogin(account.username, account.password).then().statusCode(401)
-    requestLogin(account.username, "new-password").then().statusCode(200)
+    requestLogin(account.username, NEW_PASSWORD).then().statusCode(200)
+  }
+
+  @Test
+  fun `new passwords and email addresses are checked`() {
+    val path = "/v3/accounts/${account.id}"
+
+    for (password in listOf("", "password")) {
+      givenJson(token, mapOf("oldPassword" to account.password, "newPassword" to password))
+        .put(path)
+        .then()
+        .statusCode(400)
+    }
+    for (email in listOf("", "example.org")) {
+      givenJson(token, mapOf("email" to email)).put(path).then().statusCode(400)
+    }
+
+    requestLogin(account.username, account.password).then().statusCode(200)
+    assertThat(getJson(token, "/v3/accounts/self").getString("email")).isEqualTo(account.email)
+  }
+
+  @Test
+  fun `existing email addresses do not have to be valid`() {
+    QuarkusTransaction.requiringNew().run {
+      accountRepository.update("email = ?1 where id = ?2", account.id, account.id)
+    }
+
+    givenJson(token, mapOf("diet" to "Vegan", "email" to account.id))
+      .put("/v3/accounts/${account.id}")
+      .then()
+      .statusCode(204)
+
+    assertThat(getJson(token, "/v3/accounts/self").getString("diet")).isEqualTo("Vegan")
   }
 
   @Test
@@ -105,7 +142,7 @@ class AccountTest {
           "diet" to diet,
           "email" to "new-${account.email}",
           "oldPassword" to "wrong",
-          "newPassword" to "new-password",
+          "newPassword" to NEW_PASSWORD,
         ),
       )
       .put("/v3/accounts/${account.id}")
@@ -125,7 +162,7 @@ class AccountTest {
     val otherAccount = login(accounts.create())
 
     // Neither a wrong password nor other changes end a session
-    givenJson(current.access, mapOf("oldPassword" to "wrong", "newPassword" to "new-password"))
+    givenJson(current.access, mapOf("oldPassword" to "wrong", "newPassword" to NEW_PASSWORD))
       .put(path)
       .then()
       .statusCode(409)
@@ -134,7 +171,7 @@ class AccountTest {
 
     givenJson(
         current.access,
-        mapOf("oldPassword" to account.password, "newPassword" to "new-password"),
+        mapOf("oldPassword" to account.password, "newPassword" to NEW_PASSWORD),
       )
       .put(path)
       .then()

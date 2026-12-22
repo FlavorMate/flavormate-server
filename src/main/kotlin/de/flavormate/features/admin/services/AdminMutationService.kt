@@ -8,6 +8,8 @@ import de.flavormate.exceptions.FNotFoundException
 import de.flavormate.features.account.repositories.AccountRepository
 import de.flavormate.shared.services.AccountCreateService
 import de.flavormate.shared.services.AuthorizationDetails
+import de.flavormate.shared.services.CoverService
+import de.flavormate.utils.ValidatorUtils
 import io.quarkus.elytron.security.common.BcryptUtil
 import jakarta.enterprise.context.RequestScoped
 
@@ -17,6 +19,7 @@ class AdminMutationService(
   private val accountSessionRepository: AccountSessionRepository,
   private val authorizationDetails: AuthorizationDetails,
   private val accountCreateService: AccountCreateService,
+  private val coverService: CoverService,
   private val sessionService: AuthSessionService,
 ) {
   fun setPassword(
@@ -31,6 +34,8 @@ class AdminMutationService(
         message = "You are not allowed to update the password of this account!",
       )
     }
+
+    ValidatorUtils.requireSecurePassword(newPassword)
 
     account.password = BcryptUtil.bcryptHash(newPassword.toCharArray())
     sessionService.endSessionsAfterPasswordChange(account.id)
@@ -61,6 +66,8 @@ class AdminMutationService(
     // Everything else is deleted by the database, but sessions block the deletion of their account
     accountSessionRepository.deleteByAccountId(id)
     accountRepository.deleteById(id)
+
+    coverService.updateCovers()
   }
 
   fun createAccount(
@@ -73,11 +80,13 @@ class AdminMutationService(
       throw FForbiddenException(message = "You are not allowed to create an account!")
     }
 
+    ValidatorUtils.requireSecurePassword(password)
+
     accountCreateService.createAccount(
       username = username,
       displayName = displayName,
       password = password,
-      email = email,
+      email = ValidatorUtils.requireEmail(email),
       enabled = true,
       verified = true,
     )

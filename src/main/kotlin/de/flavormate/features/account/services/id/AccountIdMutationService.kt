@@ -8,6 +8,7 @@ import de.flavormate.exceptions.FNotFoundException
 import de.flavormate.features.account.dtos.models.AccountUpdateDto
 import de.flavormate.features.account.repositories.AccountRepository
 import de.flavormate.shared.services.AuthorizationDetails
+import de.flavormate.utils.ValidatorUtils
 import io.quarkus.elytron.security.common.BcryptUtil
 import jakarta.enterprise.context.RequestScoped
 
@@ -35,17 +36,24 @@ class AccountIdMutationService(
     if (form.email != null) {
       val email = form.email.trim()
 
-      if (email != account.email && accountRepository.existsByEmail(email)) {
-        throw FConflictException(message = "Email address is already in use!")
-      }
+      // Existing addresses were not always checked
+      if (email != account.email) {
+        ValidatorUtils.requireEmail(email)
 
-      account.email = email
+        if (accountRepository.existsByEmail(email)) {
+          throw FConflictException(message = "Email address is already in use!")
+        }
+
+        account.email = email
+      }
     }
 
     if (form.oldPassword != null && form.newPassword != null) {
       if (!BcryptUtil.matches(form.oldPassword.toCharArray(), account.password)) {
         throw FConflictException(message = "Old password does not match!")
       }
+
+      ValidatorUtils.requireSecurePassword(form.newPassword)
 
       account.password = BcryptUtil.bcryptHash(form.newPassword.toCharArray())
       sessionService.endSessionsAfterPasswordChange(account.id)

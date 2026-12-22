@@ -87,11 +87,13 @@ The database removes dependent rows itself (`ON DELETE CASCADE`):
 | Recipe   | Its groups, images, ratings, stories, drafts and recipes of the day. Books, categories and tags lose it  |
 | Story    | Its drafts                                                                                              |
 
-Three things are not covered by that:
+Four things are not covered by that:
 
 - **Sessions** block the deletion of their account. `AdminMutationService.deleteAccount` removes them first. Every other
   way to delete an account has to do the same.
 - **Servings** stay behind, because the recipe refers to them and not the other way round.
 - **Files on disk** have to be deleted by the code. `FileCron` removes what is left over.
+- **Covers** of books, categories and tags are only emptied. Call `CoverService.updateCovers` after every change to
+  recipes or their images to select new ones.
 
 A new table that refers to an account or a recipe needs `ON DELETE CASCADE` as well. Otherwise, deleting them fails.

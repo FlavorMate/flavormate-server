@@ -8,6 +8,7 @@ import de.flavormate.features.book.repositories.BookRepository
 import de.flavormate.features.recipe.repositories.RecipeRepository
 import de.flavormate.features.websocket.services.BookWebSocketService
 import de.flavormate.shared.services.AuthorizationDetails
+import de.flavormate.shared.services.CoverService
 import jakarta.enterprise.context.RequestScoped
 
 @RequestScoped
@@ -16,6 +17,7 @@ class BookIdMutationService(
   private val recipeRepository: RecipeRepository,
   private val authorizationDetails: AuthorizationDetails,
   private val connectionService: BookWebSocketService,
+  private val coverService: CoverService,
 ) {
   fun putBooksIdSubscriber(id: String) {
     val book = bookRepository.findById(id) ?: throw FNotFoundException(message = "Book not found!")
@@ -33,7 +35,10 @@ class BookIdMutationService(
     connectionService.sendMessage(id)
   }
 
-  fun putBooksIdRecipe(bookId: String, recipeId: String) {
+  fun putBooksIdRecipe(
+    bookId: String,
+    recipeId: String,
+  ) {
     val book =
       bookRepository.findById(bookId) ?: throw FNotFoundException(message = "Book not found!")
 
@@ -46,9 +51,9 @@ class BookIdMutationService(
 
     book.toggleRecipe(recipe)
 
-    book.setCoverRecipe()
-
     bookRepository.persist(book)
+
+    coverService.updateCovers()
 
     connectionService.sendMessage(bookId)
   }
@@ -63,7 +68,10 @@ class BookIdMutationService(
     return bookRepository.deleteById(id)
   }
 
-  fun putBooksId(id: String, form: BookUpdateDto) {
+  fun putBooksId(
+    id: String,
+    form: BookUpdateDto,
+  ) {
     val book = bookRepository.findById(id) ?: throw FNotFoundException(message = "Book not found!")
 
     if (!authorizationDetails.isAdminOrOwner(book)) {

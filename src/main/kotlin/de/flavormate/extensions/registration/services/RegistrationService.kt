@@ -10,6 +10,7 @@ import de.flavormate.features.account.repositories.AccountRepository
 import de.flavormate.shared.services.AccountCreateService
 import de.flavormate.shared.services.AuthorizationDetails
 import de.flavormate.shared.services.TemplateService
+import de.flavormate.utils.ValidatorUtils
 import io.quarkus.mailer.Mail
 import io.quarkus.mailer.Mailer
 import io.quarkus.qute.Location
@@ -39,12 +40,14 @@ class RegistrationService(
 
   @Transactional
   fun register(form: RegistrationForm): Boolean {
+    ValidatorUtils.requireSecurePassword(form.password)
+
     val account =
       accountCreateService.createAccount(
         displayName = form.displayName,
         username = form.username,
         password = form.password,
-        email = form.email,
+        email = ValidatorUtils.requireEmail(form.email),
       )
 
     val token = tokenService.createAndSaveVerifyToken(account)
@@ -67,7 +70,7 @@ class RegistrationService(
     val html = templateService.handleTemplate(emailTemplate, data).render()
 
     val mail =
-      Mail.withHtml(form.email, templateService.getMessage { it.verifyMail_subject() }, html)
+      Mail.withHtml(account.email, templateService.getMessage { it.verifyMail_subject() }, html)
 
     mailer.send(mail)
 

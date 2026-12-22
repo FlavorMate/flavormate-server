@@ -6,6 +6,7 @@ import de.flavormate.features.role.enums.RoleTypes
 import io.quarkus.arc.lookup.LookupIfProperty
 import jakarta.annotation.security.RolesAllowed
 import jakarta.enterprise.context.RequestScoped
+import jakarta.validation.constraints.NotNull
 import jakarta.ws.rs.*
 import jakarta.ws.rs.core.MediaType
 import org.jboss.resteasy.reactive.RestForm
@@ -24,7 +25,9 @@ import org.jboss.resteasy.reactive.RestPath
 @LookupIfProperty(name = "flavormate.features.recovery.enabled", stringValue = "true")
 @RequestScoped
 @Path("/v3/recovery")
-class RecoveryController(val service: RecoveryService) {
+class RecoveryController(
+  val service: RecoveryService,
+) {
   /**
    * Initiates the password reset process for the specified email address.
    *
@@ -54,7 +57,9 @@ class RecoveryController(val service: RecoveryService) {
   @RolesAllowed(RoleTypes.RESET_VALUE)
   @Produces(MediaType.TEXT_HTML)
   @Path("/password/reset/{token}")
-  fun showPasswordResetPage(@RestPath token: String) = service.showPasswordResetPage()
+  fun showPasswordResetPage(
+    @RestPath token: String,
+  ) = service.showPasswordResetPage()
 
   /**
    * Handles the password reset process by updating the user's password.
@@ -68,6 +73,8 @@ class RecoveryController(val service: RecoveryService) {
   @RolesAllowed(RoleTypes.RESET_VALUE)
   @Produces(MediaType.TEXT_HTML)
   @Path("/password/reset/{token}")
-  fun handlePasswordReset(@RestPath token: String, @RestForm password: String) =
-    service.handlePasswordReset(password)
+  fun handlePasswordReset(
+    @RestPath token: String,
+    @RestForm @NotNull password: String,
+  ) = service.handlePasswordReset(password)
 }

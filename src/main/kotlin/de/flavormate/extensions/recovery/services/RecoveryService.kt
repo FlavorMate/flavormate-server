@@ -10,6 +10,7 @@ import de.flavormate.extensions.urlShortener.services.ShortenerService
 import de.flavormate.features.account.repositories.AccountRepository
 import de.flavormate.shared.services.AuthorizationDetails
 import de.flavormate.shared.services.TemplateService
+import de.flavormate.utils.ValidatorUtils
 import io.quarkus.elytron.security.common.BcryptUtil
 import io.quarkus.mailer.Mail
 import io.quarkus.mailer.Mailer
@@ -127,6 +128,9 @@ class RecoveryService(
   fun handlePasswordReset(
     @RestForm password: String,
   ): TemplateInstance {
+    // Before the link is used up. Browsers check this as well, so nobody should see this error
+    ValidatorUtils.requireSecurePassword(password)
+
     try {
       if (!tokenService.revokeJWT(authorizationDetails.token)) {
         throw FBadRequestException("Invalid token")

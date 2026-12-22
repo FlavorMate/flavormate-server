@@ -26,7 +26,7 @@ in. Changes take effect after a restart.
 |--------------------------------------------------|----------|---------|--------------------------------------------------------|
 | `FLAVORMATE_GENERAL_ADMIN_DISPLAY_NAME`          | Yes      | -       | Display name of the first admin account                |
 | `FLAVORMATE_GENERAL_ADMIN_USERNAME`              | Yes      | -       | Its username                                           |
-| `FLAVORMATE_GENERAL_ADMIN_PASSWORD`              | Yes      | -       | Its password                                           |
+| `FLAVORMATE_GENERAL_ADMIN_PASSWORD`              | Yes      | -       | Its password. It is not checked, so choose a strong one |
 | `FLAVORMATE_GENERAL_ADMIN_EMAIL`                 | Yes      | -       | Its email address                                      |
 | `FLAVORMATE_GENERAL_HIGHLIGHTS_DAYS_TO_GENERATE` | -        | `14`    | Number of days for which recipes of the day are kept   |
 

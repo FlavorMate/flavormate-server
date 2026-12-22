@@ -9,6 +9,7 @@ import de.flavormate.features.recipe.repositories.RecipeRepository
 import de.flavormate.features.recipeDraft.repositories.RecipeDraftFileRepository
 import de.flavormate.testing.IsolatedEnvironmentResource.Companion.ADMIN_PASSWORD
 import de.flavormate.testing.IsolatedEnvironmentResource.Companion.ADMIN_USERNAME
+import de.flavormate.testing.NEW_PASSWORD
 import de.flavormate.testing.TestAccounts
 import de.flavormate.testing.createBook
 import de.flavormate.testing.createDraft
@@ -19,6 +20,7 @@ import de.flavormate.testing.getRecipe
 import de.flavormate.testing.givenJson
 import de.flavormate.testing.givenToken
 import de.flavormate.testing.login
+import de.flavormate.testing.newId
 import de.flavormate.testing.publishDraft
 import de.flavormate.testing.requestLogin
 import de.flavormate.testing.requestRefresh
@@ -71,16 +73,66 @@ class AdminAccountTest {
 
     givenToken(adminToken)
       .contentType("text/plain")
-      .body("new-password")
+      .body(NEW_PASSWORD)
       .put("/v3/admin/account/${account.id}")
       .then()
       .statusCode(204)
 
     requestRefresh(tokens).then().statusCode(401)
     requestLogin(account.username, account.password).then().statusCode(401)
-    requestLogin(account.username, "new-password").then().statusCode(200)
+    requestLogin(account.username, NEW_PASSWORD).then().statusCode(200)
     requestRefresh(other).then().statusCode(200)
   }
+
+  @Test
+  fun `new accounts can log in`() {
+    val username = "new-${newId()}"
+
+    createAccount(username, NEW_PASSWORD, " $username@example.org ").then().statusCode(204)
+
+    requestLogin(username, NEW_PASSWORD).then().statusCode(200)
+    assertThat(accountRepository.findByUsername(username)?.email).isEqualTo("$username@example.org")
+  }
+
+  @Test
+  fun `passwords and email addresses are checked`() {
+    val username = "new-${newId()}"
+
+    createAccount(username, "", "$username@example.org").then().statusCode(400)
+    createAccount(username, "password", "$username@example.org").then().statusCode(400)
+    createAccount(username, NEW_PASSWORD, "").then().statusCode(400)
+    createAccount(username, NEW_PASSWORD, "example.org").then().statusCode(400)
+    assertThat(accountRepository.existsByUsername(username)).isFalse()
+
+    val account = accounts.create()
+    val tokens = login(account)
+    for (password in listOf(" ", "password")) {
+      givenToken(adminToken)
+        .contentType("text/plain")
+        .body(password)
+        .put("/v3/admin/account/${account.id}")
+        .then()
+        .statusCode(400)
+    }
+    requestLogin(account.username, account.password).then().statusCode(200)
+    requestRefresh(tokens).then().statusCode(200)
+  }
+
+  private fun createAccount(
+    username: String,
+    password: String,
+    email: String,
+  ) =
+    givenJson(
+        adminToken,
+        mapOf(
+          "username" to username,
+          "displayName" to username,
+          "password" to password,
+          "email" to email,
+        ),
+      )
+      .post("/v3/admin/account")
 
   @Test
   fun `transferred recipes keep their images when the old owner is deleted`() {

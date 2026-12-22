@@ -27,6 +27,10 @@ expires, 5 minutes by default.
 
 ## Passwords and sessions
 
+A new password needs at least 8 characters, with a lowercase letter, an uppercase letter, a number and a special
+character. An underscore does not count as special character. Existing passwords and the one of the
+[first admin](../configuration/environment.md#general) are not checked.
+
 A new password ends the sessions of the account, so other devices have to log in again. Only the device on which the user
 changed the password stays logged in. An access token that was already issued stays valid until it expires.
 
