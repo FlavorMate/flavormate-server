@@ -29,6 +29,8 @@ A merge to `main` that changes the documentation publishes it to
 `.github/workflows/docs-workflow.yaml` and can also be started by hand in the Actions tab. It uses a fixed Zensical
 version, which has to be raised there.
 
+If only the deployment fails, repeat it with **Re-run failed jobs** in the Actions tab.
+
 ## Keep it up to date
 
 A change to the server includes the matching change to these pages:
