@@ -3,8 +3,6 @@ package de.flavormate.configuration.jackson
 
 import com.fasterxml.jackson.annotation.JsonInclude
 import com.fasterxml.jackson.annotation.Nulls
-import io.quarkus.arc.All
-import io.quarkus.jackson.JsonMapperBuilderCustomizer
 import jakarta.inject.Singleton
 import jakarta.ws.rs.Produces
 import tools.jackson.databind.DeserializationFeature
@@ -21,7 +19,7 @@ class CustomObjectMapper {
      * tolerant deserialization for unknown properties, indented output, and omission of null-valued
      * properties during serialization.
      */
-    val instance: JsonMapper by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { builder.build() }
+    val instance: JsonMapper by lazy(LazyThreadSafetyMode.SYNCHRONIZED) { createBuilder().build() }
 
     /**
      * Lazily initialized, thread-safe JSON mapper used by the import/export plugin context.
@@ -31,7 +29,7 @@ class CustomObjectMapper {
      */
     val ieInstance: JsonMapper by
       lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
-        return@lazy builder
+        return@lazy createBuilder()
           .changeDefaultNullHandling { nulls ->
             nulls.withContentNulls(Nulls.SKIP).withValueNulls(Nulls.SKIP)
           }
@@ -39,13 +37,14 @@ class CustomObjectMapper {
       }
 
     /**
-     * Shared Jackson JSON mapper builder used to create the configured mapper instances.
+     * Creates a new builder with the common configuration. Builders are mutable, so every mapper
+     * needs its own one.
      *
      * The builder discovers and registers available modules, ignores unknown properties during
      * deserialization, enables indented JSON output, and omits properties with null values from
      * serialized output.
      */
-    private val builder =
+    private fun createBuilder(): JsonMapper.Builder =
       JsonMapper.builder()
         .findAndAddModules()
         .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
@@ -58,19 +57,7 @@ class CustomObjectMapper {
         }
   }
 
-  // Replaces the CDI producer for ObjectMapper built into Quarkus
-  @Singleton
-  @Produces
-  fun objectMapper(
-    @All customizers: MutableList<JsonMapperBuilderCustomizer>,
-  ): ObjectMapper {
-    val mapper = instance // Custom `ObjectMapper`
-
-    // Apply all ObjectMapperCustomizer beans (incl. Quarkus)
-    for (customizer in customizers) {
-      customizer.customize(builder)
-    }
-
-    return mapper
-  }
+  // Replaces the CDI producer for ObjectMapper built into Quarkus. The customizers of Quarkus must
+  // not be applied, they would register the Kotlin module twice, which breaks the mapper.
+  @Singleton @Produces fun objectMapper(): ObjectMapper = instance
 }

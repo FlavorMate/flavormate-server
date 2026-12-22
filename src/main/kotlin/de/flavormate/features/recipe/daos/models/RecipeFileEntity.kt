@@ -11,8 +11,10 @@ import jakarta.persistence.*
 class RecipeFileEntity : OwnedEntity() {
   @Column(name = "mime_type") lateinit var mimeType: String
 
+  // Recipes and their cover file reference each other. Without `nullable = false` Hibernate would
+  // insert the file without its recipe first, which the database rejects.
   @ManyToOne
-  @JoinColumn(name = "recipe_id", referencedColumnName = "id")
+  @JoinColumn(name = "recipe_id", referencedColumnName = "id", nullable = false)
   lateinit var recipe: RecipeEntity
 
   var schema: Int = 2
@@ -23,7 +25,11 @@ class RecipeFileEntity : OwnedEntity() {
     get() = temporaryFile != null
 
   companion object {
-    fun create(account: AccountEntity, recipe: RecipeEntity, temporaryFile: String?) =
+    fun create(
+      account: AccountEntity,
+      recipe: RecipeEntity,
+      temporaryFile: String?,
+    ) =
       RecipeFileEntity().apply {
         this.ownedBy = account
         this.ownedById = account.id
