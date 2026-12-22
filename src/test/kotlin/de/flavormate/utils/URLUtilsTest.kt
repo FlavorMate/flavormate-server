@@ -2,6 +2,7 @@
 package de.flavormate.utils
 
 import de.flavormate.exceptions.FBadRequestException
+import java.net.URI
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
@@ -44,5 +45,24 @@ class URLUtilsTest {
     expected: String,
   ) {
     assertThat(URLUtils.removeServerPath(path, serverPath)).isEqualTo(expected)
+  }
+
+  @ParameterizedTest
+  @CsvSource(
+    "https://example.org/Käse-Suppe, https://example.org/K%C3%A4se-Suppe",
+    "https://example.org/K%C3%A4se, https://example.org/K%C3%A4se",
+    "https://example.org/?q=a+b&utm_source=x, https://example.org/?q=a%20b",
+    "https://example.org/a+b?q=a%2Bb#top, https://example.org/a%2Bb?q=a%2Bb#top",
+    "http://192.168.1.5:8080/r/1, http://192.168.1.5:8080/r/1",
+  )
+  fun `cleanURL keeps the meaning of special characters`(
+    url: String,
+    expected: String,
+  ) {
+    val cleaned = URLUtils.cleanURL(url).toString()
+
+    assertThat(URI(cleaned)).isEqualTo(URI(expected))
+    // The nightly job cleans saved urls again
+    assertThat(URLUtils.cleanURL(cleaned).toString()).isEqualTo(cleaned)
   }
 }

@@ -1,6 +1,7 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.features.recipeDraft
 
+import de.flavormate.features.recipeDraft.repositories.RecipeDraftRepository
 import de.flavormate.testing.SeededIds.CATEGORY_CAKES
 import de.flavormate.testing.SeededIds.CATEGORY_COOKIES
 import de.flavormate.testing.SeededIds.UNIT_GRAM_EN
@@ -19,6 +20,7 @@ import de.flavormate.testing.login
 import de.flavormate.testing.newId
 import de.flavormate.testing.publishDraft
 import de.flavormate.testing.updateDraft
+import io.quarkus.narayana.jta.QuarkusTransaction
 import io.quarkus.test.junit.QuarkusTest
 import io.restassured.path.json.JsonPath
 import jakarta.inject.Inject
@@ -26,10 +28,14 @@ import java.time.Duration
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 
 @QuarkusTest
 class RecipeDraftTest {
   @Inject lateinit var accounts: TestAccounts
+
+  @Inject lateinit var draftRepository: RecipeDraftRepository
 
   private lateinit var token: String
 
@@ -78,6 +84,28 @@ class RecipeDraftTest {
     assertThat(draft.getString("label")).isNull()
     assertThat(draft.getString("description")).isNull()
     assertThat(draft.getString("url")).isNull()
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = ["javascript:alert(1)", "data:text/html,x", "ftp://a.org", "a.org"])
+  fun `only web addresses are accepted as url`(url: String) {
+    val id = createDraft(token)
+    updateDraft(token, id, "url" to "https://example.org/soup?utm_source=mail")
+
+    givenJson(token, mapOf("url" to url)).put("/v3/recipe-drafts/$id").then().statusCode(400)
+
+    assertThat(getDraft(token, id).getString("url")).isEqualTo("https://example.org/soup")
+  }
+
+  @Test
+  fun `publishing drops invalid urls of older drafts`() {
+    val id = createDraft(token)
+    fillDraft(token, id)
+    QuarkusTransaction.requiringNew().run {
+      draftRepository.findById(id)!!.url = "javascript:alert(1)"
+    }
+
+    assertThat(getRecipe(token, publishDraft(token, id)).getString("url")).isNull()
   }
 
   @Test

@@ -231,6 +231,13 @@ class ImportExportTest {
   }
 
   @Test
+  fun `invalid urls are not imported`() {
+    assertThat(importLDJson(""""url": "javascript:alert(1)"""").getString("url")).isNull()
+    assertThat(importLDJson(""""url": "https://example.org/soup"""").getString("url"))
+      .isEqualTo("https://example.org/soup")
+  }
+
+  @Test
   fun `recipes are imported from websites`() {
     val html =
       """
