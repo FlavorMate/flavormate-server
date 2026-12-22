@@ -19,8 +19,20 @@
         Replace `flavormate-server.jar` with the one from the
         [new release](https://github.com/FlavorMate/flavormate-server/releases) and restart the server.
 
-The server updates the database by itself on startup. There is no way to undo this, so going back to an older version
-means restoring the backup.
+The server updates the database by itself on startup. You can skip versions, for example go from 3.0 directly to the newest
+one. Add the variables of all skipped versions first.
+
+If a new required variable is missing, the server does not start and names it in the log. The database is not changed in that
+case, so add the variable and start again:
+
+```text
+SRCFG00011: Could not expand value FLAVORMATE_DB_ENCRYPTION_KEY in property ...
+```
+
+!!! danger "There is no way back without a backup"
+
+    An older version does not start with a newer database and reports `Migrations have failed validation`. To go back, restore
+    the backup you made before the update.
 
 ## From version 2
 

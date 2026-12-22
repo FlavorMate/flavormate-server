@@ -25,6 +25,24 @@ content and transfer a recipe to another account. The matching requests are list
 A disabled account cannot log in or renew its session. An access token that was already issued stays valid until it
 expires, 5 minutes by default.
 
+## Passwords and sessions
+
+Changing or resetting a password does not end existing sessions. A device that is logged in stays logged in. To lock
+somebody out:
+
+- **as the user**, end the other sessions with `DELETE /v3/auth/sessions` or all of them with
+  `POST /v3/auth/logout/all`, see [Login and sessions](../api/endpoints.md#login-and-sessions),
+- **as an admin**, disable the account. While it is disabled, no session can be renewed.
+
+## Transfer recipes before deleting an account
+
+Deleting an account deletes its recipes, books, stories and images. A recipe can be transferred to another account
+first, but its images stay with the old account.
+
+!!! danger "Images of transferred recipes are deleted with the old account"
+
+    To keep them, disable the old account instead of deleting it.
+
 ## Roles
 
 | Role     | Allows                                        | Assigned to      |

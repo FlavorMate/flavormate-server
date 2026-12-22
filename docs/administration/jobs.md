@@ -17,4 +17,8 @@ The server runs these jobs by itself. Times are in the time zone of the server, 
     It compares the files folder with the database. Never start a server whose database does not belong to its files
     folder. See [Backup](backup.md#restore-a-backup) for the safe order when restoring.
 
-Until the images job has processed an upload, the server delivers the original image in every size.
+Until the images job has processed an upload, the server delivers the original image in every size. An image that cannot be
+processed is tried again in every run.
+
+The tokens job covers links such as those of shared recipes. Expired login sessions stay in the database, but cannot be
+used anymore.

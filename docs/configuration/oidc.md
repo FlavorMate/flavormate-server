@@ -27,8 +27,58 @@ flow with **PKCE**.
 | `FLAVORMATE_AUTH_OIDC[n]_ICON`                  | -        | Icon file, relative to `FLAVORMATE_PATHS_PROVIDERS`                |
 | `FLAVORMATE_AUTH_OIDC[n]_REDIRECT_URI_OVERRIDE` | -        | `true` to use an `https` redirect address, see below               |
 
-The server contacts each provider while it starts, so a provider must be reachable at that moment. Providers removed from
-the configuration are disabled.
+!!! warning "A provider that cannot be reached prevents the start"
+
+    The server contacts each provider while it starts and stops with an error if one does not answer. With the
+    [Docker setup](../installation/docker.md), it is restarted until the provider is available again. A running server
+    keeps running.
+
+    The certificate of the provider must be trusted, too. See [Private certificates](certificates.md) if you use your own
+    authority.
+
+Providers removed from the configuration are disabled.
+
+## Example: Keycloak
+
+In your realm, create a client with these settings:
+
+| Setting                 | Value                                                                     |
+|-------------------------|---------------------------------------------------------------------------|
+| Client type             | OpenID Connect                                                            |
+| Client ID               | `flavormate`                                                              |
+| Client authentication   | On, if you want to use a client secret                                    |
+| Authentication flow     | Only *Standard flow*                                                      |
+| PKCE method             | `S256`                                                                    |
+| Valid redirect URIs     | `flavormate://oauth`                                                      |
+
+```bash title=".env"
+FLAVORMATE_AUTH_OIDC[0]_NAME=Keycloak
+FLAVORMATE_AUTH_OIDC[0]_ID=keycloak
+FLAVORMATE_AUTH_OIDC[0]_URL=https://auth.example.com/realms/<realm>
+FLAVORMATE_AUTH_OIDC[0]_CLIENT_ID=flavormate
+# From the tab "Credentials", only with client authentication
+FLAVORMATE_AUTH_OIDC[0]_CLIENT_SECRET=<secret>
+```
+
+## Show an icon
+
+`ICON` is the name of an image in the folder `FLAVORMATE_PATHS_PROVIDERS`. With the Docker setup, that folder has to be
+mounted:
+
+1. Put the image into `data/backend/providers`, for example as `keycloak.png`. It is then part of the
+   [backup](../administration/backup.md).
+2. Add the folder to the volumes of the backend:
+
+    ```yaml title="docker-compose.yaml"
+          - ./data/backend/providers:/opt/providers:ro
+    ```
+
+3. Add both settings and run `docker compose up -d`:
+
+    ```bash title=".env"
+    FLAVORMATE_PATHS_PROVIDERS=/opt/providers
+    FLAVORMATE_AUTH_OIDC[0]_ICON=keycloak.png
+    ```
 
 ## Providers that accept only `https` redirects
 

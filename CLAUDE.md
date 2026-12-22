@@ -11,7 +11,7 @@ FlavorMate backend: a self-hosted recipe management server in Kotlin on Quarkus 
 ./gradlew build -x test              # build only; CI runs this and the tests in separate jobs
 ./gradlew spotlessApply              # format (ktlint + ktfmt Google style, prettier, flexmark)
 ./gradlew spotlessCheck
-./gradlew test                       # needs Docker: tests use a postgres:18-alpine dev service
+./gradlew test                       # needs Docker, or an empty PostgreSQL: see docs/development/testing.md
 ./gradlew test --tests "*AuthControllerTest"      # one class
 ./gradlew test --tests "*AuthControllerTest.login*" # some of its tests
 

@@ -34,7 +34,8 @@ The server emails a link to a page where the user sets a new password. This also
 ## Share
 
 Anyone with the link can see the recipe and its images without an account. Links are valid for 1800 days by default,
-see `FLAVORMATE_AUTH_SHARE_TOKEN_DURATION`. Users can revoke their links earlier.
+see `FLAVORMATE_AUTH_SHARE_TOKEN_DURATION`. Users can revoke their links earlier, see
+[Share links](../usage/content.md#share-links).
 
 ## Bring!
 

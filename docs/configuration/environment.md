@@ -91,7 +91,8 @@ All of these are `false` by default. [Optional features](features.md) explains w
 
 ## Mail
 
-Needed for [registration and password recovery](features.md).
+Needed for [registration and password recovery](features.md). For a mail server with its own certificate authority, see
+[Private certificates](certificates.md).
 
 | Variable                      | Default     | Description                                                |
 |-------------------------------|-------------|------------------------------------------------------------|

@@ -1,0 +1,47 @@
+# Releasing
+
+GitHub Actions builds and publishes a release when a tag that starts with `v` is pushed.
+
+## Before the release
+
+1. Set `version` in `build.gradle.kts`. The server reports this number at `/v3/version`.
+2. Name [migrations](data-model.md#change-the-database) after the version, for example `V6.4.0_001__add_source.sql`.
+3. Add new or changed environment variables to the migration guide and the tables in the `README.md` and to
+   [Environment variables](../configuration/environment.md). [Upgrading](../administration/upgrading.md) sends admins to the
+   migration guide.
+4. Check that the tests of the last push to `dev` have passed.
+5. Merge `dev` into `main` with a pull request. This also publishes the documentation if it changed.
+
+!!! warning "The release does not run the tests"
+
+    Tests run for pushes to every branch **except** `main`. Neither the merge nor the tag runs them again.
+
+## Publish it
+
+Tag the merge commit on `main`. The tag has to match the version in `build.gradle.kts`, nothing checks that:
+
+```bash
+git switch main && git pull
+git tag v6.4.0
+git push origin v6.4.0
+```
+
+The workflow then
+
+- builds `flavormate-server.jar` and attaches it to a new GitHub release with generated notes,
+- builds the Docker image for `linux/amd64` and `linux/arm64`,
+- tags the image with `6.4.0`, `6.4`, `6` and `latest`.
+
+Servers that use the tag `6` receive the version with their next `docker compose pull`. If it adds a **required** variable,
+they do not start anymore until their admin sets it. Avoid that within a major version.
+
+## Workflows
+
+| File                    | Runs on                                       | Does                                              |
+|-------------------------|-----------------------------------------------|---------------------------------------------------|
+| `test-workflow.yaml`    | Push to any branch except `main`              | Runs the tests and builds the JAR                 |
+| `docs-workflow.yaml`    | Push to `main` that changes the documentation, or by hand | Publishes this documentation          |
+| `release-workflow.yaml` | Tag that starts with `v`                      | Publishes the JAR and the Docker image            |
+| `clean-workflow.yaml`   | By hand                                       | Deletes Docker images without a tag               |
+
+Dependabot suggests updates of libraries and GitHub Actions every week as pull requests to `dev`.

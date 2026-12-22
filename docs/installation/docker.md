@@ -1,7 +1,8 @@
 # Docker
 
 The image is published for `linux/amd64` and `linux/arm64` as `ghcr.io/flavormate/flavormate-server`. Tags follow the
-release version: `6` is the latest 6.x release, `6.3` the latest 6.3.x release and `6.3.2` one exact release.
+release version: `6` is the latest 6.x release, `6.3` the latest 6.3.x release and `6.3.2` one exact release. Avoid
+`latest`, because it also installs new major versions without asking.
 
 ## 1. Create the folders
 
@@ -114,6 +115,6 @@ curl http://localhost:8080/v3/version
 The second command prints the server version once the server is up. The first start creates the database tables and the
 admin account from your `.env` file.
 
-For access from outside your network, put a reverse proxy with HTTPS in front of port 8080 and set
+For access from outside your network, put a [reverse proxy](reverse-proxy.md) with HTTPS in front of port 8080 and set
 `FLAVORMATE_SERVER_URL` to the public address. The server uses that address in links and as the issuer of its login
 tokens, so changing it later logs everyone out.

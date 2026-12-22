@@ -31,12 +31,27 @@ instructions. In English recipes, `1,000` means one thousand.
 ## FlavorMate
 
 FlavorMate's own format, meant for moving recipes between FlavorMate servers. The ZIP file has one folder per recipe with
-a `recipe.json` and a `files` folder containing its images.
+a `recipe.json` and a `files` folder containing its images. [The FlavorMate file format](recipe-format.md) describes all
+fields, so you can also create such files yourself.
 
 ## LD+JSON
 
 The [Schema.org recipe format](https://schema.org/Recipe), which most recipe websites embed in their pages. Use it to
 import a recipe by its web address. Exports contain one JSON file per recipe and no image files.
+
+An imported file must contain a single recipe object. These rules apply to files and web pages:
+
+| Field                | Accepted                                                                            |
+|----------------------|-------------------------------------------------------------------------------------|
+| `recipeInstructions` | Text, or `HowToStep` with a `text`, optionally in a `HowToSection`                  |
+| `prepTime`, `cookTime` | ISO 8601 durations with days, hours, minutes and seconds, such as `PT45M`         |
+| `recipeYield`        | A number, optionally followed by a name, such as `4 servings`                       |
+| `suitableForDiet`    | `https://schema.org/VeganDiet` and `https://schema.org/VegetarianDiet`              |
+| `inLanguage`         | `de` or `en`                                                                        |
+| `image`              | Addresses starting with `https://`                                                  |
+| `recipeCategory`     | Names of existing categories. Others are left out                                   |
+
+Rest time and course are not part of the format. Fill them in before publishing the draft.
 
 ## Nextcloud Cookbook
 

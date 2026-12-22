@@ -4,7 +4,8 @@
 
 quarkus:
   # Starts a throwaway PostgreSQL container. To use another empty database instead, set
-  # QUARKUS_DATASOURCE_JDBC_URL, QUARKUS_DATASOURCE_USERNAME and QUARKUS_DATASOURCE_PASSWORD.
+  # QUARKUS_DATASOURCE_DEVSERVICES_ENABLED=false, QUARKUS_DATASOURCE_JDBC_URL,
+  # QUARKUS_DATASOURCE_USERNAME and QUARKUS_DATASOURCE_PASSWORD.
   devservices:
     enabled: true
   keycloak:

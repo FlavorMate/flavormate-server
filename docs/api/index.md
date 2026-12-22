@@ -3,6 +3,8 @@
 The app and the server talk over a REST API. All paths start with `/v3`, for example
 `https://flavormate.example.com/v3/recipes`. Requests and responses are JSON unless stated otherwise.
 
+New to the API? [First steps](first-steps.md) creates a recipe with a few commands.
+
 Three endpoints need no login and are useful for checking a server:
 
 | Request              | Returns                                                       |
@@ -40,6 +42,9 @@ curl https://flavormate.example.com/v3/accounts/self \
 When it expires, call `POST /v3/auth/refresh` with the **refresh token** in the `Authorization` header. The response
 contains a new pair, and the old refresh token stops working. `POST /v3/auth/logout` also takes the refresh token.
 
+Renew the token after `expires_in` seconds. The server still accepts it for about a minute longer, to make up for clocks
+that differ.
+
 ## Lists
 
 Endpoints that return lists accept these query parameters:
@@ -51,7 +56,22 @@ Endpoints that return lists accept these query parameters:
 | `orderBy`        | -       | Column to sort by, e.g. `Label` or `CreatedOn`                 |
 | `orderDirection` | -       | `Ascending` or `Descending`, ascending if only `orderBy` is set |
 
-Each list supports only some columns. An `orderBy` value that a list does not support is ignored.
+Each list supports only some columns. Any other column is ignored.
+
+| List                                       | Columns                                              |
+|--------------------------------------------|------------------------------------------------------|
+| Recipes, stories, recipe and story drafts  | `Label`, `CreatedOn`                                 |
+| Books                                      | `Label`, `CreatedOn`, `Visible`                      |
+| Categories, tags, units                    | `Label`                                              |
+| Highlights, images                         | `CreatedOn`                                          |
+| Accounts                                   | `DisplayName`, `Username`, `CreatedOn`, for admins also `LastActivity` |
+| Sessions, tokens                           | `CreatedOn`, `ExpiresAt`, `Revoked`                  |
+| Links to identity providers                | `Label`, `CreatedOn`                                 |
+
+!!! warning "Lists without sorting"
+
+    Do not send `orderBy` to `GET /v3/category-groups` or `GET /v3/categories/search`. They answer some columns with
+    `500`. The global search always sorts by relevance and random recipes have no order.
 
 ```json
 {
@@ -102,3 +122,15 @@ Errors raised by the server have this form:
 
 A missing or invalid value is answered with `400`, and `message` names the problem. For unexpected errors, `message` is
 only `An error occurred`. The cause is then in the server log, at debug level.
+
+| Status | Meaning                                                                                      |
+|--------|----------------------------------------------------------------------------------------------|
+| `400`  | A value is missing or invalid                                                                |
+| `401`  | The token is missing, expired or revoked, or the password is wrong                           |
+| `403`  | The account may not do this, or the token is of the wrong kind, e.g. a refresh token         |
+| `404`  | The object does not exist, or the [feature](../configuration/features.md) is off             |
+| `409`  | Conflict, e.g. a username that is already taken                                              |
+
+Not every error has the body shown above. If the token is missing or lacks the required role, the body is empty. If a
+field in a JSON body has the wrong type or an unknown value, the answer is `400` with the name of the field in
+`attributeName`.

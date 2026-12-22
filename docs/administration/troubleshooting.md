@@ -1,0 +1,90 @@
+# Troubleshooting
+
+## Find the cause of an error
+
+The log shows only important messages by default. Unexpected errors, which the app receives as `An error occurred`, are
+logged at debug level. Set this variable and restart the server to see them:
+
+```properties
+QUARKUS_LOG_CATEGORY__DE_FLAVORMATE__LEVEL=DEBUG
+```
+
+This covers FlavorMate's own code. `QUARKUS_LOG_LEVEL=DEBUG` includes all libraries, but writes so much that you should
+remove it again afterwards.
+
+[Monitoring](monitoring.md#read-the-log) explains the messages that are always logged.
+
+## Login
+
+| Answer                                          | Cause                                                                            |
+|-------------------------------------------------|----------------------------------------------------------------------------------|
+| `404`, `Account with id ... not found`          | There is no such username. Upper and lower case matter                           |
+| `401`, `Account not enabled by an administrator yet` | An admin has to [enable the account](accounts.md#who-can-log-in)            |
+| `401`, `Account not validated`                  | The user has not opened the link in the registration email                       |
+| `401`, `Invalid password`                       | The password is wrong                                                            |
+
+**The verification link has expired.** It is valid for 5 minutes by default and cannot be sent again. Delete the account
+as an admin, raise [`FLAVORMATE_AUTH_VERIFY_TOKEN_DURATION`](../configuration/environment.md#token-lifetimes) and let the
+user register again. An admin can also create the account, which needs no verification.
+
+**The link for a new password does not work.** It is valid for `FLAVORMATE_AUTH_RESET_TOKEN_DURATION`, 5 minutes by
+default, even if the email states another time. It works only once.
+
+**Every login answers `500`.** The server may not be allowed to read the private key. It starts anyway and notices this only
+when somebody logs in. In the [Docker setup](../installation/docker.md#2-create-the-key-pair), the key has to belong to user
+`185`.
+
+**Everybody was logged out.** This happens after changing `FLAVORMATE_SERVER_URL` or the key pair.
+
+## Emails do not arrive
+
+Check the [mail variables](../configuration/environment.md#mail). For port 465 set `FLAVORMATE_MAILER_TLS` to `true`.
+
+- **Registration or recovery answers `500`:** the server could not hand over the mail. The mail server is not reachable,
+  rejects the login or uses a [private certificate](../configuration/certificates.md). A failed registration creates no
+  account, so the user can try again.
+- **Recovery answers `false`:** no account has this email address.
+- **The answer is `true`:** the mail server accepted the mail. Look for it in the spam folder and in the log of the mail
+  server.
+
+## A request answers 404
+
+- The [feature](../configuration/features.md) is off. `GET /v3/features` lists the enabled ones.
+- The address contains a path prefix the server does not know. See
+  [`FLAVORMATE_SERVER_PATH`](../configuration/environment.md#server).
+
+## Images
+
+**An upload fails.** The server converts images with ImageMagick. `magick -version` must work for the user running the
+server, and ImageMagick must support the format. The Docker image includes support for JPEG, PNG, WebP, GIF, TIFF, HEIC,
+JPEG 2000 and RAW. Files larger than
+[`FLAVORMATE_SERVER_MAX_BODY_SIZE`](../configuration/environment.md#server) are rejected. A reverse proxy often has a
+lower limit of its own.
+
+**Images disappeared after a restart.** The server deletes images its database does not know. See
+[Background jobs](jobs.md) and restore a [backup](backup.md).
+
+**A new image is loaded slowly.** The smaller versions are created in the background and are ready after a few seconds.
+
+## An import fails
+
+- The website does not contain a recipe in the [supported format](../usage/import-export.md#ldjson), or blocks the
+  server.
+- Images missing from the draft were not available over `https://`.
+
+## Nutrition values do not appear
+
+New Open Food Facts products are loaded [once an hour](jobs.md). If a product cannot be loaded, the server does not try
+it again. Enter the values by hand in that case.
+
+## The server does not start
+
+| Message about                          | Check                                                                     |
+|----------------------------------------|---------------------------------------------------------------------------|
+| A missing `flavormate...` value        | A [required variable](../configuration/environment.md) is not set         |
+| The database connection                | The `FLAVORMATE_DB_*` variables, and whether PostgreSQL is running        |
+| Flyway or a migration                  | Updating the database failed. [Restore the backup](backup.md) from before the update |
+| An identity provider                   | The server must reach every [configured provider](../configuration/oidc.md) while it starts |
+| `AccessDeniedException: /opt/files/...` | The container may not write to the files folder. See [Docker](../installation/docker.md#2-create-the-key-pair) |
+| `unable to find valid certification path` | The provider uses a [private certificate](../configuration/certificates.md) |
+| `Migrations have failed validation`    | The database was already used by a newer version. See [Upgrading](upgrading.md) |

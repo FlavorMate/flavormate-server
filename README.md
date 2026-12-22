@@ -36,6 +36,21 @@ The following properties have been added:
 </details>
 
 <details>
+<summary>5.0.0</summary>
+
+### Environment Changes:
+
+The following properties have been added:
+
+**Server**
+
+|           new property            | required |                                            note                                             |
+|-----------------------------------|----------|---------------------------------------------------------------------------------------------|
+| `FLAVORMATE_SERVER_MAX_BODY_SIZE` | no       | The largest request the server accepts, e.g. for image uploads and imports, `1G` by default |
+
+</details>
+
+<details>
 <summary>3.4.0</summary>
 
 ### Environment Changes:
@@ -48,14 +63,14 @@ The following properties have been added:
 |--------------------------------|----------|-------------------------------------------------------|
 | `FLAVORMATE_DB_ENCRYPTION_KEY` | yes      | 256 AES Key (base64) used to encrypt database entries |
 
-> Create the `FLAVORMATE_DB_ENCRYPTION_KEY` with `openssl rand -base64 32`
->
-> </details>
->
-> <details>
-> <summary>3.3.0</summary>
->
-  ### Environment Changes:
+Create the `FLAVORMATE_DB_ENCRYPTION_KEY` with `openssl rand -base64 32`
+
+</details>
+
+<details>
+<summary>3.3.0</summary>
+
+### Environment Changes:
 
 The following properties have been added:
 
@@ -494,7 +509,16 @@ FlavorMate supports plugins that let you import recipes into the app and export 
 - **Export**
   - Exported recipes are always a `.zip` archive
 
-FlavorMate currently ships with two plugins:
+FlavorMate currently ships with three plugins:
+
+### FlavorMate Plugin
+
+|     Import      | Export |
+|-----------------|--------|
+| Yes (Web, File) | Yes    |
+
+Use this plugin to move recipes including their images between FlavorMate servers. Each recipe is stored in its own
+folder inside a `.zip` archive.
 
 ### LD+JSON Plugin
 

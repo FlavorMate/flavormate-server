@@ -1,7 +1,7 @@
 # Endpoints
 
 Unless noted otherwise, endpoints need an access token. `{...}` marks a part you replace. Lists accept the
-[list parameters](index.md#lists).
+[list parameters](index.md#lists). The fields of the bodies are described in [Requests and responses](models.md).
 
 ## Login and sessions
 
@@ -18,6 +18,8 @@ Unless noted otherwise, endpoints need an access token. `{...}` marks a part you
 | `DELETE /v3/tokens/{id}`         | Delete a token                                              |
 
 ## Identity providers
+
+See [Login with an identity provider](identity-providers.md) for the order of these requests.
 
 | Request                                       | Description                                              |
 |-----------------------------------------------|----------------------------------------------------------|
@@ -85,8 +87,8 @@ See [Creating and editing recipes](recipes.md).
 
 | Request                          | Description                                      |
 |----------------------------------|--------------------------------------------------|
-| `GET /v3/category-groups`        | List category groups. Takes `language`           |
-| `GET /v3/categories`             | List categories. Takes `language`                |
+| `GET /v3/category-groups`        | List category groups with all their categories. Takes `language` |
+| `GET /v3/categories`             | List the categories that have recipes. Takes `language` |
 | `GET /v3/categories/search`      | Search categories. Takes `query` and `language`  |
 | `GET /v3/categories/{id}`        | One category. Takes `language`                   |
 | `GET /v3/categories/{id}/recipes` | List its recipes                                |
@@ -154,9 +156,52 @@ These answer with `404` while their [feature](../configuration/features.md) is o
 Story drafts are the exception: `/v3/story-drafts` works like the recipe drafts, without files, and is available even
 while the feature is off.
 
+### Import and export
+
+`GET /v3/import-export/import` and `.../export` return a list of plugins without `metadata`. `import` contains
+`FileImport`, `UrlImport` or both, `importExtensions` the accepted file extensions.
+
+Send imports and exports as `multipart/form-data`. Repeat a field to send several values:
+
+```bash
+curl -X POST https://flavormate.example.com/v3/import-export/import/ldJson \
+  -H 'Authorization: Bearer <access_token>' \
+  -F 'url=https://example.org/pancakes'
+```
+
+```bash
+curl -X POST https://flavormate.example.com/v3/import-export/export/flavormate \
+  -H 'Authorization: Bearer <access_token>' \
+  -F 'recipe=<id>' -F 'recipe=<another id>' \
+  -o recipes.zip
+```
+
+An import returns a list with the IDs of the new drafts. An export returns the ZIP file and its name in the header
+`filename`. Both need the matching [role](../administration/accounts.md#roles).
+
+## Links
+
+These addresses are opened from emails, shared links and by Bring!. They contain a token instead of needing a login and
+belong to the feature of the same name.
+
+| Request                                        | Description                                                  |
+|------------------------------------------------|--------------------------------------------------------------|
+| `GET /s/{shortPath}`                           | Short link. Redirects to one of the addresses below          |
+| `GET /v3/share/{token}/{id}/web`               | Web page of a shared recipe                                  |
+| `GET /v3/share/{token}/{id}/in-app`            | The same recipe as JSON. Takes `language`                    |
+| `GET /v3/share/{token}/{id}/file/{fileId}`     | One of its images. Takes `resolution`                        |
+| `POST /v3/bring/{recipeId}`                    | Create a link for Bring!. Needs an access token              |
+| `GET /v3/bring/{token}/{id}`                   | Page that Bring! reads                                       |
+| `GET /v3/bring/{token}/{id}/file/{fileId}`     | One of its images. Takes `resolution`                        |
+| `GET /v3/registration/verify/{token}`          | Confirms an email address                                    |
+| `GET /v3/recovery/password/reset/{token}`      | Page to set a new password                                   |
+| `POST /v3/recovery/password/reset/{token}`     | Sets it. Takes the form field `password`                     |
+
 ## WebSockets
 
-| Path                       | Purpose                                                               |
-|----------------------------|-----------------------------------------------------------------------|
-| `/v3/websocket/common`     | Announces `NewHighlights`, `NewStories` and `NewRecipes`              |
-| `/v3/websocket/book/{id}`  | Announces changes to a book. Only for users with access to the book   |
+| Path                       | Purpose                                                                |
+|----------------------------|------------------------------------------------------------------------|
+| `/v3/websocket/common`     | New recipes, stories and recipes of the day                            |
+| `/v3/websocket/book/{id}`  | Recipes and subscribers of a book. Only for its owner and subscribers  |
+
+[Live updates](live-updates.md) describes the messages and how to connect.
