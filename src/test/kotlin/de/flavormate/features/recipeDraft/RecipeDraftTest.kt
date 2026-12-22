@@ -2,6 +2,8 @@
 package de.flavormate.features.recipeDraft
 
 import de.flavormate.features.recipeDraft.repositories.RecipeDraftRepository
+import de.flavormate.testing.IsolatedEnvironmentResource.Companion.ADMIN_PASSWORD
+import de.flavormate.testing.IsolatedEnvironmentResource.Companion.ADMIN_USERNAME
 import de.flavormate.testing.SeededIds.CATEGORY_CAKES
 import de.flavormate.testing.SeededIds.CATEGORY_COOKIES
 import de.flavormate.testing.SeededIds.UNIT_GRAM_EN
@@ -205,6 +207,97 @@ class RecipeDraftTest {
       .doesNotContain(group["id"])
   }
 
+  @Test
+  fun `new groups and rows are saved with all their values`() {
+    val id = createDraft(token)
+    val flour =
+      mapOf(
+        "id" to newId(),
+        "label" to "Flour",
+        "index" to 1,
+        "amount" to 500,
+        "unit" to UNIT_GRAM_EN,
+        "nutrition" to mapOf("energyKcal" to 340),
+      )
+    val salt = mapOf("id" to newId(), "label" to "Salt", "index" to 0)
+    val step = mapOf("id" to newId(), "label" to "Mix")
+
+    updateDraft(
+      token,
+      id,
+      "ingredientGroups" to
+        listOf(mapOf("id" to newId(), "label" to "Dough", "ingredients" to listOf(flour, salt))),
+      "instructionGroups" to listOf(mapOf("id" to newId(), "instructions" to listOf(step))),
+    )
+
+    val draft = getDraft(token, id)
+    assertThat(draft.getString("ingredientGroups[0].label")).isEqualTo("Dough")
+    assertThat(draft.sortedIds("ingredientGroups[0].ingredients"))
+      .containsExactly(salt["id"], flour["id"])
+    val row = draft.row("ingredientGroups[0].ingredients", "Flour")
+    assertThat((row["amount"] as Number).toDouble()).isEqualTo(500.0)
+    assertThat((row["unit"] as Map<*, *>)["id"]).isEqualTo(UNIT_GRAM_EN)
+    assertThat(((row["nutrition"] as Map<*, *>)["energyKcal"] as Number).toDouble())
+      .isEqualTo(340.0)
+    assertThat(draft.sortedIds("instructionGroups[0].instructions")).containsExactly(step["id"])
+  }
+
+  @Test
+  fun `deleting unknown groups and rows changes nothing`() {
+    val id = createDraft(token)
+    val group = mapOf("id" to newId())
+    val unknown = listOf(mapOf("id" to newId(), "delete" to true))
+    updateDraft(
+      token,
+      id,
+      "ingredientGroups" to listOf(group),
+      "instructionGroups" to listOf(group),
+    )
+
+    updateDraft(token, id, "ingredientGroups" to unknown, "instructionGroups" to unknown)
+    updateDraft(
+      token,
+      id,
+      "ingredientGroups" to listOf(group + ("ingredients" to unknown)),
+      "instructionGroups" to listOf(group + ("instructions" to unknown)),
+    )
+
+    val draft = getDraft(token, id)
+    assertThat(draft.getList<Any>("ingredientGroups")).hasSize(1)
+    assertThat(draft.getList<Any>("ingredientGroups[0].ingredients")).isEmpty()
+    assertThat(draft.getList<Any>("instructionGroups")).hasSize(1)
+    assertThat(draft.getList<Any>("instructionGroups[0].instructions")).isEmpty()
+  }
+
+  /** The app sends the number of rows as index of a new row */
+  @ParameterizedTest
+  @ValueSource(booleans = [true, false])
+  fun `rows added after a deletion are the last ones`(sendIndex: Boolean) {
+    val id = createDraft(token)
+    val group = mapOf("id" to newId())
+    val rows = List(4) { newId() }
+    val added = newId()
+    updateInstructions(id, group, *rows.map { mapOf("id" to it) }.toTypedArray())
+    updateInstructions(
+      id,
+      group,
+      mapOf("id" to rows[0], "delete" to true),
+      mapOf("id" to rows[2], "delete" to true),
+    )
+
+    updateInstructions(
+      id,
+      group,
+      if (sendIndex) mapOf("id" to added, "index" to 2) else mapOf("id" to added),
+    )
+
+    val draft = getDraft(token, id)
+    assertThat(draft.sortedIds("instructionGroups[0].instructions"))
+      .containsExactly(rows[1], rows[3], added)
+    assertThat(draft.getList<Int>("instructionGroups[0].instructions.index"))
+      .containsExactlyInAnyOrder(0, 1, 2)
+  }
+
   // Access
 
   @Test
@@ -397,6 +490,57 @@ class RecipeDraftTest {
     assertThat(editRecipe(token, recipeId)).isEqualTo(draftId)
     assertThat(getDraft(token, draftId).getString("label")).isEqualTo("Unfinished")
   }
+
+  @Test
+  fun `everybody edits a recipe in their own draft`() {
+    val recipeId = createRecipe(token, label = "Original", categories = listOf(CATEGORY_CAKES))
+    val adminToken = adminToken()
+    val adminDraftId = editRecipe(adminToken, recipeId)
+    updateDraft(adminToken, adminDraftId, "label" to "Changed by the admin")
+
+    val draftId = editRecipe(token, recipeId)
+
+    assertThat(draftId).isNotEqualTo(adminDraftId)
+    val draft = getDraft(token, draftId)
+    assertThat(draft.getString("label")).isEqualTo("Original")
+    assertThat(draft.getList<String>("categories.id")).containsExactly(CATEGORY_CAKES)
+    updateDraft(token, draftId, "label" to "Changed by the owner")
+    assertThat(publishDraft(token, draftId)).isEqualTo(recipeId)
+    assertThat(getRecipe(token, recipeId).getString("label")).isEqualTo("Changed by the owner")
+    assertThat(editRecipe(adminToken, recipeId)).isEqualTo(adminDraftId)
+  }
+
+  @Test
+  fun `previous owners can't publish their draft of a transferred recipe`() {
+    val recipeId = createRecipe(token, label = "Original")
+    val draftId = editRecipe(token, recipeId)
+    updateDraft(token, draftId, "label" to "Changed")
+    val newOwner = accounts.create()
+    givenJson(adminToken(), mapOf("newOwner" to newOwner.id))
+      .put("/v3/recipes/$recipeId/transfer")
+      .then()
+      .statusCode(204)
+
+    givenToken(token).post("/v3/recipe-drafts/$draftId").then().statusCode(403)
+
+    assertThat(getRecipe(token, recipeId).getString("label")).isEqualTo("Original")
+    val newOwnerToken = login(newOwner).access
+    assertThat(getDraft(newOwnerToken, editRecipe(newOwnerToken, recipeId)).getString("label"))
+      .isEqualTo("Original")
+  }
+
+  @Test
+  fun `recipes belong to the owner of the draft`() {
+    val owner = accounts.create()
+    val draftId = createDraft(login(owner).access)
+    fillDraft(login(owner).access, draftId)
+
+    val recipeId = publishDraft(adminToken(), draftId)
+
+    assertThat(getRecipe(token, recipeId).getString("ownedBy.id")).isEqualTo(owner.id)
+  }
+
+  private fun adminToken() = login(ADMIN_USERNAME, ADMIN_PASSWORD).access
 
   private fun updateInstructions(
     draftId: String,

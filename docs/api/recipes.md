@@ -13,11 +13,19 @@ flowchart LR
 ## Steps
 
 1. **Create a draft.** `POST /v3/recipe-drafts` creates an empty one, `POST /v3/recipes/{id}` one from an existing recipe.
-   Both return the ID of the draft. A recipe has at most one draft: if there already is one, its ID is returned.
+   Both return the ID of the draft. Every account has at most one draft of a recipe: if you already have one, its ID is
+   returned.
 2. **Fill it.** Send any number of `PUT /v3/recipe-drafts/{id}` requests with the changed fields.
 3. **Add images.** `POST /v3/recipe-drafts/{id}/files` takes a multipart form with the image in the field `file`.
 4. **Publish.** `POST /v3/recipe-drafts/{id}` creates or updates the recipe, deletes the draft and returns the ID of the
-   recipe.
+   recipe. A new recipe belongs to the owner of the draft, even if an admin publishes it.
+
+!!! warning "Publishing replaces the whole recipe"
+
+    If the owner and an admin edit the same recipe at the same time, the draft published last wins. Changes and images
+    that are missing in it are lost.
+
+Publishing changes to a recipe answers `403` if the recipe was transferred to somebody else in the meantime.
 
 ## Required fields
 
@@ -74,52 +82,31 @@ Both are lists of groups, and each group contains its rows:
 Send only the groups and rows that change. All others stay as they are. `label`, `amount` and `unit` are cleared with
 `null`. `nutrition` is always replaced as a whole.
 
-!!! warning "New groups and rows take two requests"
+A group or row with an unknown ID is created. Everything can be sent in one request:
 
-    A group or row with an unknown ID is created with its `label` only, at the end of its list. All other fields of it
-    are ignored, including the rows of a new group. Send them in the next request.
-
-A new group with one ingredient therefore takes three `PUT` requests:
-
-=== "1. Group"
-
-    ```json
+```json
+{
+  "ingredientGroups": [
     {
-      "ingredientGroups": [
-        { "id": "5f0c3a52-7c0e-4a53-9a43-0d8f2f3f7a11", "label": "Dough" }
+      "id": "5f0c3a52-7c0e-4a53-9a43-0d8f2f3f7a11",
+      "label": "Dough",
+      "ingredients": [
+        { "id": "b1d2c9de-4a0b-4c8e-8f43-3b7a0f0c6e25", "label": "Flour", "amount": 500, "unit": "<id of the unit>" }
       ]
     }
-    ```
+  ]
+}
+```
 
-=== "2. Ingredient"
+- **New rows** without an `index` are added at the end. If another row has the same `index`, the new one comes after it.
+- **After adding or deleting** groups or rows, the server numbers their list again without gaps. The order stays the
+  same.
+- **Deleting an unknown ID** changes nothing.
 
-    ```json
-    {
-      "ingredientGroups": [
-        {
-          "id": "5f0c3a52-7c0e-4a53-9a43-0d8f2f3f7a11",
-          "ingredients": [
-            { "id": "b1d2c9de-4a0b-4c8e-8f43-3b7a0f0c6e25", "label": "Flour" }
-          ]
-        }
-      ]
-    }
-    ```
+!!! note "Older servers"
 
-=== "3. Amount and unit"
-
-    ```json
-    {
-      "ingredientGroups": [
-        {
-          "id": "5f0c3a52-7c0e-4a53-9a43-0d8f2f3f7a11",
-          "ingredients": [
-            { "id": "b1d2c9de-4a0b-4c8e-8f43-3b7a0f0c6e25", "amount": 500, "unit": "<id of the unit>" }
-          ]
-        }
-      ]
-    }
-    ```
+    Up to version 6.3.3, new groups and rows are created with their `label` only. Send all other fields, including the
+    rows of a new group, in the next request.
 
 ## Reading a recipe
 

@@ -40,11 +40,11 @@ class StoryMutationService(
       throw FForbiddenException(message = "You are not allowed to create a draft for this story!")
     }
 
-    val originEntity = storyDraftRepository.findByOriginId(id)
+    val self = authorizationDetails.accountRequired
+
+    val originEntity = storyDraftRepository.findByOriginIdAndOwnedBy(id, accountId = self.id)
 
     if (originEntity != null) return originEntity.id
-
-    val self = authorizationDetails.accountRequired
 
     val entity =
       StoryDraftEntityStoryEntityMapper.mapNotNullOwned(input = story, account = self).also {

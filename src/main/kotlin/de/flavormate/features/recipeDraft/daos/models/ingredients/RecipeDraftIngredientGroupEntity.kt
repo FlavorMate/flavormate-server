@@ -2,15 +2,16 @@
 package de.flavormate.features.recipeDraft.daos.models.ingredients
 
 import de.flavormate.features.recipeDraft.daos.models.RecipeDraftEntity
+import de.flavormate.features.recipeDraft.daos.models.RecipeDraftRow
 import de.flavormate.shared.models.entities.CoreEntity
 import jakarta.persistence.*
 
 @Entity
 @Table(name = "v3__recipe_draft__ingredient_group")
-class RecipeDraftIngredientGroupEntity : CoreEntity() {
+class RecipeDraftIngredientGroupEntity : CoreEntity(), RecipeDraftRow {
   var label: String? = null
 
-  var index: Int = 0
+  override var index: Int = 0
 
   @OneToMany(mappedBy = "group", cascade = [CascadeType.ALL], orphanRemoval = true)
   var ingredients: MutableList<RecipeDraftIngredientGroupItemEntity> = mutableListOf()

@@ -4,7 +4,6 @@ package de.flavormate.features.storyDraft.services
 import de.flavormate.exceptions.FBadRequestException
 import de.flavormate.exceptions.FForbiddenException
 import de.flavormate.exceptions.FNotFoundException
-import de.flavormate.features.account.dao.models.AccountEntity
 import de.flavormate.features.recipe.repositories.RecipeRepository
 import de.flavormate.features.story.daos.models.StoryEntity
 import de.flavormate.features.story.repositories.StoryRepository
@@ -70,8 +69,6 @@ class StoryDraftMutationService(
   }
 
   fun postStoryDraftsId(id: String): String {
-    val account = authorizationDetails.accountRequired
-
     val draftEntity =
       storyDraftRepository.findById(id)
         ?: throw FNotFoundException(message = "Story draft not found!")
@@ -94,7 +91,7 @@ class StoryDraftMutationService(
 
     val story =
       if (draftEntity.originId == null) {
-        createStory(account, draftEntity)
+        createStory(draftEntity)
       } else {
         updateStory(draftEntity)
       }
@@ -107,15 +104,12 @@ class StoryDraftMutationService(
     return story.id
   }
 
-  private fun createStory(
-    account: AccountEntity,
-    draftEntity: StoryDraftEntity,
-  ): StoryEntity {
+  private fun createStory(draftEntity: StoryDraftEntity): StoryEntity {
     val recipe =
       recipeRepository.findById(draftEntity.recipe!!.id)
         ?: throw FNotFoundException(message = "Recipe not found!")
 
-    return StoryEntity.create(account)
+    return StoryEntity.create(draftEntity.ownedBy)
       .apply {
         this.label = draftEntity.label!!
         this.content = draftEntity.content!!
@@ -128,6 +122,10 @@ class StoryDraftMutationService(
     val story =
       storyRepository.findById(draftEntity.originId!!)
         ?: throw FNotFoundException(message = "Story not found!")
+
+    if (!authorizationDetails.isAdminOrOwner(story)) {
+      throw FForbiddenException(message = "You are not allowed to update this story!")
+    }
 
     val recipe =
       recipeRepository.findById(draftEntity.recipe!!.id)

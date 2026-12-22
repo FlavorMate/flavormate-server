@@ -162,6 +162,19 @@ class RecipeImageTest {
   }
 
   @Test
+  fun `images copied to a draft get smaller versions`() {
+    val draftId = editRecipe(token, createRecipeWithImage(token))
+    val fileId = getDraft(token, draftId).getString("files[0].id")
+    val smallest =
+      fileService.readPath(FilePath.RecipeDraft, fileId).resolve(ImageResolution.S32.path)
+
+    var runs = 0
+    while (!smallest.exists() && runs++ < 10) imageCron.generateThumbnails()
+
+    assertThat(smallest).exists()
+  }
+
+  @Test
   fun `broken images do not block the image job`() {
     val draftId = createDraft(token)
     // More than one run can handle

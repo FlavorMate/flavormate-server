@@ -17,13 +17,13 @@ erDiagram
   recipe__instruction_group ||--o{ recipe__instruction_group__item : contains
   recipe }o--o{ category : "belongs to"
   recipe }o--o{ tag : "tagged with"
-  recipe |o--o| recipe_draft : "edited in"
+  recipe |o--o{ recipe_draft : "edited in"
 ```
 
 `recipe_draft` has the same structure below it, in tables that start with `recipe_draft__`. Two differences matter:
 
 - Tags of a draft are plain strings. They become rows in `tag` when the draft is published.
-- `origin_id` points to the edited recipe. It is empty for a new recipe.
+- `origin_id` points to the edited recipe. It is empty for a new recipe. Every account has its own draft of a recipe.
 
 ## Everything else
 
@@ -84,8 +84,8 @@ The database removes dependent rows itself (`ON DELETE CASCADE`):
 | Deleted  | Also deleted                                                                                            |
 |----------|---------------------------------------------------------------------------------------------------------|
 | Account  | Its recipes, books, stories, drafts, images, ratings, tokens and links to identity providers            |
-| Recipe   | Its groups, images, ratings, stories, draft and recipes of the day. Books, categories and tags lose it  |
-| Story    | Its draft                                                                                               |
+| Recipe   | Its groups, images, ratings, stories, drafts and recipes of the day. Books, categories and tags lose it  |
+| Story    | Its drafts                                                                                              |
 
 Three things are not covered by that:
 

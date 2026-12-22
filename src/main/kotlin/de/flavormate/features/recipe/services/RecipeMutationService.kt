@@ -61,11 +61,11 @@ class RecipeMutationService(
       throw FForbiddenException(message = "You are not allowed to create a draft for this recipe!")
     }
 
-    val draftEntity = recipeDraftRepository.findByOriginId(id)
+    val self = authorizationDetails.accountRequired
+
+    val draftEntity = recipeDraftRepository.findByOriginIdAndOwnedBy(id, accountId = self.id)
 
     if (draftEntity != null) return draftEntity.id
-
-    val self = authorizationDetails.accountRequired
 
     val entity =
       RecipeDraftEntityRecipeEntityMapper.mapNotNullOwned(input = recipe, account = self).also {
@@ -82,7 +82,7 @@ class RecipeMutationService(
         RecipeDraftFileEntity.createFromRecipe(
             account = self,
             recipeDraft = entity,
-            originId = recipeFile.id,
+            recipeFile = recipeFile,
           )
           .also { recipeDraftFileRepository.persist(it) }
 

@@ -1,6 +1,8 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.features.story
 
+import de.flavormate.testing.IsolatedEnvironmentResource.Companion.ADMIN_PASSWORD
+import de.flavormate.testing.IsolatedEnvironmentResource.Companion.ADMIN_USERNAME
 import de.flavormate.testing.TestAccounts
 import de.flavormate.testing.createRecipe
 import de.flavormate.testing.getJson
@@ -116,6 +118,37 @@ class StoryTest {
     givenToken(token).get("/v3/stories/$storyId").then().statusCode(404)
   }
 
+  @Test
+  fun `everybody edits a story in their own draft`() {
+    val storyId = createStory()
+    val adminDraftId = edit(storyId, adminToken())
+
+    val draftId = edit(storyId)
+
+    assertThat(draftId).isNotEqualTo(adminDraftId)
+    updateDraft(draftId, "label" to "Changed")
+    assertThat(publish(draftId)).isEqualTo(storyId)
+    assertThat(edit(storyId, adminToken())).isEqualTo(adminDraftId)
+  }
+
+  @Test
+  fun `stories belong to the owner of the draft`() {
+    val draftId = createDraft()
+    updateDraft(
+      draftId,
+      "label" to "Label",
+      "content" to "Content",
+      "recipe" to createRecipe(token),
+    )
+    val owner = getJson(token, "/v3/story-drafts/$draftId").getString("ownedBy.id")
+
+    val storyId = publish(draftId, adminToken())
+
+    assertThat(getJson(token, "/v3/stories/$storyId").getString("ownedBy.id")).isEqualTo(owner)
+  }
+
+  private fun adminToken() = login(ADMIN_USERNAME, ADMIN_PASSWORD).access
+
   private fun createDraft(): String =
     givenToken(token).post("/v3/story-drafts").then().statusCode(200).extract().asString()
 
@@ -126,10 +159,16 @@ class StoryTest {
     givenJson(token, mapOf(*changes)).put("/v3/story-drafts/$id").then().statusCode(204)
   }
 
-  private fun publish(draftId: String): String =
+  private fun publish(
+    draftId: String,
+    token: String = this.token,
+  ): String =
     givenToken(token).post("/v3/story-drafts/$draftId").then().statusCode(200).extract().asString()
 
-  private fun edit(storyId: String): String =
+  private fun edit(
+    storyId: String,
+    token: String = this.token,
+  ): String =
     givenToken(token).post("/v3/stories/$storyId").then().statusCode(200).extract().asString()
 
   private fun createStory(recipeId: String = createRecipe(token)): String {
