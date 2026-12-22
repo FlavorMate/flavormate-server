@@ -18,6 +18,13 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
 
+/**
+ * Creates the smaller versions of new images in the background.
+ *
+ * Uploads only store the original and mark the entry as temporary, so that they return quickly.
+ * Until this job has processed an image, the original is served for every resolution. An image that
+ * cannot be converted stays temporary and is tried again on the next run.
+ */
 @ApplicationScoped
 class ImageCron(
   private val recipeDraftFileRepository: RecipeDraftFileRepository,

@@ -15,6 +15,12 @@ import jakarta.enterprise.context.ApplicationScoped
 import jakarta.enterprise.context.control.ActivateRequestContext
 import jakarta.ws.rs.core.HttpHeaders
 
+/**
+ * Finds the identity provider that issued a token, by its issuer and client ID.
+ *
+ * At this point the token has only been decoded. The OIDC extension verifies it afterwards with the
+ * returned configuration.
+ */
 @ApplicationScoped
 class OIDCTenantResolver(
   private val jwtParser: JWTParser,

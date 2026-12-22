@@ -12,20 +12,38 @@ import kotlin.io.path.createDirectories
 import kotlin.io.path.exists
 import org.apache.commons.io.FileUtils
 
+/**
+ * Reads and writes the files that belong to database entries, such as images.
+ *
+ * Every entry has its own folder: `<files>/<prefix>/<id[0..2]>/<id[2..4]>/<id>/`. The two levels in
+ * between keep the number of folders per directory small. [de.flavormate.core.cron.FileCron]
+ * deletes folders whose ID is not in the database.
+ */
 @ApplicationScoped
-class FileService(private val flavorMateProperties: FlavorMateProperties) {
+class FileService(
+  private val flavorMateProperties: FlavorMateProperties,
+) {
   private val path
     get() = flavorMateProperties.paths().files()
 
   fun rootPath(prefix: FilePath): Path = Paths.get(path).resolve(prefix.path)
 
-  fun createPath(prefix: FilePath, uuid: String): Path =
-    readPath(prefix, uuid).also { it.createDirectories() }
+  fun createPath(
+    prefix: FilePath,
+    uuid: String,
+  ): Path = readPath(prefix, uuid).also { it.createDirectories() }
 
-  fun readPath(prefix: FilePath, uuid: String): Path =
+  fun readPath(
+    prefix: FilePath,
+    uuid: String,
+  ): Path =
     rootPath(prefix).resolve(uuid.substring(0, 2)).resolve(uuid.substring(2, 4)).resolve(uuid)
 
-  fun streamFile(prefix: FilePath, uuid: String, fileName: Path): StreamingOutput {
+  fun streamFile(
+    prefix: FilePath,
+    uuid: String,
+    fileName: Path,
+  ): StreamingOutput {
     val file = readPath(prefix, uuid).resolve(fileName)
 
     if (!file.exists()) throw FNotFoundException(message = "File not found")
@@ -33,14 +51,22 @@ class FileService(private val flavorMateProperties: FlavorMateProperties) {
     return de.flavormate.utils.FileUtils.streamFile(file)
   }
 
-  fun deleteFolder(prefix: FilePath, uuid: String) {
+  fun deleteFolder(
+    prefix: FilePath,
+    uuid: String,
+  ) {
     val folder = readPath(prefix, uuid)
     if (folder.exists()) {
       folder.toFile().deleteRecursively()
     }
   }
 
-  fun copyFolder(oldPrefix: FilePath, oldUuid: String, newPrefix: FilePath, newUuid: String) {
+  fun copyFolder(
+    oldPrefix: FilePath,
+    oldUuid: String,
+    newPrefix: FilePath,
+    newUuid: String,
+  ) {
     val oldPath = readPath(oldPrefix, oldUuid)
     val newPath = createPath(newPrefix, newUuid)
 

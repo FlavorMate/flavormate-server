@@ -10,8 +10,17 @@ import javax.crypto.Cipher
 import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
+/**
+ * Encrypts database values the server needs in plain text again, such as the client secrets of
+ * identity providers. Everything that only has to be compared is hashed instead.
+ *
+ * The result is the Base64 encoded, random initialization vector followed by the encrypted text.
+ * Changing `FLAVORMATE_DB_ENCRYPTION_KEY` makes existing values unreadable.
+ */
 @ApplicationScoped
-class EncryptionService(flavorMateProperties: FlavorMateProperties) {
+class EncryptionService(
+  flavorMateProperties: FlavorMateProperties,
+) {
   companion object {
     const val ENCRYPTION_ALGO: String = "AES/CBC/PKCS5Padding"
     const val IV_SIZE: Int = 16

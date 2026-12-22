@@ -12,6 +12,10 @@ import io.quarkus.runtime.Startup
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.transaction.Transactional
 
+/**
+ * Creates the first admin account from the configuration, but only while there are no accounts at
+ * all. Later changes to the `FLAVORMATE_GENERAL_ADMIN_*` variables have no effect.
+ */
 @ApplicationScoped
 class AdminCron(
   private val accountRepository: AccountRepository,

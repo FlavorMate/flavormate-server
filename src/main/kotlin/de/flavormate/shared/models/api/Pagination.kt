@@ -6,12 +6,23 @@ import io.quarkus.panache.common.Page
 import io.quarkus.panache.common.Sort
 import org.jboss.resteasy.reactive.RestQuery
 
+/**
+ * The query parameters of all list endpoints. A [pageSize] of `0` or less returns everything.
+ *
+ * [page] starts at `0`, while [PageableDto.Metadata.currentPage] in the response starts at `1`.
+ */
 data class Pagination(
   @RestQuery("page") var page: Int = 0,
   @RestQuery("pageSize") var pageSize: Int = 6,
   @RestQuery("orderBy") var orderBy: SearchOrderBy? = null,
   @RestQuery("orderDirection") var orderDirection: Sort.Direction? = null,
 ) {
+  /**
+   * Translates the requested order into a column.
+   *
+   * @param map The allowed columns, see [de.flavormate.shared.constants.AllowedSorts]. Anything
+   *   else is ignored, because the column name becomes part of the query.
+   */
   fun sortRequest(map: Map<SearchOrderBy, String>): Sort {
     if (map.containsKey(orderBy)) {
       // Used to enable case-insensitive sorting

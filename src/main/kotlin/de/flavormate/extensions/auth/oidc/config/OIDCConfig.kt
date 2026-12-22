@@ -20,6 +20,13 @@ import kotlin.io.path.pathString
 import kotlin.jvm.optionals.getOrNull
 import org.apache.commons.io.FilenameUtils
 
+/**
+ * Copies the identity providers from the configuration into the database at startup.
+ *
+ * Providers missing in the configuration are disabled instead of deleted, which keeps the links of
+ * the accounts. The endpoints are read from the discovery document of each provider, so **the
+ * server does not start while a provider cannot be reached**.
+ */
 @ApplicationScoped
 @Startup
 class OIDCConfig(

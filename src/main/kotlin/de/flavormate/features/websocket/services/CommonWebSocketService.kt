@@ -7,8 +7,14 @@ import io.quarkus.websockets.next.OpenConnections
 import jakarta.enterprise.context.ApplicationScoped
 import java.time.Duration
 
+/**
+ * Tells all connected clients that something is new. The messages contain no data, so clients have
+ * to load the content again.
+ */
 @ApplicationScoped
-class CommonWebSocketService(private val connections: OpenConnections) {
+class CommonWebSocketService(
+  private val connections: OpenConnections,
+) {
   fun sendMessage(category: CommonWebSocketType) {
     val connection =
       connections.findByEndpointId(CommonWebSocket::class.java.name).firstOrNull() ?: return

@@ -24,6 +24,15 @@ import java.nio.file.Path
 import kotlin.io.path.*
 import org.apache.commons.io.FileUtils
 
+/**
+ * Keeps the files folder and the database in sync, at startup and every night.
+ *
+ * Deletes folders that no database entry refers to as well as entries without files, and creates
+ * the image sizes of old entries.
+ *
+ * **This deletes real images if the database is empty or belongs to another files folder.** Restore
+ * the database before starting the server, and never point tests at the files of a real server.
+ */
 @ApplicationScoped
 class FileCron(
   private val fileAccountRepository: AccountFileRepository,
@@ -62,7 +71,10 @@ class FileCron(
   }
 
   @Transactional
-  fun cleanCategory(prefix: FilePath, repository: CRepository<*>) {
+  fun cleanCategory(
+    prefix: FilePath,
+    repository: CRepository<*>,
+  ) {
     val path = fileService.rootPath(prefix)
     path.createDirectories()
 
@@ -84,7 +96,11 @@ class FileCron(
     }
   }
 
-  fun executeFolder(folder: Path, level: Int, callback: (Path) -> Unit) {
+  fun executeFolder(
+    folder: Path,
+    level: Int,
+    callback: (Path) -> Unit,
+  ) {
     var subFolders = Files.list(folder).filter(Files::isDirectory).toList()
 
     subFolders.forEach { callback(it) }
@@ -104,7 +120,10 @@ class FileCron(
   }
 
   @Transactional
-  fun cleanAvatarTable(prefix: FilePath, repository: AccountFileRepository) {
+  fun cleanAvatarTable(
+    prefix: FilePath,
+    repository: AccountFileRepository,
+  ) {
     DatabaseUtils.batchedRun(query = repository.findAll()) { items, _ ->
       items.forEach { data ->
         // Check filesystem existence outside the main logic if possible
@@ -125,7 +144,10 @@ class FileCron(
   }
 
   @Transactional
-  fun cleanRecipeTable(prefix: FilePath, repository: RecipeFileRepository) {
+  fun cleanRecipeTable(
+    prefix: FilePath,
+    repository: RecipeFileRepository,
+  ) {
     DatabaseUtils.batchedRun(query = repository.findAll()) { items, _ ->
       items.forEach { data ->
         // Check filesystem existence outside the main logic if possible
@@ -145,7 +167,10 @@ class FileCron(
   }
 
   @Transactional
-  fun cleanRecipeDraftTable(prefix: FilePath, repository: RecipeDraftFileRepository) {
+  fun cleanRecipeDraftTable(
+    prefix: FilePath,
+    repository: RecipeDraftFileRepository,
+  ) {
     DatabaseUtils.batchedRun(query = repository.findAll()) { items, _ ->
       items.forEach { data ->
         // Check filesystem existence outside the main logic if possible

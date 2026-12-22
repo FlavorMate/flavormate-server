@@ -6,8 +6,17 @@ import jakarta.transaction.Status
 import jakarta.transaction.Synchronization
 import jakarta.transaction.TransactionManager
 
+/**
+ * Runs file operations only after the database transaction was committed.
+ *
+ * A rolled back transaction would otherwise leave the disk and the database in different states.
+ * Call [initialize] inside the transaction and add the operations to [pendingOperations]. They are
+ * dropped if the transaction fails.
+ */
 @RequestScoped
-class TransactionService(private val transactionManager: TransactionManager) {
+class TransactionService(
+  private val transactionManager: TransactionManager,
+) {
   val pendingOperations = mutableListOf<() -> Unit>()
 
   fun initialize() {
@@ -23,7 +32,7 @@ class TransactionService(private val transactionManager: TransactionManager) {
             }
           }
         }
-      }
+      },
     )
   }
 }

@@ -20,6 +20,11 @@ import jakarta.ws.rs.core.Context
 import jakarta.ws.rs.core.HttpHeaders
 import java.time.LocalDateTime
 
+/**
+ * Manages logins. A session is one login on one device and stores the hash of its refresh token.
+ *
+ * Access tokens are not stored and stay valid until they expire, even if their session is deleted.
+ */
 @ApplicationScoped
 class AuthSessionService(
   private val flavorMateProperties: FlavorMateProperties,
@@ -51,7 +56,14 @@ class AuthSessionService(
     )
   }
 
-  fun refreshToken(refreshToken: String, account: AccountEntity): TokenResponseDao {
+  /**
+   * Replaces the refresh token of a session. The old one stops working and the lifetime starts
+   * anew.
+   */
+  fun refreshToken(
+    refreshToken: String,
+    account: AccountEntity,
+  ): TokenResponseDao {
     val session =
       accountSessionRepository.findByTokenHashAndAccountId(
         tokenHash = JwtUtils.hashJWT(refreshToken),

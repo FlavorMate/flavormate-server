@@ -39,6 +39,12 @@ import de.flavormate.utils.ValidatorUtils
 import jakarta.enterprise.context.RequestScoped
 import kotlin.jvm.optionals.getOrNull
 
+/**
+ * Creates, changes and publishes recipe drafts. This is the only way to create or change a recipe.
+ *
+ * In updates, `null` means that a field was not sent and stays as it is. An empty `Optional` clears
+ * the value. A new recipe field has to be copied in [updateDraft] and in `saveRecipe`.
+ */
 @RequestScoped
 class RecipeDraftMutationService(
   private val authorizationDetails: AuthorizationDetails,

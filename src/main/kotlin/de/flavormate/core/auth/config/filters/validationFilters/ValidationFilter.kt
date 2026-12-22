@@ -17,10 +17,21 @@ import jakarta.ws.rs.core.UriInfo
 import jakarta.ws.rs.ext.Provider
 import kotlin.reflect.jvm.javaMethod
 
+/**
+ * Rejects public links whose token was revoked or is not stored in the database.
+ *
+ * A valid signature alone is not enough, because users can delete their links. Methods are listed
+ * explicitly: **a new public endpoint that is missing in [securedMethods] accepts revoked tokens.**
+ *
+ * Runs after the [de.flavormate.core.auth.config.filters.publicFilters.PublicFilter] classes, which
+ * check that the token belongs to the requested object.
+ */
 @Provider
 @Singleton
 @Priority(150)
-class ValidationFilter(private val tokenService: AuthTokenService) : ContainerRequestFilter {
+class ValidationFilter(
+  private val tokenService: AuthTokenService,
+) : ContainerRequestFilter {
   private val securedClass by lazy {
     listOf(
       BringController::class.java,

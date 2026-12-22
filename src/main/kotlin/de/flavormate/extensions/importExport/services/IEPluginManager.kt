@@ -15,6 +15,13 @@ import java.nio.file.Path
 import kotlin.io.path.copyTo
 import org.apache.commons.io.FileUtils
 
+/**
+ * Finds the import and export plugins and runs them.
+ *
+ * Every CDI bean that implements [IEPlugin] is available automatically. Plugins never see database
+ * entities: this class converts them from and to neutral models, and creates and deletes the
+ * working directory of each run.
+ */
 @ApplicationScoped
 class IEPluginManager(
   private val plugins: Instance<IEPlugin>,
@@ -30,18 +37,19 @@ class IEPluginManager(
 
   fun getPluginById(id: String): IEPlugin? = plugins.find { it.metadata.id == id }
 
-  fun findImportPluginByMimeType(mimeType: String): IEPlugin? =
-    plugins.find {
-      it.metadata.import.isNotEmpty() && it.metadata.importMimeTypes.contains(mimeType.lowercase())
-    }
+  fun findImportPluginByMimeType(mimeType: String): IEPlugin? = plugins.find {
+    it.metadata.import.isNotEmpty() && it.metadata.importMimeTypes.contains(mimeType.lowercase())
+  }
 
-  fun findImportPluginByExtension(extension: String): IEPlugin? =
-    plugins.find {
-      it.metadata.import.isNotEmpty() &&
-        it.metadata.importExtensions.contains(extension.lowercase().removePrefix("."))
-    }
+  fun findImportPluginByExtension(extension: String): IEPlugin? = plugins.find {
+    it.metadata.import.isNotEmpty() &&
+      it.metadata.importExtensions.contains(extension.lowercase().removePrefix("."))
+  }
 
-  fun import(pluginId: String, input: List<IEInputSource>): List<RecipeDraftEntity> {
+  fun import(
+    pluginId: String,
+    input: List<IEInputSource>,
+  ): List<RecipeDraftEntity> {
     val plugin =
       getPluginById(pluginId) ?: throw FInternalErrorException("Plugin $pluginId not found")
 
@@ -61,7 +69,10 @@ class IEPluginManager(
     return drafts.getOrThrow()
   }
 
-  fun export(pluginId: String, recipes: List<RecipeEntity>): Path {
+  fun export(
+    pluginId: String,
+    recipes: List<RecipeEntity>,
+  ): Path {
     val plugin =
       getPluginById(pluginId) ?: throw FInternalErrorException("Plugin $pluginId not found")
 
