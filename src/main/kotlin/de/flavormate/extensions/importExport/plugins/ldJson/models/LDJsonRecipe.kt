@@ -6,6 +6,8 @@ import de.flavormate.extensions.importExport.plugins.ldJson.models.types.LDJsonN
 import de.flavormate.extensions.importExport.plugins.ldJson.models.types.LDJsonRestrictedDiet
 import de.flavormate.extensions.importExport.plugins.ldJson.models.types.step.LDJsonStep
 import de.flavormate.extensions.importExport.plugins.ldJson.serializers.*
+import de.flavormate.extensions.importExport.plugins.ldJson.serializers.LDJsonDurationDeserializer
+import de.flavormate.extensions.importExport.plugins.ldJson.serializers.LDJsonTextDeserializer
 import java.time.Duration
 import tools.jackson.databind.annotation.JsonDeserialize
 
@@ -13,9 +15,9 @@ class LDJsonRecipe : LDJsonHowTo() {
   // Only written, because websites also use lists such as ["Recipe", "NewsArticle"]
   @JsonProperty("@type", access = JsonProperty.Access.READ_ONLY) override val type = "Recipe"
 
-  var cookTime: Duration = Duration.ZERO
+  @JsonDeserialize(using = LDJsonDurationDeserializer::class) var cookTime: Duration = Duration.ZERO
 
-  var cookingMethod: String? = null
+  @JsonDeserialize(using = LDJsonTextDeserializer::class) var cookingMethod: String? = null
 
   @JsonDeserialize(using = LDJsonNutritionDeserializer::class)
   var nutrition: LDJsonNutritionInformation? = null

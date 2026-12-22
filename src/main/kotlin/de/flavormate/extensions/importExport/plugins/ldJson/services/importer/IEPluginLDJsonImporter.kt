@@ -1,12 +1,13 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.extensions.importExport.plugins.ldJson.services.importer
 
+import de.flavormate.exceptions.FBadRequestException
 import de.flavormate.extensions.importExport.models.IEPluginContext
 import de.flavormate.extensions.importExport.models.ieRecipeDraft.IERecipeDraft
 import de.flavormate.extensions.importExport.models.ieRecipeDraft.IERecipeDraftInstructionGroup
-import de.flavormate.extensions.importExport.models.ieRecipeDraft.IERecipeDraftServing
 import de.flavormate.extensions.importExport.plugins.ldJson.mappers.LDJsonIngredientMapper
 import de.flavormate.extensions.importExport.plugins.ldJson.mappers.LDJsonInstructionMapper
+import de.flavormate.extensions.importExport.plugins.ldJson.mappers.LDJsonServingMapper
 import de.flavormate.extensions.importExport.plugins.ldJson.models.LDJsonRecipe
 import de.flavormate.extensions.importExport.plugins.ldJson.models.types.LDJsonRestrictedDiet
 import de.flavormate.shared.enums.Diet
@@ -14,8 +15,10 @@ import de.flavormate.shared.enums.Language
 import de.flavormate.shared.extensions.toKebabCase
 import de.flavormate.shared.services.DownloadService
 import de.flavormate.shared.services.LanguageDetectorService
+import de.flavormate.utils.URLUtils
+import io.quarkus.logging.Log
+import java.io.File
 import org.apache.commons.lang3.StringUtils
-import org.apache.hc.core5.net.URIBuilder
 
 class IEPluginLDJsonImporter(
   private val context: IEPluginContext,
@@ -36,18 +39,27 @@ class IEPluginLDJsonImporter(
       label = input.name ?: input.alternateName,
       prepTime = input.prepTime,
       restTime = null,
-      serving = mapServing(input.recipeYield ?: input.yield),
+      serving = LDJsonServingMapper.mapServing(input.recipeYield ?: input.yield, lang),
       instructionGroups = instructionGroups,
       ingredientGroups = LDJsonIngredientMapper.mapIngredientGroups(input.recipeIngredient),
       categories = input.recipeCategory.filter(StringUtils::isNotBlank),
       tags = input.keywords.filter(StringUtils::isNotBlank).map { it.toKebabCase() },
-      files =
-        input.images.mapNotNull {
-          downloadService.downloadFile(URIBuilder(it), context.maxImageSize)?.toFile()
-        },
+      files = input.images.mapNotNull(::downloadImage),
       url = input.url,
       language = lang,
     )
+  }
+
+  private fun downloadImage(url: String): File? {
+    val uri =
+      try {
+        URLUtils.cleanURL(url.replace(" ", "%20"))
+      } catch (e: FBadRequestException) {
+        Log.info("Skipping image with an invalid address: $url", e)
+        return null
+      }
+
+    return downloadService.downloadFile(uri, context.maxImageSize)?.toFile()
   }
 
   private fun getLanguage(input: List<IERecipeDraftInstructionGroup>): Language? {
@@ -62,18 +74,4 @@ class IEPluginLDJsonImporter(
       LDJsonRestrictedDiet.VeganDiet -> Diet.Vegan
       else -> null
     }
-
-  private fun mapServing(input: String?): IERecipeDraftServing {
-    if (input == null) return IERecipeDraftServing.empty()
-
-    val parts = input.split("\\s+".toRegex()).filter(StringUtils::isNotBlank)
-    if (parts.isEmpty()) return IERecipeDraftServing.empty()
-
-    val amount = parts.first().toDoubleOrNull() ?: return IERecipeDraftServing.empty()
-    if (amount <= 0) return IERecipeDraftServing.empty()
-
-    val label = parts.drop(1).joinToString(" ")
-
-    return IERecipeDraftServing(amount = amount, label = label)
-  }
 }

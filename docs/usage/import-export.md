@@ -40,15 +40,15 @@ The [Schema.org recipe format](https://schema.org/Recipe), which most recipe web
 import a recipe by its web address. Exports contain one JSON file per recipe and no image files.
 
 An imported file must contain a single recipe object. A web page may contain other objects as well, the first recipe is
-imported. These rules apply to files and web pages:
+imported. These rules apply to files and web pages, values that do not follow them are left out:
 
 | Field                | Accepted                                                                            |
 |----------------------|-------------------------------------------------------------------------------------|
-| `recipeInstructions` | Text, or `HowToStep` with a `text`, optionally in a `HowToSection`                  |
-| `prepTime`, `cookTime` | ISO 8601 durations with days, hours, minutes and seconds, such as `PT45M`         |
-| `recipeYield`        | A number, optionally followed by a name, such as `4 servings`                       |
-| `suitableForDiet`    | `https://schema.org/VeganDiet` and `https://schema.org/VegetarianDiet`              |
-| `inLanguage`         | `de` or `en`                                                                        |
+| `recipeInstructions` | Text, or `HowToStep` with a `text`, directions or a `name`. Each `HowToSection` becomes a group |
+| `prepTime`, `cookTime` | ISO 8601 durations with weeks, days, hours, minutes and seconds, such as `PT45M`  |
+| `recipeYield`        | A text with a number, such as `4 servings` or `Serves 4`. `4-6 servings` becomes 4  |
+| `suitableForDiet`    | `https://schema.org/VeganDiet` and `https://schema.org/VegetarianDiet`, also with `http` or only the name |
+| `inLanguage`         | `de` or `en`, also with a region such as `de-DE`                                    |
 | `image`              | Addresses starting with `https://`                                                  |
 | `recipeCategory`     | Names of existing categories. Others are left out                                   |
 

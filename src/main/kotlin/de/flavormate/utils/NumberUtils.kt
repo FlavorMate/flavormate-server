@@ -1,6 +1,7 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.utils
 
+import de.flavormate.shared.enums.Language
 import de.flavormate.utils.NumberUtils.isInteger
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
@@ -16,11 +17,23 @@ object NumberUtils {
       else -> DecimalFormat("0.00").format(value)
     }
 
-  fun tryParseDouble(value: String, defaultVal: Double): Double =
-    runCatching { value.toDouble() }.getOrDefault(defaultVal)
+  fun tryParseDouble(
+    value: String,
+    defaultVal: Double,
+  ): Double = runCatching { value.toDouble() }.getOrDefault(defaultVal)
 
   fun isInteger(value: Double): Boolean =
     (value == floor(value)) && !java.lang.Double.isInfinite(value)
+
+  /** Accepts a comma as decimal separator, except for English thousands such as `1,000`. */
+  fun parseAmount(
+    input: String,
+    language: Language?,
+  ): Double? {
+    val isThousands = language == Language.EN && input.matches("[1-9]\\d{0,2},\\d{3}".toRegex())
+
+    return input.replace(",", if (isThousands) "" else ".").toDoubleOrNull()
+  }
 
   fun convertExtendedFractionString(input: String): String {
     // Define a regular expression pattern to match fractions like "¼", "½", "⅓", "⅔", etc.
@@ -44,7 +57,8 @@ object NumberUtils {
           else -> parseFraction(match)
         }
 
-      matcher.appendReplacement(result, decimalValue.toString())
+      // Not in scientific notation, which would be read as several numbers
+      matcher.appendReplacement(result, decimalValue.toBigDecimal().toPlainString())
     }
     matcher.appendTail(result)
 
@@ -54,7 +68,7 @@ object NumberUtils {
   // Custom fraction parser
   private fun parseFraction(fraction: String): Double {
     val cleanedFraction = fraction.replace("\\s".toRegex(), "")
-    val numerator = cleanedFraction.substring(0, cleanedFraction.length - 1).toInt()
+    val numerator = cleanedFraction.substring(0, cleanedFraction.length - 1).toDouble()
     val fractionChar = cleanedFraction[cleanedFraction.length - 1]
 
     return when (fractionChar) {

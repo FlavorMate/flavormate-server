@@ -213,6 +213,8 @@ class ImportExportTest {
     "en, 1 ½ teaspoon salt, 1.5, teaspoon, salt",
     "en, 2 eggs, 2.0, , eggs",
     "en, 2 fresh eggs, 2.0, , fresh eggs",
+    "en_US, 2 cups sugar, 2.0, cup, sugar",
+    "de-DE, 2 EL Zucker, 2.0, Esslöffel, Zucker",
     "en, salt, , , salt",
     "de, 2 EL Öl, 2.0, Esslöffel, Öl",
     "'de', '1,5 kg Kartoffeln', 1.5, Kilogramm, Kartoffeln",
@@ -258,6 +260,50 @@ class ImportExportTest {
     assertThat(draft.getList<String>("tags")).containsExactly("quick-easy")
     assertThat(draft.sortedLabels("instructionGroups[0].instructions"))
       .containsExactly("Mix", "Bake")
+  }
+
+  @ParameterizedTest
+  @CsvSource(
+    "en, 4, 4.0, ''",
+    "en, 4 servings, 4.0, servings",
+    "en, Serves 4, 4.0, ''",
+    "en, Makes 12 cookies, 12.0, cookies",
+    "en, 4-6 servings, 4.0, servings",
+    "en, 4 to 6 servings, 4.0, servings",
+    "en, 1 ½ loaves, 1.5, loaves",
+    "'en', '1,000 ml', 1000.0, ml",
+    "'de', '1,5 Liter', 1.5, Liter",
+    "de, Für 4 Personen, 4.0, Personen",
+    "de, 4 bis 6 Portionen, 4.0, Portionen",
+    "en, several, , ",
+    "en, 0 servings, , ",
+    "en, 17179869184 ½ grains, 17179869184, grains",
+  )
+  fun `yields are split into amount and label`(
+    language: String,
+    recipeYield: String,
+    amount: Double?,
+    label: String?,
+  ) {
+    val draft = importLDJson(""""inLanguage": "$language", "recipeYield": "$recipeYield"""")
+
+    val serving = draft.getMap<String, Any?>("serving")
+    assertThat((serving["amount"] as Number?)?.toDouble()).isEqualTo(amount)
+    assertThat(serving["label"]).isEqualTo(label)
+  }
+
+  @Test
+  fun `images with an unusual address do not stop the import`() {
+    val draft =
+      importLDJson(
+        """
+        "name": "Soup",
+        "image": ["https://localhost:1/my image.jpg", "https://a b/c.jpg", "/soup.jpg", ":"]
+        """,
+      )
+
+    assertThat(draft.getString("label")).isEqualTo("Soup")
+    assertThat(draft.getList<Any>("files")).isEmpty()
   }
 
   @Test

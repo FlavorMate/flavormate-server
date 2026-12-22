@@ -3,11 +3,18 @@ package de.flavormate.shared.enums
 
 import com.fasterxml.jackson.annotation.JsonValue
 
-enum class Language(@JsonValue val value: String) {
+enum class Language(
+  @JsonValue val value: String,
+) {
   DE("de"),
   EN("en");
 
   companion object {
-    fun from(value: String) = entries.find { it.value.equals(value, ignoreCase = true) }
+    /** Accepts languages with and without a region, such as `de`, `de-DE` and `de_DE` */
+    fun from(value: String): Language? {
+      val language = value.trim().split('-', '_').first()
+
+      return entries.find { it.value.equals(language, ignoreCase = true) }
+    }
   }
 }

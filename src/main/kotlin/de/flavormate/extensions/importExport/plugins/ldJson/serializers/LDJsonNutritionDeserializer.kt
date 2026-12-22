@@ -2,24 +2,31 @@
 package de.flavormate.extensions.importExport.plugins.ldJson.serializers
 
 import de.flavormate.extensions.importExport.plugins.ldJson.models.types.LDJsonNutritionInformation
-import de.flavormate.extensions.importExport.plugins.ldJson.models.types.LDJsonSchema
 import tools.jackson.databind.JsonNode
-import tools.jackson.module.kotlin.convertValue
 
 class LDJsonNutritionDeserializer : LDJsonDeserializer<LDJsonNutritionInformation>() {
   override fun handleArray(node: JsonNode): LDJsonNutritionInformation? =
     node.firstNotNullOfOrNull(::handleNode)
 
   override fun handleObject(node: JsonNode): LDJsonNutritionInformation? {
-    val type = objectMapper.convertValue<LDJsonSchema>(node).type
+    if (!hasType(node, "NutritionInformation")) return null
 
-    val nutrition =
-      when (type) {
-        "NutritionInformation" -> objectMapper.convertValue<LDJsonNutritionInformation>(node)
-        else -> null
-      }
+    fun read(field: String) = readText(node.path(field))
 
-    return nutrition
+    return LDJsonNutritionInformation(
+      calories = read("calories"),
+      carbohydrateContent = read("carbohydrateContent"),
+      cholesterolContent = read("cholesterolContent"),
+      fatContent = read("fatContent"),
+      fiberContent = read("fiberContent"),
+      proteinContent = read("proteinContent"),
+      saturatedFatContent = read("saturatedFatContent"),
+      servingSize = read("servingSize"),
+      sodiumContent = read("sodiumContent"),
+      sugarContent = read("sugarContent"),
+      transFatContent = read("transFatContent"),
+      unsaturatedFatContent = read("unsaturatedFatContent"),
+    )
   }
 
   override fun handleString(node: JsonNode): LDJsonNutritionInformation? = null

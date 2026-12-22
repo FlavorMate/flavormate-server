@@ -54,9 +54,69 @@ class LDJsonRecipeTest {
   @ValueSource(
     strings =
       [
+        """"@context": ["https://schema.org", {"@language": "en"}]""",
+        """"@context": {"@vocab": "https://schema.org/"}""",
+        """"description": {"unknown": "value"}""",
+        """"url": {"@id": "https://example.org"}""",
+        """"cookTime": {"@type": "Duration"}""",
+        """"author": {"@type": ["Person", "Thing"], "name": {"unknown": "value"}}""",
+        """"author": {"@type": {"unknown": "value"}}""",
+        """"nutrition": {"@type": ["NutritionInformation"], "calories": {"@type": "Energy"}}""",
+        """"keywords": {"@type": "DefinedTerm"}""",
+        """"recipeInstructions": {"@type": ["HowToSection"]}""",
+        """"recipeInstructions": [{"@type": "HowToStep"}, 5, null, true]""",
+        """"recipeInstructions": 5""",
+        """"recipeYield": {"@type": "QuantitativeValue", "value": {"unknown": "value"}}""",
+        """"image": {"@type": ["ImageObject"], "url": {"unknown": "value"}}""",
+        """"inLanguage": {"@type": ["Language"]}""",
+      ],
+  )
+  fun `values that cannot be read do not stop the import`(field: String) {
+    assertThat(parse(""""name": "Cake", $field""").name).isEqualTo("Cake")
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = [""" "Cake" """, """ ["Cake", "Pie"] """, """ {"@value": "Cake"} """])
+  fun `reads texts`(text: String) {
+    val recipe = parse(""""name": $text, "description": $text, "url": $text""")
+
+    assertThat(listOf(recipe.name, recipe.description, recipe.url)).containsOnly("Cake")
+  }
+
+  @ParameterizedTest
+  @CsvSource(
+    "P0Y0M0DT0H30M0S, 30",
+    "P0DT1H30M, 90",
+    "P1D, 1440",
+    "P1W, 10080",
+    "PT1.5H, 90",
+    "' pt45m ', 45",
+    "PT90M, 90",
+    // Unreadable
+    "P1M, 0",
+    "PT-5M, 0",
+    "30 minutes, 0",
+    "'', 0",
+    "PT99999999999999999999H, 0",
+  )
+  fun `reads durations`(
+    duration: String,
+    minutes: Long,
+  ) {
+    val recipe = parse(""""prepTime": "$duration", "cookTime": ["$duration"]""")
+
+    assertThat(recipe.prepTime).isEqualTo(Duration.ofMinutes(minutes))
+    assertThat(recipe.cookTime).isEqualTo(Duration.ofMinutes(minutes))
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+    strings =
+      [
         """ "quick, easy ,, vegan" """,
         """ ["quick", "easy", "vegan"] """,
         """ ["quick, easy", {"@type": "DefinedTerm", "termCode": "vegan"}] """,
+        """ ["quick, easy", {"@type": ["DefinedTerm"], "name": "vegan"}] """,
       ],
   )
   fun `reads keywords`(keywords: String) {
@@ -72,6 +132,8 @@ class LDJsonRecipeTest {
         """ ["https://example.org/a.jpg"] """,
         """ {"@type": "ImageObject", "url": "https://example.org/a.jpg"} """,
         """ [{"@type": "ImageObject", "url": "https://example.org/a.jpg"}] """,
+        """ {"@type": ["ImageObject"], "url": ["https://example.org/a.jpg"]} """,
+        """ {"@type": "ImageObject", "contentUrl": "https://example.org/a.jpg"} """,
       ],
   )
   fun `reads images`(image: String) {
@@ -85,6 +147,7 @@ class LDJsonRecipeTest {
         """ "Jane Doe" """,
         """ {"@type": "Person", "name": "Jane Doe"} """,
         """ [{"@type": "Organization", "name": "Jane  Doe"}] """,
+        """ {"@type": ["Person", "Organization"], "name": "Jane Doe"} """,
       ],
   )
   fun `reads authors`(author: String) {
@@ -107,8 +170,19 @@ class LDJsonRecipeTest {
 
   @Test
   fun `reads the diet`() {
-    assertThat(parse(""""suitableForDiet": "https://schema.org/VeganDiet"""").suitableForDiet)
-      .isEqualTo(LDJsonRestrictedDiet.VeganDiet)
+    for (diet in
+      listOf(
+        """ "https://schema.org/VeganDiet" """,
+        """ "http://schema.org/VeganDiet" """,
+        """ "VeganDiet" """,
+        // Only vegan and vegetarian recipes can be told apart later on
+        """ ["https://schema.org/GlutenFreeDiet", "https://schema.org/VeganDiet"] """,
+        """ ["https://schema.org/VegetarianDiet", "https://schema.org/VeganDiet"] """,
+      )) {
+      assertThat(parse(""""suitableForDiet": $diet""").suitableForDiet)
+        .describedAs(diet)
+        .isEqualTo(LDJsonRestrictedDiet.VeganDiet)
+    }
     assertThat(parse(""""suitableForDiet": "unknown"""").suitableForDiet).isNull()
   }
 
@@ -130,6 +204,11 @@ class LDJsonRecipeTest {
         """ "Mix\n\nBake" """,
         """ ["Mix", "Bake"] """,
         """ [{"@type": "HowToStep", "text": "Mix"}, {"@type": "HowToStep", "text": "Bake"}] """,
+        """ [{"@type": ["HowToStep"], "name": "Mix"}, {"@type": "HowToStep", "text": "Bake"}] """,
+        """ {"@type": "HowToStep", "itemListElement": [
+          {"@type": "HowToDirection", "text": "Mix"}, {"@type": "HowToTip", "text": "Bake"}
+        ]} """,
+        """ {"@type": "ItemList", "itemListElement": ["Mix", {"@type": "HowToStep", "text": "Bake"}]} """,
         // A section for every step is just a list of steps
         """ [
           {"@type": "HowToSection", "itemListElement": [{"@type": "HowToStep", "text": "Mix"}]},
@@ -162,6 +241,32 @@ class LDJsonRecipeTest {
     assertThat(groups.map { it.index }).containsExactly(0, 1)
     assertThat(groups.map { group -> group.instructions.map { it.label } })
       .containsExactly(listOf("Mix", "Rest"), listOf("Chop", "Spread"))
+  }
+
+  @Test
+  fun `sections with a single step keep their name`() {
+    val groups =
+      instructionGroups(
+        """
+        [
+          "Preheat the oven", "Grease the tin",
+          {"@type": "HowToSection", "name": "Dough", "itemListElement": ["Mix", "Rest"]},
+          {"@type": "HowToSection", "name": "Baking", "itemListElement": "Bake"},
+          {"@type": "HowToSection", "name": "Empty"},
+          {"@type": "HowToSection"}
+        ]
+        """,
+      )
+
+    assertThat(groups.map { it.label }).containsExactly(null, "Dough", "Baking", "Empty")
+    assertThat(groups.map { it.index }).containsExactly(0, 1, 2, 3)
+    assertThat(groups.map { group -> group.instructions.map { it.label } })
+      .containsExactly(
+        listOf("Preheat the oven", "Grease the tin"),
+        listOf("Mix", "Rest"),
+        listOf("Bake"),
+        listOf(),
+      )
   }
 
   private fun instructionGroups(json: String) =

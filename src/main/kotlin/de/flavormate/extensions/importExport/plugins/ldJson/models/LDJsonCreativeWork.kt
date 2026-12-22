@@ -7,13 +7,14 @@ import de.flavormate.extensions.importExport.plugins.ldJson.serializers.LDJsonDe
 import de.flavormate.extensions.importExport.plugins.ldJson.serializers.LDJsonInstantDeserializer
 import de.flavormate.extensions.importExport.plugins.ldJson.serializers.LDJsonLanguageDeserializer
 import de.flavormate.extensions.importExport.plugins.ldJson.serializers.LDJsonPersonDeserializer
+import de.flavormate.extensions.importExport.plugins.ldJson.serializers.LDJsonTextDeserializer
 import java.time.Instant
 import tools.jackson.databind.annotation.JsonDeserialize
 
 open class LDJsonCreativeWork : LDJsonThing() {
   @JsonProperty("@type") override val type = "CreativeWork"
 
-  var alternativeHeadline: String? = null
+  @JsonDeserialize(using = LDJsonTextDeserializer::class) var alternativeHeadline: String? = null
 
   @JsonDeserialize(using = LDJsonPersonDeserializer::class) var author: LDJsonPerson? = null
 
@@ -28,5 +29,5 @@ open class LDJsonCreativeWork : LDJsonThing() {
   @JsonDeserialize(using = LDJsonDefinedTermDeserializer::class)
   var keywords: List<String> = listOf()
 
-  var text: String? = null
+  @JsonDeserialize(using = LDJsonTextDeserializer::class) var text: String? = null
 }

@@ -3,9 +3,9 @@ package de.flavormate.extensions.importExport.plugins.nextcloudCookbook.services
 
 import de.flavormate.extensions.importExport.models.ieRecipeDraft.IERecipeDraft
 import de.flavormate.extensions.importExport.models.ieRecipeDraft.IERecipeDraftInstructionGroup
-import de.flavormate.extensions.importExport.models.ieRecipeDraft.IERecipeDraftServing
 import de.flavormate.extensions.importExport.plugins.ldJson.mappers.LDJsonIngredientMapper
 import de.flavormate.extensions.importExport.plugins.ldJson.mappers.LDJsonInstructionMapper
+import de.flavormate.extensions.importExport.plugins.ldJson.mappers.LDJsonServingMapper
 import de.flavormate.extensions.importExport.plugins.ldJson.models.LDJsonRecipe
 import de.flavormate.extensions.importExport.plugins.ldJson.models.types.LDJsonRestrictedDiet
 import de.flavormate.shared.enums.Diet
@@ -16,7 +16,7 @@ import java.nio.file.Path
 import org.apache.commons.lang3.StringUtils
 
 class IEPluginNextcloudCookbookImporter(
-  private val languageDetectorService: LanguageDetectorService
+  private val languageDetectorService: LanguageDetectorService,
 ) {
   /**
    * Basically the same as
@@ -25,7 +25,10 @@ class IEPluginNextcloudCookbookImporter(
    * [de.flavormate.extensions.importExport.plugins.ldJson.models.types.step.LDJsonHowToStep] (Plain
    * instructions, no grouping or nesting) Also only one file is supported per recipe.
    */
-  fun import(input: LDJsonRecipe, image: Path?): IERecipeDraft {
+  fun import(
+    input: LDJsonRecipe,
+    image: Path?,
+  ): IERecipeDraft {
     val instructionGroups = LDJsonInstructionMapper.mapInstructionGroups(input.recipeInstructions)
 
     val lang =
@@ -39,7 +42,7 @@ class IEPluginNextcloudCookbookImporter(
       label = input.name ?: input.alternateName,
       prepTime = input.prepTime,
       restTime = null,
-      serving = mapServing(input.recipeYield ?: input.yield),
+      serving = LDJsonServingMapper.mapServing(input.recipeYield ?: input.yield, lang),
       instructionGroups = instructionGroups,
       ingredientGroups = LDJsonIngredientMapper.mapIngredientGroups(input.recipeIngredient),
       categories = input.recipeCategory.filter(StringUtils::isNotBlank),
@@ -62,18 +65,4 @@ class IEPluginNextcloudCookbookImporter(
       LDJsonRestrictedDiet.VeganDiet -> Diet.Vegan
       else -> null
     }
-
-  private fun mapServing(input: String?): IERecipeDraftServing {
-    if (input == null) return IERecipeDraftServing.empty()
-
-    val parts = input.split("\\s+".toRegex()).filter(StringUtils::isNotBlank)
-    if (parts.isEmpty()) return IERecipeDraftServing.empty()
-
-    val amount = parts.first().toDoubleOrNull() ?: return IERecipeDraftServing.empty()
-    if (amount <= 0) return IERecipeDraftServing.empty()
-
-    val label = parts.drop(1).joinToString(" ")
-
-    return IERecipeDraftServing(amount = amount, label = label)
-  }
 }

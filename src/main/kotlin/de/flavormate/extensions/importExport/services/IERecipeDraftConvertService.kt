@@ -132,7 +132,7 @@ class IERecipeDraftConvertService(
 
     val results = regex.findAll(formatted).flatMapTo(mutableListOf()) { it.groupValues }
 
-    val amount = parseAmount(results[1], language)
+    val amount = NumberUtils.parseAmount(results[1], Language.from(language))
 
     val unit =
       StringUtils.trimToNull(results[2])
@@ -152,17 +152,6 @@ class IERecipeDraftConvertService(
       this.group = group
       this.nutrition = mapIngredientNutrition(input.nutrition)
     }
-  }
-
-  /** Accepts a comma as decimal separator, except for English thousands such as `1,000`. */
-  private fun parseAmount(
-    input: String,
-    language: String,
-  ): Double? {
-    val isThousands =
-      language == Language.EN.value && input.matches("[1-9]\\d{0,2},\\d{3}".toRegex())
-
-    return input.replace(",", if (isThousands) "" else ".").toDoubleOrNull()
   }
 
   private fun mapIngredientNutrition(
