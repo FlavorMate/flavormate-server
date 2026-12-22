@@ -21,7 +21,9 @@ FlavorMate backend: a self-hosted recipe management server in Kotlin on Quarkus 
 docker build -f src/main/docker/Dockerfile.jvm -t flavormate .
 ```
 
-- Tests cover the infrastructure (auth, tokens, filters, error handling, `shared/`, `utils/`), not the recipe domain yet. Plain unit tests need nothing; `@QuarkusTest` classes share one app and one database, so create accounts with `TestAccounts` (unique names) instead of cleaning up.
+- Plain unit tests need nothing. `@QuarkusTest` classes share one app and one database, so create accounts with `TestAccounts` (unique names) instead of cleaning up, and don't rely on the number of existing rows. `testing/TestRecipes.kt` and `TestImages.kt` create recipes, drafts, books and images through the API.
+- Image tests run `magick`, so ImageMagick has to be installed.
+- Stories and Open Food Facts are disabled in tests. `StoryTest` enables stories with a `@TestProfile`, which restarts the app.
 - Test setup is in `src/test/resources/application.yaml` and `testing/IsolatedEnvironmentResource.kt`. It must keep tests away from a local `.env`: `FileCron` deletes folders unknown to the database on startup, which would wipe real images. The scheduler is off in tests, call jobs directly.
 - `assemble`/`build` copies `.scripts/pre-commit` into `.git/hooks`. The hook runs `spotlessApply` and re-adds the staged files in full, so partially staged files end up fully staged.
 - Spotless uses `ratchetFrom("HEAD")`, so it only touches files changed since HEAD. It also adds the `/* Licensed under AGPLv3 2024 - <year> */` header.

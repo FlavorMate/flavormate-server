@@ -1,0 +1,133 @@
+/* Licensed under AGPLv3 2024 - 2026 */
+package de.flavormate.features.story
+
+import de.flavormate.testing.TestAccounts
+import de.flavormate.testing.createRecipe
+import de.flavormate.testing.getJson
+import de.flavormate.testing.givenJson
+import de.flavormate.testing.givenToken
+import de.flavormate.testing.login
+import de.flavormate.testing.uniqueLabel
+import io.quarkus.test.junit.QuarkusTest
+import io.quarkus.test.junit.QuarkusTestProfile
+import io.quarkus.test.junit.TestProfile
+import jakarta.inject.Inject
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+
+/** Stories are disabled in all other tests */
+class StoriesEnabled : QuarkusTestProfile {
+  override fun getConfigOverrides() = mapOf("flavormate.features.story.enabled" to "true")
+}
+
+@QuarkusTest
+@TestProfile(StoriesEnabled::class)
+class StoryTest {
+  @Inject lateinit var accounts: TestAccounts
+
+  private lateinit var token: String
+
+  private lateinit var otherToken: String
+
+  @BeforeEach
+  fun createAccounts() {
+    token = login(accounts.create()).access
+    otherToken = login(accounts.create()).access
+  }
+
+  @Test
+  fun `publishing a draft creates a story`() {
+    val recipeId = createRecipe(token)
+    val label = uniqueLabel("Story")
+    val draftId = createDraft()
+    updateDraft(draftId, "label" to label, "content" to "Once upon a time", "recipe" to recipeId)
+
+    val storyId = publish(draftId)
+
+    val story = getJson(otherToken, "/v3/stories/$storyId")
+    assertThat(story.getString("label")).isEqualTo(label)
+    assertThat(story.getString("content")).isEqualTo("Once upon a time")
+    assertThat(story.getString("recipe.id")).isEqualTo(recipeId)
+    assertThat(getJson(otherToken, "/v3/stories/search?query=$label").getList<String>("data.id"))
+      .containsExactly(storyId)
+    givenToken(token).get("/v3/story-drafts/$draftId").then().statusCode(404)
+  }
+
+  @Test
+  fun `drafts keep fields that are not sent and clear null`() {
+    val draftId = createDraft()
+    updateDraft(draftId, "label" to "Label", "content" to "Content")
+    updateDraft(draftId, "content" to null)
+
+    val draft = getJson(token, "/v3/story-drafts/$draftId")
+    assertThat(draft.getString("label")).isEqualTo("Label")
+    assertThat(draft.getString("content")).isNull()
+  }
+
+  @Test
+  fun `editing updates the same story`() {
+    val storyId = createStory()
+    val draftId = edit(storyId)
+    assertThat(edit(storyId)).isEqualTo(draftId)
+    updateDraft(draftId, "label" to "Changed")
+
+    assertThat(publish(draftId)).isEqualTo(storyId)
+
+    val story = getJson(token, "/v3/stories/$storyId")
+    assertThat(story.getString("label")).isEqualTo("Changed")
+    assertThat(story.getString("content")).isEqualTo("Content")
+  }
+
+  @Test
+  fun `stories and drafts can only be changed by their owner`() {
+    val storyId = createStory()
+    val draftId = createDraft()
+
+    givenToken(otherToken).post("/v3/stories/$storyId").then().statusCode(403)
+    givenToken(otherToken).delete("/v3/stories/$storyId").then().statusCode(403)
+    givenToken(otherToken).get("/v3/story-drafts/$draftId").then().statusCode(403)
+    givenJson(otherToken, mapOf("label" to "x"))
+      .put("/v3/story-drafts/$draftId")
+      .then()
+      .statusCode(403)
+    givenToken(otherToken).post("/v3/story-drafts/$draftId").then().statusCode(403)
+    givenToken(otherToken).delete("/v3/story-drafts/$draftId").then().statusCode(403)
+    assertThat(getJson(otherToken, "/v3/story-drafts").getList<Any>("data")).isEmpty()
+
+    givenToken(token).delete("/v3/stories/$storyId").then().statusCode(200)
+    givenToken(token).get("/v3/stories/$storyId").then().statusCode(404)
+  }
+
+  @Test
+  fun `stories are deleted with their recipe`() {
+    val recipeId = createRecipe(token)
+    val storyId = createStory(recipeId)
+
+    givenToken(token).delete("/v3/recipes/$recipeId").then().statusCode(200)
+
+    givenToken(token).get("/v3/stories/$storyId").then().statusCode(404)
+  }
+
+  private fun createDraft(): String =
+    givenToken(token).post("/v3/story-drafts").then().statusCode(200).extract().asString()
+
+  private fun updateDraft(
+    id: String,
+    vararg changes: Pair<String, String?>,
+  ) {
+    givenJson(token, mapOf(*changes)).put("/v3/story-drafts/$id").then().statusCode(204)
+  }
+
+  private fun publish(draftId: String): String =
+    givenToken(token).post("/v3/story-drafts/$draftId").then().statusCode(200).extract().asString()
+
+  private fun edit(storyId: String): String =
+    givenToken(token).post("/v3/stories/$storyId").then().statusCode(200).extract().asString()
+
+  private fun createStory(recipeId: String = createRecipe(token)): String {
+    val draftId = createDraft()
+    updateDraft(draftId, "label" to "Label", "content" to "Content", "recipe" to recipeId)
+    return publish(draftId)
+  }
+}

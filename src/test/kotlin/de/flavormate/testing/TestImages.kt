@@ -1,0 +1,58 @@
+/* Licensed under AGPLv3 2024 - 2026 */
+package de.flavormate.testing
+
+import de.flavormate.shared.enums.FilePath
+import de.flavormate.shared.services.FileService
+import java.awt.Color
+import java.awt.image.BufferedImage
+import java.io.File
+import java.nio.file.Path
+import javax.imageio.ImageIO
+
+/** Uploaded images are converted with ImageMagick, so `magick` has to be installed */
+object TestImages {
+  fun create(color: Color = Color.ORANGE): File {
+    val image = BufferedImage(64, 48, BufferedImage.TYPE_INT_RGB)
+    image.createGraphics().apply {
+      paint = color
+      fillRect(0, 0, image.width, image.height)
+      dispose()
+    }
+    return File.createTempFile("test-image", ".png").apply {
+      deleteOnExit()
+      ImageIO.write(image, "png", this)
+    }
+  }
+}
+
+/** Uploads an image to a draft, returns the id of the file */
+fun uploadDraftImage(
+  token: String,
+  draftId: String,
+): String {
+  val before = getDraft(token, draftId).getList<String>("files.id")
+  givenToken(token)
+    .multiPart("file", TestImages.create())
+    .post("/v3/recipe-drafts/$draftId/files")
+    .then()
+    .statusCode(204)
+  return (getDraft(token, draftId).getList<String>("files.id") - before.toSet()).single()
+}
+
+/** Creates and publishes a recipe with one image, returns its id */
+fun createRecipeWithImage(
+  token: String,
+  label: String = "Recipe",
+  tags: List<String> = listOf(),
+  categories: List<String> = listOf(),
+): String {
+  val draftId = createDraft(token)
+  fillDraft(token, draftId, label = label, tags = tags, categories = categories)
+  uploadDraftImage(token, draftId)
+  return publishDraft(token, draftId)
+}
+
+fun FileService.original(
+  prefix: FilePath,
+  id: String,
+): Path = readPath(prefix, id).resolve("original.webp")

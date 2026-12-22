@@ -1,0 +1,170 @@
+/* Licensed under AGPLv3 2024 - 2026 */
+package de.flavormate.features.recipeDraft
+
+import de.flavormate.core.cron.FileCron
+import de.flavormate.core.cron.ImageCron
+import de.flavormate.shared.enums.FilePath
+import de.flavormate.shared.enums.ImageResolution
+import de.flavormate.shared.services.FileService
+import de.flavormate.testing.TestAccounts
+import de.flavormate.testing.createDraft
+import de.flavormate.testing.createRecipe
+import de.flavormate.testing.createRecipeWithImage
+import de.flavormate.testing.editRecipe
+import de.flavormate.testing.fillDraft
+import de.flavormate.testing.getDraft
+import de.flavormate.testing.getRecipe
+import de.flavormate.testing.givenToken
+import de.flavormate.testing.login
+import de.flavormate.testing.newId
+import de.flavormate.testing.original
+import de.flavormate.testing.publishDraft
+import de.flavormate.testing.uploadDraftImage
+import io.quarkus.test.junit.QuarkusTest
+import jakarta.inject.Inject
+import kotlin.io.path.createDirectories
+import kotlin.io.path.exists
+import kotlin.io.path.writeText
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+
+@QuarkusTest
+class RecipeImageTest {
+  @Inject lateinit var accounts: TestAccounts
+
+  @Inject lateinit var fileService: FileService
+
+  @Inject lateinit var imageCron: ImageCron
+
+  @Inject lateinit var fileCron: FileCron
+
+  private lateinit var token: String
+
+  @BeforeEach
+  fun createAccount() {
+    token = login(accounts.create()).access
+  }
+
+  @Test
+  fun `images can be uploaded, read and deleted`() {
+    val draftId = createDraft(token)
+    val fileId = uploadDraftImage(token, draftId)
+    val path = "/v3/recipe-drafts/$draftId/files/$fileId"
+
+    givenToken(token).get("$path?resolution=Original").then().statusCode(200).contentType(WEBP)
+    // There are no smaller versions yet, the original is sent instead
+    givenToken(token).get("$path?resolution=W640").then().statusCode(200).contentType(WEBP)
+
+    assertThat(givenToken(token).delete(path).asString()).isEqualTo("true")
+
+    assertThat(getDraft(token, draftId).getList<Any>("files")).isEmpty()
+    assertThat(fileService.readPath(FilePath.RecipeDraft, fileId)).doesNotExist()
+  }
+
+  @Test
+  fun `files are only accessible through their own draft`() {
+    val fileId = uploadDraftImage(token, createDraft(token))
+    val other = login(accounts.create()).access
+    val path = "/v3/recipe-drafts/${createDraft(other)}/files/$fileId"
+
+    givenToken(other).get("$path?resolution=Original").then().statusCode(404)
+    givenToken(other).delete(path).then().statusCode(404)
+
+    assertThat(fileService.original(FilePath.RecipeDraft, fileId)).exists()
+  }
+
+  @Test
+  fun `publishing moves the images to the recipe`() {
+    val draftId = createDraft(token)
+    fillDraft(token, draftId)
+    val draftFileId = uploadDraftImage(token, draftId)
+
+    val recipeId = publishDraft(token, draftId)
+
+    val recipe = getRecipe(token, recipeId)
+    val fileId = recipe.getList<String>("files.id").single()
+    assertThat(recipe.getString("cover.id")).isEqualTo(fileId)
+    assertThat(fileService.original(FilePath.Recipe, fileId)).exists()
+    assertThat(fileService.readPath(FilePath.RecipeDraft, draftFileId)).doesNotExist()
+    givenToken(token)
+      .get("/v3/recipes/$recipeId/cover?resolution=W640")
+      .then()
+      .statusCode(200)
+      .contentType(WEBP)
+  }
+
+  @Test
+  fun `images removed from an edited recipe are deleted`() {
+    val recipeId = createRecipeWithImage(token)
+    val fileId = getRecipe(token, recipeId).getString("cover.id")
+    val draftId = editRecipe(token, recipeId)
+    val draftFileId = getDraft(token, draftId).getList<String>("files.id").single()
+
+    givenToken(token).delete("/v3/recipe-drafts/$draftId/files/$draftFileId").then().statusCode(200)
+    // The recipe keeps its image until the draft is published
+    assertThat(fileService.original(FilePath.Recipe, fileId)).exists()
+    publishDraft(token, draftId)
+
+    val recipe = getRecipe(token, recipeId)
+    assertThat(recipe.getList<Any>("files")).isEmpty()
+    assertThat(recipe.getString("cover")).isNull()
+    assertThat(fileService.readPath(FilePath.Recipe, fileId)).doesNotExist()
+  }
+
+  @Test
+  fun `recipes without an image have no cover`() {
+    givenToken(token)
+      .get("/v3/recipes/${createRecipe(token)}/cover?resolution=Original")
+      .then()
+      .statusCode(404)
+  }
+
+  @Test
+  fun `the image job creates the smaller versions`() {
+    val recipeId = createRecipeWithImage(token)
+    val fileId = getRecipe(token, recipeId).getString("cover.id")
+    val folder = fileService.readPath(FilePath.Recipe, fileId)
+    val resolutions = ImageResolution.wideResolutions + ImageResolution.scaledResolutions
+    assertThat(resolutions).noneMatch { folder.resolve(it.path).exists() }
+
+    // Other tests might have left images behind, and each run only handles ten of them
+    var runs = 0
+    while (!resolutions.all { folder.resolve(it.path).exists() } && runs++ < 10) {
+      imageCron.generateThumbnails()
+    }
+
+    assertThat(resolutions).allMatch { folder.resolve(it.path).exists() }
+    givenToken(token)
+      .get("/v3/recipes/$recipeId/files/$fileId?resolution=W640")
+      .then()
+      .statusCode(200)
+      .contentType(WEBP)
+  }
+
+  @Test
+  fun `the file job removes unknown folders and entries without a file`() {
+    val orphan = newId()
+    fileService
+      .readPath(FilePath.Recipe, orphan)
+      .createDirectories()
+      .resolve("original.webp")
+      .writeText("orphan")
+    val intact = createRecipeWithImage(token)
+    val intactFile = getRecipe(token, intact).getString("cover.id")
+    val broken = createRecipeWithImage(token)
+    val brokenFile = getRecipe(token, broken).getString("cover.id")
+    fileService.readPath(FilePath.Recipe, brokenFile).toFile().deleteRecursively()
+
+    fileCron.run()
+
+    assertThat(fileService.readPath(FilePath.Recipe, orphan)).doesNotExist()
+    assertThat(fileService.original(FilePath.Recipe, intactFile)).exists()
+    assertThat(getRecipe(token, intact).getList<String>("files.id")).containsExactly(intactFile)
+    assertThat(getRecipe(token, broken).getList<Any>("files")).isEmpty()
+  }
+
+  companion object {
+    private const val WEBP = "image/webp"
+  }
+}
