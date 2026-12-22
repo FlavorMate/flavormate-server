@@ -1,0 +1,99 @@
+[project]
+site_name = "FlavorMate Server"
+site_description = "Documentation of the FlavorMate backend, a self-hosted recipe management server"
+copyright = "Licensed under the AGPLv3"
+
+# Set this once the documentation is published. Instant navigation needs it.
+# site_url = "https://flavormate.github.io/flavormate-server/"
+
+repo_url = "https://github.com/FlavorMate/flavormate-server"
+repo_name = "FlavorMate/flavormate-server"
+edit_uri = "edit/dev/docs/"
+
+docs_dir = "docs"
+site_dir = "site"
+
+# Reference data of old migrations, not part of the documentation
+exclude_docs = """
+/database/
+"""
+
+nav = [
+  { "Home" = "index.md" },
+  { "Installation" = [
+    "installation/docker.md",
+    "installation/jar.md",
+  ] },
+  { "Configuration" = [
+    "configuration/environment.md",
+    "configuration/features.md",
+    "configuration/oidc.md",
+  ] },
+  { "Administration" = [
+    "administration/accounts.md",
+    "administration/upgrading.md",
+    "administration/backup.md",
+    "administration/jobs.md",
+  ] },
+  { "Usage" = [
+    "usage/import-export.md",
+  ] },
+  { "API" = [
+    "api/index.md",
+    "api/recipes.md",
+    "api/endpoints.md",
+  ] },
+  { "Development" = [
+    "development/setup.md",
+    "development/architecture.md",
+    "development/documentation.md",
+  ] },
+]
+
+[project.theme]
+language = "en"
+logo = "logo_transparent.png"
+favicon = "logo_transparent.png"
+features = [
+  "content.action.edit",
+  "content.code.copy",
+  "content.tabs.link",
+  "navigation.footer",
+  "navigation.indexes",
+  "navigation.path",
+  "navigation.sections",
+  "navigation.top",
+  "navigation.tracking",
+  "search.highlight",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+toggle.icon = "lucide/sun-moon"
+toggle.name = "Switch to light mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to system preference"
+
+[project.markdown_extensions]
+admonition = {}
+attr_list = {}
+md_in_html = {}
+toc.permalink = true
+pymdownx.details = {}
+pymdownx.highlight.anchor_linenums = true
+pymdownx.highlight.pygments_lang_class = true
+pymdownx.inlinehilite = {}
+pymdownx.superfences.custom_fences = [
+  { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
+]
+pymdownx.tabbed.alternate_style = true

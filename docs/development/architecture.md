@@ -1,0 +1,79 @@
+# Architecture
+
+The server is written in Kotlin on Quarkus. The code is in `src/main/kotlin/de/flavormate/`:
+
+| Package       | Content                                                                            |
+|---------------|------------------------------------------------------------------------------------|
+| `features/`   | The core: recipes, drafts, stories, books, accounts, categories, search            |
+| `extensions/` | Mostly optional parts: import and export, OIDC, share, Bring!, ratings, registration |
+| `core/`       | Login, background jobs, encryption, version                                        |
+| `shared/`     | Base classes and services used everywhere                                          |
+
+## Path of a request
+
+```mermaid
+flowchart LR
+  C[Controller] --> S[Service]
+  S -- reads --> Q[QueryService]
+  S -- writes --> M[MutationService]
+  Q --> R[Repository]
+  M --> R
+  R --> DB[(PostgreSQL)]
+  M --> F[(Files)]
+```
+
+- The **controller** defines paths, parameters and the required role.
+- The **service** is a thin facade and opens the transaction.
+- The **query service** reads. The **mutation service** writes and checks ownership with
+  `AuthorizationDetails.isAdminOrOwner(entity)`.
+- **Mappers** turn entities into DTOs. They are written by hand.
+
+## Drafts
+
+Changes to recipes and stories go through [drafts](../api/recipes.md). A new recipe field therefore has to be added in
+several places: the recipe and draft entities, their DTOs, the mappers in both directions, `saveRecipe` and usually the
+import and export models.
+
+## Files
+
+Images are stored below `FLAVORMATE_PATHS_FILES`, in nested folders derived from the ID of the image. File changes that
+must match the database go through `TransactionService`, which runs them only after the transaction was committed.
+
+An upload stores only the original. `ImageCron` creates the smaller versions shortly afterwards.
+
+## Authentication
+
+`CustomAwareJWTAuthMechanism` looks at the issuer of a token. Tokens of the server itself are checked by SmallRye JWT, all
+others by the matching OIDC provider from the database.
+
+Share, Bring!, recovery and registration links carry their token in the path. `AuthHeaderFilter` moves it to the
+`Authorization` header, using a fixed position per controller. Changing one of these paths means changing the position as
+well. New public endpoints also have to be added to `ValidationFilter` and the matching `PublicFilter`.
+
+## Add an optional feature
+
+1. Add an entry to `FeatureType`.
+2. Add its key and environment variable under `flavormate.features` in `application.yaml`.
+3. Add a path check to `FeatureRequestFilter`, which answers with `404` while the feature is off.
+4. Document the variable in [Optional features](../configuration/features.md), in
+   [Environment variables](../configuration/environment.md) and in the README.
+
+## Add an import or export plugin
+
+Implement `IEPlugin` as an `@ApplicationScoped` class. It is found automatically. Plugins work with the neutral models
+`IERecipe` and `IERecipeDraft` and never with entities. Every text in the plugin's metadata needs a translation for each
+`Language`, otherwise creating the plugin fails.
+
+## Database
+
+Flyway applies the migrations in `src/main/resources/db/migration` on startup. They are named
+`V<app version>_<number>__<description>.sql`, for example `V6.2.0_001__update_categories.sql`, and their tables start
+with `v3__`.
+
+The global search reads from the view `v3__search_index`. Changes to searchable entities may need a migration that
+redefines it.
+
+## Texts and pages
+
+Emails and public pages are Qute templates in `src/main/resources/templates`. Their texts are declared in
+`AppMessages.kt` and translated in `messages/msg.properties` (English) and `messages/msg_de.properties` (German).

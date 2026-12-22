@@ -1,0 +1,29 @@
+# Import and export
+
+Both directions are [optional features](../configuration/features.md) and handled by plugins.
+
+| Plugin             | ID                   | Import from file | Import from address                    | Export |
+|--------------------|----------------------|------------------|----------------------------------------|--------|
+| FlavorMate         | `flavormate`         | `.zip`           | Address of a ZIP file                  | Yes    |
+| LD+JSON            | `ldJson`             | `.json`, `.jsonld` | Address of a recipe web page         | Yes    |
+| Nextcloud Cookbook | `nextcloud_cookbook` | `.zip`           | Share link of the cookbook root folder | Yes    |
+
+**Imports create drafts.** Check each draft and publish it to turn it into a recipe.
+
+**Exports are always ZIP files**, also for a single recipe.
+
+## FlavorMate
+
+FlavorMate's own format, meant for moving recipes between FlavorMate servers. The ZIP file has one folder per recipe with
+a `recipe.json` and a `files` folder containing its images.
+
+## LD+JSON
+
+The [Schema.org recipe format](https://schema.org/Recipe), which most recipe websites embed in their pages. Use it to
+import a recipe by its web address. Exports contain one JSON file per recipe and no image files.
+
+## Nextcloud Cookbook
+
+The format of the [Nextcloud Cookbook app](https://apps.nextcloud.com/apps/cookbook). Upload a ZIP file of the
+cookbook's root folder or paste a share link to that folder. This format has a single image per recipe, so an export
+contains only the first one.

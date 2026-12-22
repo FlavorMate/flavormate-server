@@ -1,0 +1,103 @@
+# API overview
+
+The app and the server talk over a REST API. All paths start with `/v3`, for example
+`https://flavormate.example.com/v3/recipes`. Requests and responses are JSON unless stated otherwise.
+
+Three endpoints need no login and are useful for checking a server:
+
+| Request              | Returns                                                       |
+|----------------------|---------------------------------------------------------------|
+| `GET /v3/version`    | The server version                                            |
+| `GET /v3/features`   | The enabled [optional features](../configuration/features.md) |
+| `GET /v3/oidc2`      | The configured [identity providers](../configuration/oidc.md) |
+
+## Authentication
+
+Log in with a username and password:
+
+```bash
+curl -X POST https://flavormate.example.com/v3/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"username": "admin", "password": "change-me"}'
+```
+
+```json
+{
+  "access_token": "eyJ...",
+  "token_type": "Bearer",
+  "expires_in": 300,
+  "refresh_token": "eyJ..."
+}
+```
+
+Send the access token with every request:
+
+```bash
+curl https://flavormate.example.com/v3/accounts/self \
+  -H 'Authorization: Bearer <access_token>'
+```
+
+When it expires, call `POST /v3/auth/refresh` with the **refresh token** in the `Authorization` header. The response
+contains a new pair, and the old refresh token stops working. `POST /v3/auth/logout` also takes the refresh token.
+
+## Lists
+
+Endpoints that return lists accept these query parameters:
+
+| Parameter        | Default | Description                                                    |
+|------------------|---------|----------------------------------------------------------------|
+| `page`           | `0`     | Page to return, starting at `0`                                |
+| `pageSize`       | `6`     | Entries per page. `0` or less returns everything               |
+| `orderBy`        | -       | Column to sort by, e.g. `Label` or `CreatedOn`                 |
+| `orderDirection` | -       | `Ascending` or `Descending`, ascending if only `orderBy` is set |
+
+Each list supports only some columns. An `orderBy` value that a list does not support is ignored.
+
+```json
+{
+  "metadata": {
+    "totalElements": 42,
+    "pageSize": 6,
+    "currentPage": 1,
+    "totalPages": 7
+  },
+  "data": []
+}
+```
+
+`currentPage` starts at **1**, although the `page` parameter starts at 0.
+
+## Language
+
+Endpoints returning translated content, such as categories and units, need a `language` parameter. Available languages
+are `de` and `en`.
+
+## Images
+
+Image endpoints return WebP and take a `resolution` parameter:
+
+| Values                                                                                      | Shape                     |
+|---------------------------------------------------------------------------------------------|---------------------------|
+| `Original`                                                                                  | Unchanged proportions, at most 4096 × 4096 |
+| `P16`, `P32`, `P64`, `P128`, `P256`, `P512`, `P1024`, `P2048`, `P3072`                        | Square                    |
+| `W160`, `W256`, `W320`, `W480`, `W640`, `W960`, `W1280`, `W1920`, `W2560`, `W3840`            | 16:9                      |
+| `S32`, `S64`, `S128`, `S256`, `S512`, `S1024`, `S2048`, `S3072`                               | Unchanged proportions     |
+
+Right after an upload, the original is returned whatever resolution you ask for. The other sizes follow within
+seconds.
+
+## Errors
+
+Errors raised by the server have this form:
+
+```json
+{
+  "request": "https://flavormate.example.com/v3/recipes/unknown?language=en",
+  "statusCode": 404,
+  "statusText": "NOT_FOUND",
+  "message": "Recipe not found!",
+  "id": ""
+}
+```
+
+For unexpected errors, `message` is only `An error occurred`. The cause is then in the server log, at debug level.
