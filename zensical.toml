@@ -3,8 +3,7 @@ site_name = "FlavorMate Server"
 site_description = "Documentation of the FlavorMate backend, a self-hosted recipe management server"
 copyright = "Licensed under the AGPLv3"
 
-# Set this once the documentation is published. Instant navigation needs it.
-# site_url = "https://flavormate.github.io/flavormate-server/"
+site_url = "https://flavormate.github.io/flavormate-server/"
 
 repo_url = "https://github.com/FlavorMate/flavormate-server"
 repo_name = "FlavorMate/flavormate-server"

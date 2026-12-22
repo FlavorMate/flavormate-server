@@ -22,6 +22,13 @@ zensical build --clean --strict
 
 The result is written to `site/`, which Git ignores.
 
+## Publishing
+
+A merge to `main` that changes the documentation publishes it to
+[GitHub Pages](https://flavormate.github.io/flavormate-server/). The workflow is
+`.github/workflows/docs-workflow.yaml` and can also be started by hand in the Actions tab. It uses a fixed Zensical
+version, which has to be raised there.
+
 ## Keep it up to date
 
 A change to the server includes the matching change to these pages:
