@@ -33,6 +33,7 @@ import de.flavormate.shared.extensions.trimToNull
 import de.flavormate.shared.services.AuthorizationDetails
 import de.flavormate.shared.services.FileService
 import de.flavormate.shared.services.TransactionService
+import de.flavormate.utils.URLUtils
 import de.flavormate.utils.ValidatorUtils
 import jakarta.enterprise.context.RequestScoped
 import kotlin.jvm.optionals.getOrNull
@@ -85,7 +86,10 @@ class RecipeDraftMutationService(
     return draft.id
   }
 
-  fun updateDraft(id: String, form: RecipeDraftUpdateDto) {
+  fun updateDraft(
+    id: String,
+    form: RecipeDraftUpdateDto,
+  ) {
     val entity =
       recipeDraftRepository.findById(id)
         ?: throw FNotFoundException(message = "Recipe draft not found!")
@@ -151,13 +155,16 @@ class RecipeDraftMutationService(
     }
 
     if (form.url != null) {
-      entity.url = form.url.getOrNull()?.trimToNull()
+      entity.url = form.url.getOrNull()?.trimToNull()?.let { URLUtils.cleanURL(it).toString() }
     }
 
     recipeDraftRepository.persist(entity)
   }
 
-  private fun updateServing(entity: RecipeDraftEntity, form: RecipeDraftServingUpdateDto) {
+  private fun updateServing(
+    entity: RecipeDraftEntity,
+    form: RecipeDraftServingUpdateDto,
+  ) {
     if (form.amount != null) {
       entity.serving.amount = form.amount.getOrNull()
     }
@@ -201,7 +208,7 @@ class RecipeDraftMutationService(
     for (form in missingGroups) {
       RecipeDraftIngredientGroupEntity.create(
           label = form.label?.getOrNull()?.trimToNull(),
-          index = entity.instructionGroups.size,
+          index = entity.ingredientGroups.size,
           ingredients = listOf(),
           recipe = entity,
           id =
@@ -365,10 +372,7 @@ class RecipeDraftMutationService(
               .takeIf { ValidatorUtils.validateUUID4(it) }
               ?.takeUnless { recipeDraftInstructionGroupItemRepository.existsById(id = it) },
         )
-        .also {
-          println(it.id)
-          entity.instructions.add(it)
-        }
+        .also { entity.instructions.add(it) }
     }
   }
 
@@ -426,7 +430,7 @@ class RecipeDraftMutationService(
       this.serving = ServingEntityServingDraftEntityMapper.mapNotNullBasic(draft.serving)
       this.course = draft.course!!
       this.diet = draft.diet!!
-      this.url = draft.url
+      this.url = URLUtils.cleanURLOrNull(draft.url)
     }
 
     // Don't apply instruction groups and ingredient groups directly

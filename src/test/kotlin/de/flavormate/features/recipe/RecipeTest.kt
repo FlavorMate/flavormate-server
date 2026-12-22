@@ -1,0 +1,161 @@
+/* Licensed under AGPLv3 2024 - 2026 */
+package de.flavormate.features.recipe
+
+import de.flavormate.shared.enums.FilePath
+import de.flavormate.shared.services.FileService
+import de.flavormate.testing.IsolatedEnvironmentResource.Companion.ADMIN_PASSWORD
+import de.flavormate.testing.IsolatedEnvironmentResource.Companion.ADMIN_USERNAME
+import de.flavormate.testing.SeededIds.CATEGORY_CAKES
+import de.flavormate.testing.TestAccounts
+import de.flavormate.testing.createBook
+import de.flavormate.testing.createRecipe
+import de.flavormate.testing.createRecipeWithImage
+import de.flavormate.testing.editRecipe
+import de.flavormate.testing.getJson
+import de.flavormate.testing.getRecipe
+import de.flavormate.testing.givenJson
+import de.flavormate.testing.givenToken
+import de.flavormate.testing.login
+import de.flavormate.testing.uniqueLabel
+import io.quarkus.test.junit.QuarkusTest
+import jakarta.inject.Inject
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
+
+@QuarkusTest
+class RecipeTest {
+  @Inject lateinit var accounts: TestAccounts
+
+  @Inject lateinit var fileService: FileService
+
+  private lateinit var token: String
+
+  private lateinit var otherToken: String
+
+  @BeforeEach
+  fun createAccounts() {
+    token = login(accounts.create()).access
+    otherToken = login(accounts.create()).access
+  }
+
+  @Test
+  fun `recipes are visible for everyone`() {
+    val recipeId = createRecipe(token, label = "Shared")
+
+    assertThat(getRecipe(otherToken, recipeId).getString("label")).isEqualTo("Shared")
+  }
+
+  @Test
+  fun `search ignores the case and sorts by label`() {
+    val marker = uniqueLabel("Search")
+    for (label in listOf("b $marker", "C $marker", "a $marker")) createRecipe(token, label = label)
+
+    val result =
+      getJson(
+        token,
+        "/v3/recipes/search?query=${marker.uppercase()}&orderBy=Label&orderDirection=Descending",
+      )
+
+    assertThat(result.getList<String>("data.label"))
+      .containsExactly("C $marker", "b $marker", "a $marker")
+    assertThat(result.getInt("metadata.totalElements")).isEqualTo(3)
+  }
+
+  @ParameterizedTest
+  @CsvSource(
+    "Vegan, Vegan",
+    "Vegetarian, Vegan Vegetarian",
+    "Fish, Vegan Vegetarian Fish",
+    "Meat, Vegan Vegetarian Fish Meat",
+  )
+  fun `random recipes match the diet`(
+    diet: String,
+    allowed: String,
+  ) {
+    for (recipeDiet in listOf("Vegan", "Vegetarian", "Fish", "Meat")) {
+      createRecipe(token, diet = recipeDiet, course = "Drink")
+    }
+
+    val result = getJson(token, "/v3/recipes/random?diet=$diet&course=Drink&pageSize=-1")
+
+    assertThat(result.getList<String>("data.diet").toSet()).isEqualTo(allowed.split(" ").toSet())
+    assertThat(result.getInt("metadata.totalElements")).isEqualTo(result.getList<Any>("data").size)
+  }
+
+  @Test
+  fun `random recipes don't need a course`() {
+    val recipeId = createRecipe(token)
+
+    val result = getJson(token, "/v3/recipes/random?diet=Vegan&pageSize=-1")
+
+    assertThat(result.getList<String>("data.id")).contains(recipeId)
+  }
+
+  @Test
+  fun `only the owner or an admin can edit and delete a recipe`() {
+    val recipeId = createRecipe(token)
+
+    givenToken(otherToken).post("/v3/recipes/$recipeId").then().statusCode(403)
+    givenToken(otherToken).delete("/v3/recipes/$recipeId").then().statusCode(403)
+    getRecipe(token, recipeId)
+
+    givenToken(adminToken()).delete("/v3/recipes/$recipeId").then().statusCode(200)
+    givenToken(token).get("/v3/recipes/$recipeId?language=en").then().statusCode(404)
+  }
+
+  @Test
+  fun `deleting a recipe removes it everywhere`() {
+    val tag = uniqueLabel("tag")
+    val recipeId =
+      createRecipeWithImage(token, tags = listOf(tag), categories = listOf(CATEGORY_CAKES))
+    val fileId = getRecipe(token, recipeId).getString("cover.id")
+    val tagId = getRecipe(token, recipeId).getString("tags[0].id")
+    val bookId = createBook(token)
+    givenToken(token).put("/v3/books/$bookId/recipes/$recipeId").then().statusCode(204)
+    val draftId = editRecipe(token, recipeId)
+
+    givenToken(token).delete("/v3/recipes/$recipeId").then().statusCode(200)
+
+    givenToken(token).get("/v3/recipes/$recipeId?language=en").then().statusCode(404)
+    givenToken(token).get("/v3/recipe-drafts/$draftId?language=en").then().statusCode(404)
+    val book = getJson(token, "/v3/books/$bookId")
+    assertThat(book.getInt("recipeCount")).isZero()
+    assertThat(book.getString("cover")).isNull()
+    assertThat(getJson(token, "/v3/tags/$tagId").getInt("recipeCount")).isZero()
+    assertThat(
+        getJson(token, "/v3/categories/$CATEGORY_CAKES/recipes?pageSize=-1")
+          .getList<String>("data.id"),
+      )
+      .doesNotContain(recipeId)
+    assertThat(fileService.readPath(FilePath.Recipe, fileId)).doesNotExist()
+  }
+
+  @Test
+  fun `only admins can transfer a recipe`() {
+    val newOwner = accounts.create()
+    val recipeId = createRecipe(token)
+    val form = mapOf("newOwner" to newOwner.id)
+
+    givenJson(token, form).put("/v3/recipes/$recipeId/transfer").then().statusCode(403)
+    givenJson(adminToken(), form).put("/v3/recipes/$recipeId/transfer").then().statusCode(204)
+
+    assertThat(getRecipe(token, recipeId).getString("ownedBy.id")).isEqualTo(newOwner.id)
+    givenToken(token).delete("/v3/recipes/$recipeId").then().statusCode(403)
+    givenToken(login(newOwner).access).delete("/v3/recipes/$recipeId").then().statusCode(200)
+  }
+
+  @Test
+  fun `recipes can only be transferred to existing accounts`() {
+    val recipeId = createRecipe(token)
+
+    givenJson(adminToken(), mapOf("newOwner" to "unknown"))
+      .put("/v3/recipes/$recipeId/transfer")
+      .then()
+      .statusCode(404)
+  }
+
+  private fun adminToken() = login(ADMIN_USERNAME, ADMIN_PASSWORD).access
+}

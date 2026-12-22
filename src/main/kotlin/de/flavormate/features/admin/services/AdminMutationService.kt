@@ -1,6 +1,7 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.features.admin.services
 
+import de.flavormate.core.auth.repositories.AccountSessionRepository
 import de.flavormate.exceptions.FForbiddenException
 import de.flavormate.exceptions.FNotFoundException
 import de.flavormate.features.account.repositories.AccountRepository
@@ -12,16 +13,20 @@ import jakarta.enterprise.context.RequestScoped
 @RequestScoped
 class AdminMutationService(
   private val accountRepository: AccountRepository,
+  private val accountSessionRepository: AccountSessionRepository,
   private val authorizationDetails: AuthorizationDetails,
   private val accountCreateService: AccountCreateService,
 ) {
-  fun setPassword(id: String, newPassword: String) {
+  fun setPassword(
+    id: String,
+    newPassword: String,
+  ) {
     val account =
       accountRepository.findById(id) ?: throw FNotFoundException(message = "Account not found!")
 
     if (!authorizationDetails.isAdmin()) {
       throw FForbiddenException(
-        message = "You are not allowed to update the password of this account!"
+        message = "You are not allowed to update the password of this account!",
       )
     }
 
@@ -36,7 +41,7 @@ class AdminMutationService(
 
     if (!authorizationDetails.isAdmin()) {
       throw FForbiddenException(
-        message = "You are not allowed to update the state of this account!"
+        message = "You are not allowed to update the state of this account!",
       )
     }
 
@@ -50,10 +55,17 @@ class AdminMutationService(
       throw FForbiddenException(message = "You are not allowed to delete this account!")
     }
 
+    // Everything else is deleted by the database, but sessions block the deletion of their account
+    accountSessionRepository.deleteByAccountId(id)
     accountRepository.deleteById(id)
   }
 
-  fun createAccount(displayName: String, username: String, password: String, email: String) {
+  fun createAccount(
+    displayName: String,
+    username: String,
+    password: String,
+    email: String,
+  ) {
     if (!authorizationDetails.isAdmin()) {
       throw FForbiddenException(message = "You are not allowed to create an account!")
     }

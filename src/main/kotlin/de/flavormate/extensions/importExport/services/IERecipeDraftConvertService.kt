@@ -23,6 +23,7 @@ import de.flavormate.shared.services.FileService
 import de.flavormate.utils.ImageUtils
 import de.flavormate.utils.MimeTypes
 import de.flavormate.utils.NumberUtils
+import de.flavormate.utils.URLUtils
 import io.quarkus.logging.Log
 import jakarta.enterprise.context.RequestScoped
 import jakarta.transaction.Transactional
@@ -61,7 +62,7 @@ class IERecipeDraftConvertService(
           this.categories =
             input.categories.mapNotNullTo(mutableListOf()) { mapCategory(it, language) }
           this.tags = input.tags.toMutableList()
-          this.url = input.url
+          this.url = URLUtils.cleanURLOrNull(input.url)
         }
         .also {
           it.generateIndices()
@@ -153,7 +154,7 @@ class IERecipeDraftConvertService(
   }
 
   private fun mapIngredientNutrition(
-    input: IENutrition?
+    input: IENutrition?,
   ): RecipeDraftIngredientGroupItemNutritionEntity {
     if (input == null) return RecipeDraftIngredientGroupItemNutritionEntity()
 
@@ -171,10 +172,16 @@ class IERecipeDraftConvertService(
     }
   }
 
-  private fun mapCategory(input: String, language: String): CategoryEntity? =
+  private fun mapCategory(
+    input: String,
+    language: String,
+  ): CategoryEntity? =
     categoryRepository.findByLocalizedLabel(input)?.also { it.translate(language) }
 
-  private fun mapFile(input: File, draft: RecipeDraftEntity): RecipeDraftFileEntity? {
+  private fun mapFile(
+    input: File,
+    draft: RecipeDraftEntity,
+  ): RecipeDraftFileEntity? {
     var entity: RecipeDraftFileEntity? = null
     try {
       entity =

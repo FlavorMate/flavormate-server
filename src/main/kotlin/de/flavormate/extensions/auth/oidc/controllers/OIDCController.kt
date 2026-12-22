@@ -5,9 +5,11 @@ import de.flavormate.core.auth.models.LoginForm
 import de.flavormate.extensions.auth.oidc.dto.models.OIDCExchangeForm
 import de.flavormate.extensions.auth.oidc.dto.models.OIDCMappingDto
 import de.flavormate.extensions.auth.oidc.services.OIDCServices
+import de.flavormate.features.role.enums.RoleTypes
 import de.flavormate.shared.models.api.PageableDto
 import de.flavormate.shared.models.api.Pagination
 import io.quarkus.security.Authenticated
+import jakarta.annotation.security.RolesAllowed
 import jakarta.ws.rs.*
 import jakarta.ws.rs.core.Context
 import jakarta.ws.rs.core.Response
@@ -17,7 +19,9 @@ import org.apache.hc.core5.net.URIBuilder
 import org.jboss.resteasy.reactive.RestPath
 
 @Path("/v3/oidc2")
-class OIDCController(private val service: OIDCServices) {
+class OIDCController(
+  private val service: OIDCServices,
+) {
   @GET @Path("/") fun getProviders() = service.getProviders()
 
   @GET @Authenticated @Path("/login") fun login() = service.login()
@@ -30,7 +34,9 @@ class OIDCController(private val service: OIDCServices) {
 
   @GET
   @Path("/mobile-redirect")
-  fun mobileRedirect(@Context uriInfo: UriInfo): Response {
+  fun mobileRedirect(
+    @Context uriInfo: UriInfo,
+  ): Response {
     val uriBuilder = URIBuilder("flavormate://oauth")
 
     val queryParameters =
@@ -46,11 +52,14 @@ class OIDCController(private val service: OIDCServices) {
   }
 
   @GET
+  @RolesAllowed(RoleTypes.USER_VALUE)
   @Path("link")
-  fun getLinks(@BeanParam pagination: Pagination): PageableDto<OIDCMappingDto> =
-    service.getLinks(pagination = pagination)
+  fun getLinks(
+    @BeanParam pagination: Pagination,
+  ): PageableDto<OIDCMappingDto> = service.getLinks(pagination = pagination)
 
   @DELETE
+  @RolesAllowed(RoleTypes.USER_VALUE)
   @Path("link/{providerId}/{subject}")
   fun deleteLink(
     @RestPath providerId: String,

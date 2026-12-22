@@ -4,8 +4,8 @@ package de.flavormate.core.cron
 import de.flavormate.exceptions.FNotFoundException
 import de.flavormate.features.account.repositories.AccountRepository
 import de.flavormate.features.role.enums.RoleTypes
+import de.flavormate.features.role.models.RoleEntity
 import de.flavormate.features.role.repositories.RoleRepository
-import de.flavormate.utils.DatabaseUtils
 import io.quarkus.logging.Log
 import io.quarkus.runtime.Startup
 import jakarta.enterprise.context.ApplicationScoped
@@ -27,24 +27,26 @@ class AccountCron(
       roleRepository.findByRole(RoleTypes.Export)
         ?: throw FNotFoundException(message = "Role not found!")
 
-    DatabaseUtils.batchedRun(query = accountRepository.findByNoRole(RoleTypes.Import)) { items, _ ->
-      Log.info("Assigning import role to users that dont have them yet")
+    assignMissingRole(roleImport, RoleTypes.Import)
+    assignMissingRole(roleExport, RoleTypes.Export)
+  }
 
-      for (account in items) {
-        account.roles.add(roleImport)
-        accountRepository.persist(account)
-        Log.info("Assigned import role to user: ${account.username}")
-      }
-    }
+  private fun assignMissingRole(
+    role: RoleEntity,
+    type: RoleTypes,
+  ) {
+    // Load all accounts at once: assigning the role removes them from the query result, so paging
+    // would skip accounts
+    val accounts = accountRepository.findByNoRole(type).list()
 
-    DatabaseUtils.batchedRun(query = accountRepository.findByNoRole(RoleTypes.Export)) { items, _ ->
-      Log.info("Assigning export role to users that dont have them yet")
+    if (accounts.isEmpty()) return
 
-      for (account in items) {
-        account.roles.add(roleExport)
-        accountRepository.persist(account)
-        Log.info("Assigned export role to user: ${account.username}")
-      }
+    Log.info("Assigning role $type to users that dont have it yet")
+
+    for (account in accounts) {
+      account.roles.add(role)
+      accountRepository.persist(account)
+      Log.info("Assigned role $type to user: ${account.username}")
     }
   }
 }

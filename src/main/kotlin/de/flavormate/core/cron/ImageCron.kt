@@ -28,18 +28,17 @@ class ImageCron(
 
   @Scheduled(cron = "*/15 * * * * ?")
   fun generateThumbnails() {
-    if (running.get()) return
+    if (!running.compareAndSet(false, true)) return
 
-    running.set(true)
+    try {
+      val recipeDraftsWithMissingThumbnails = recipeDraftFileRepository.findAllTemporary(limit = 10)
+      val recipesWithMissingThumbnails = recipeFileRepository.findAllTemporary(limit = 10)
 
-    val recipeDraftsWithMissingThumbnails = recipeDraftFileRepository.findAllTemporary(limit = 10)
-    val recipesWithMissingThumbnails = recipeFileRepository.findAllTemporary(limit = 10)
-
-    runBlocking(Dispatchers.IO) {
-      recipeDraftsWithMissingThumbnails
-        .map { image ->
-          async {
-            runCatching {
+      runBlocking(Dispatchers.IO) {
+        recipeDraftsWithMissingThumbnails
+          .map { image ->
+            async {
+              runCatching {
                 Log.debug("Generating thumbnails for image: $image")
 
                 val outputPath = fileService.readPath(FilePath.RecipeDraft, image)
@@ -51,17 +50,17 @@ class ImageCron(
                   recipeDraftFileRepository.updateDeleteTemporary(image)
                 }
               }
-              .getOrNull()
+                .onFailure { Log.error("Could not generate thumbnails for image: $image", it) }
+            }
           }
-        }
-        .awaitAll()
-    }
+          .awaitAll()
+      }
 
-    runBlocking(Dispatchers.IO) {
-      recipesWithMissingThumbnails
-        .map { image ->
-          async {
-            runCatching {
+      runBlocking(Dispatchers.IO) {
+        recipesWithMissingThumbnails
+          .map { image ->
+            async {
+              runCatching {
                 Log.debug("Generating thumbnails for image: $image")
 
                 val outputPath = fileService.readPath(FilePath.Recipe, image)
@@ -73,12 +72,13 @@ class ImageCron(
                   recipeFileRepository.updateDeleteTemporary(image)
                 }
               }
-              .getOrNull()
+                .onFailure { Log.error("Could not generate thumbnails for image: $image", it) }
+            }
           }
-        }
-        .awaitAll()
+          .awaitAll()
+      }
+    } finally {
+      running.set(false)
     }
-
-    running.set(false)
   }
 }

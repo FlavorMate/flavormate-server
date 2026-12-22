@@ -1,0 +1,68 @@
+# Overrides values of src/main/resources/application.yaml, which is still loaded.
+# Keys, folders and everything that could be overridden by a local .env are set in
+# IsolatedEnvironmentResource.
+
+quarkus:
+  # Starts a throwaway PostgreSQL container. To use another empty database instead, set
+  # QUARKUS_DATASOURCE_JDBC_URL, QUARKUS_DATASOURCE_USERNAME and QUARKUS_DATASOURCE_PASSWORD.
+  devservices:
+    enabled: true
+  keycloak:
+    devservices:
+      enabled: false
+  datasource:
+    username: quarkus
+    password: quarkus
+    jdbc:
+      url: ""
+    devservices:
+      enabled: true
+      image-name: postgres:18-alpine
+
+  # Jobs are called directly by the tests
+  scheduler:
+    enabled: false
+
+  mailer:
+    mock: true
+
+flavormate:
+  server:
+    cors-allowed-origins: "*"
+
+  # The connection itself is configured above
+  database:
+    username: ${quarkus.datasource.username}
+    password: ${quarkus.datasource.password}
+    host: unused
+    port: 5432
+    database: unused
+    encryption-key: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+
+  features:
+    ratings:
+      enabled: true
+    registration:
+      enabled: true
+    recovery:
+      enabled: true
+    # Stays disabled to test the handling of disabled features
+    story:
+      enabled: false
+    bring:
+      enabled: true
+    open-food-facts:
+      enabled: false
+    share:
+      enabled: true
+    import:
+      enabled: true
+    export:
+      enabled: true
+
+  # Replaced by generated keys in IsolatedEnvironmentResource. Without any value at build time
+  # Quarkus would generate its own public key, which does not match the private key.
+  auth:
+    jwt:
+      public-key: replaced-at-runtime
+      private-key: replaced-at-runtime

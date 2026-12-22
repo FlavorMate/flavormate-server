@@ -1,0 +1,381 @@
+/* Licensed under AGPLv3 2024 - 2026 */
+package de.flavormate.features.recipeDraft
+
+import de.flavormate.features.recipeDraft.repositories.RecipeDraftRepository
+import de.flavormate.testing.SeededIds.CATEGORY_CAKES
+import de.flavormate.testing.SeededIds.CATEGORY_COOKIES
+import de.flavormate.testing.SeededIds.UNIT_GRAM_EN
+import de.flavormate.testing.TestAccounts
+import de.flavormate.testing.TestIngredient
+import de.flavormate.testing.createDraft
+import de.flavormate.testing.createRecipe
+import de.flavormate.testing.editRecipe
+import de.flavormate.testing.fillDraft
+import de.flavormate.testing.getDraft
+import de.flavormate.testing.getJson
+import de.flavormate.testing.getRecipe
+import de.flavormate.testing.givenJson
+import de.flavormate.testing.givenToken
+import de.flavormate.testing.login
+import de.flavormate.testing.newId
+import de.flavormate.testing.publishDraft
+import de.flavormate.testing.updateDraft
+import io.quarkus.narayana.jta.QuarkusTransaction
+import io.quarkus.test.junit.QuarkusTest
+import io.restassured.path.json.JsonPath
+import jakarta.inject.Inject
+import java.time.Duration
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
+
+@QuarkusTest
+class RecipeDraftTest {
+  @Inject lateinit var accounts: TestAccounts
+
+  @Inject lateinit var draftRepository: RecipeDraftRepository
+
+  private lateinit var token: String
+
+  @BeforeEach
+  fun createAccount() {
+    token = login(accounts.create()).access
+  }
+
+  // Updates
+
+  @Test
+  fun `fields that are not sent stay unchanged`() {
+    val id = createDraft(token)
+    updateDraft(
+      token,
+      id,
+      "label" to "Soup",
+      "description" to "Warm",
+      "url" to "https://example.org/soup",
+      "prepTime" to "PT10M",
+      "serving" to mapOf("amount" to 4, "label" to "plates"),
+      "tags" to listOf("winter"),
+    )
+
+    updateDraft(token, id, "cookTime" to "PT1H", "serving" to mapOf("amount" to 2))
+
+    val draft = getDraft(token, id)
+    assertThat(draft.getString("label")).isEqualTo("Soup")
+    assertThat(draft.getString("description")).isEqualTo("Warm")
+    assertThat(draft.getString("url")).isEqualTo("https://example.org/soup")
+    assertThat(draft.duration("prepTime")).isEqualTo(Duration.ofMinutes(10))
+    assertThat(draft.duration("cookTime")).isEqualTo(Duration.ofHours(1))
+    assertThat(draft.getDouble("serving.amount")).isEqualTo(2.0)
+    assertThat(draft.getString("serving.label")).isEqualTo("plates")
+    assertThat(draft.getList<String>("tags")).containsExactly("winter")
+  }
+
+  @Test
+  fun `null and blank values clear a field`() {
+    val id = createDraft(token)
+    updateDraft(token, id, "label" to "Soup", "description" to "Warm", "url" to "https://a.org")
+
+    updateDraft(token, id, "label" to "  ", "description" to null, "url" to null)
+
+    val draft = getDraft(token, id)
+    assertThat(draft.getString("label")).isNull()
+    assertThat(draft.getString("description")).isNull()
+    assertThat(draft.getString("url")).isNull()
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = ["javascript:alert(1)", "data:text/html,x", "ftp://a.org", "a.org"])
+  fun `only web addresses are accepted as url`(url: String) {
+    val id = createDraft(token)
+    updateDraft(token, id, "url" to "https://example.org/soup?utm_source=mail")
+
+    givenJson(token, mapOf("url" to url)).put("/v3/recipe-drafts/$id").then().statusCode(400)
+
+    assertThat(getDraft(token, id).getString("url")).isEqualTo("https://example.org/soup")
+  }
+
+  @Test
+  fun `publishing drops invalid urls of older drafts`() {
+    val id = createDraft(token)
+    fillDraft(token, id)
+    QuarkusTransaction.requiringNew().run {
+      draftRepository.findById(id)!!.url = "javascript:alert(1)"
+    }
+
+    assertThat(getRecipe(token, publishDraft(token, id)).getString("url")).isNull()
+  }
+
+  @Test
+  fun `tags are saved in kebab case`() {
+    val id = createDraft(token)
+
+    updateDraft(token, id, "tags" to listOf("Quick & Easy", "Süßes", "!!"))
+
+    assertThat(getDraft(token, id).getList<String>("tags")).containsExactly("quick-easy", "süßes")
+  }
+
+  @Test
+  fun `categories are replaced by the sent ones`() {
+    val id = createDraft(token)
+    updateDraft(token, id, "categories" to listOf(CATEGORY_CAKES))
+
+    updateDraft(token, id, "categories" to listOf(CATEGORY_COOKIES))
+
+    assertThat(getDraft(token, id).getList<String>("categories.id"))
+      .containsExactly(CATEGORY_COOKIES)
+  }
+
+  @Test
+  fun `new groups and rows are appended with the sent id`() {
+    val id = createDraft(token)
+    val groups = List(3) { newId() }
+
+    // Instruction groups must not influence the index of ingredient groups
+    updateDraft(token, id, "instructionGroups" to listOf(mapOf("id" to newId())))
+    for (group in groups) {
+      updateDraft(
+        token,
+        id,
+        "ingredientGroups" to listOf(mapOf("id" to group, "label" to "Group")),
+      )
+    }
+
+    val draft = getDraft(token, id)
+    assertThat(draft.sortedIds("ingredientGroups")).isEqualTo(groups)
+    assertThat(draft.getList<Int>("ingredientGroups.index")).containsExactlyInAnyOrder(0, 1, 2)
+  }
+
+  @Test
+  fun `rows can be changed, moved and deleted`() {
+    val id = createDraft(token)
+    val group = mapOf("id" to newId())
+    val (first, second, third) = List(3) { newId() }
+    updateDraft(token, id, "instructionGroups" to listOf(group))
+    updateInstructions(
+      id,
+      group,
+      mapOf("id" to first, "label" to "first"),
+      mapOf("id" to second, "label" to "second"),
+      mapOf("id" to third, "label" to "third"),
+    )
+
+    updateInstructions(
+      id,
+      group,
+      mapOf("id" to first, "index" to 2),
+      mapOf("id" to second, "delete" to true),
+      mapOf("id" to third, "index" to 1, "label" to "changed"),
+    )
+
+    val draft = getDraft(token, id)
+    assertThat(draft.sortedIds("instructionGroups[0].instructions")).containsExactly(third, first)
+    assertThat(draft.sortedLabels("instructionGroups[0].instructions"))
+      .containsExactly("changed", "first")
+  }
+
+  @Test
+  fun `ids of other drafts are not reused`() {
+    val group = mapOf("id" to newId())
+    val otherDraft = createDraft(token)
+    updateDraft(token, otherDraft, "ingredientGroups" to listOf(group))
+    val id = createDraft(token)
+
+    updateDraft(token, id, "ingredientGroups" to listOf(group))
+
+    assertThat(getDraft(token, otherDraft).getList<String>("ingredientGroups.id"))
+      .containsExactly(group["id"])
+    assertThat(getDraft(token, id).getList<String>("ingredientGroups.id"))
+      .hasSize(1)
+      .doesNotContain(group["id"])
+  }
+
+  // Access
+
+  @Test
+  fun `drafts are only accessible by their owner`() {
+    val id = createDraft(token)
+    val other = login(accounts.create()).access
+
+    givenToken(other).get("/v3/recipe-drafts/$id?language=en").then().statusCode(403)
+    givenJson(other, mapOf("label" to "x")).put("/v3/recipe-drafts/$id").then().statusCode(403)
+    givenToken(other).post("/v3/recipe-drafts/$id").then().statusCode(403)
+    givenToken(other).delete("/v3/recipe-drafts/$id").then().statusCode(403)
+
+    assertThat(getJson(other, "/v3/recipe-drafts").getList<Any>("data")).isEmpty()
+    assertThat(getJson(token, "/v3/recipe-drafts").getList<String>("data.id")).containsExactly(id)
+  }
+
+  @Test
+  fun `deleted drafts are gone`() {
+    val id = createDraft(token)
+    updateDraft(token, id, "categories" to listOf(CATEGORY_CAKES))
+
+    givenToken(token).delete("/v3/recipe-drafts/$id").then().statusCode(200)
+
+    givenToken(token).get("/v3/recipe-drafts/$id?language=en").then().statusCode(404)
+  }
+
+  // Publishing
+
+  @Test
+  fun `publishing turns the draft into a recipe`() {
+    val draftId = createDraft(token)
+    fillDraft(
+      token,
+      draftId,
+      label = "Cake",
+      diet = "Vegetarian",
+      course = "Dessert",
+      categories = listOf(CATEGORY_CAKES),
+      tags = listOf("Birthday"),
+      ingredients = INGREDIENTS,
+      instructions = listOf("Mix", "Bake"),
+    )
+    updateDraft(token, draftId, "description" to "Sweet", "restTime" to "PT30M")
+
+    val recipe = getRecipe(token, publishDraft(token, draftId))
+
+    assertThat(recipe.getString("label")).isEqualTo("Cake")
+    assertThat(recipe.getString("description")).isEqualTo("Sweet")
+    assertThat(recipe.getString("diet")).isEqualTo("Vegetarian")
+    assertThat(recipe.getString("course")).isEqualTo("Dessert")
+    assertThat(recipe.duration("restTime")).isEqualTo(Duration.ofMinutes(30))
+    assertThat(recipe.getDouble("serving.amount")).isEqualTo(2.0)
+    assertThat(recipe.getList<String>("categories.label")).containsExactly("Cakes")
+    assertThat(recipe.getList<String>("tags.label")).containsExactly("birthday")
+    assertThat(recipe.sortedLabels("instructionGroups[0].instructions"))
+      .containsExactly("Mix", "Bake")
+    assertThat(recipe.sortedLabels("ingredientGroups[0].ingredients"))
+      .containsExactly("Flour", "Salt")
+
+    val flour = recipe.row("ingredientGroups[0].ingredients", "Flour")
+    assertThat((flour["amount"] as Number).toDouble()).isEqualTo(500.0)
+    assertThat((flour["unit"] as Map<*, *>)["id"]).isEqualTo(UNIT_GRAM_EN)
+    assertThat(((flour["nutrition"] as Map<*, *>)["energyKcal"] as Number).toDouble())
+      .isEqualTo(340.0)
+
+    givenToken(token).get("/v3/recipe-drafts/$draftId?language=en").then().statusCode(404)
+  }
+
+  @Test
+  fun `editing and publishing without changes keeps the recipe`() {
+    val recipeId =
+      createRecipe(
+        token,
+        label = "Cake",
+        categories = listOf(CATEGORY_CAKES),
+        tags = listOf("birthday"),
+        ingredients = INGREDIENTS,
+        instructions = listOf("Mix", "Bake"),
+      )
+    val before = getRecipe(token, recipeId)
+
+    val draftId = editRecipe(token, recipeId)
+    assertThat(getDraft(token, draftId).getString("originId")).isEqualTo(recipeId)
+    assertThat(publishDraft(token, draftId)).isEqualTo(recipeId)
+
+    val after = getRecipe(token, recipeId)
+    for (field in listOf("label", "diet", "course", "categories.id", "tags.id", "createdOn")) {
+      assertThat(after.get<Any>(field)).describedAs(field).isEqualTo(before.get<Any>(field))
+    }
+    assertThat(after.sortedLabels("instructionGroups[0].instructions"))
+      .containsExactly("Mix", "Bake")
+    for (label in listOf("Flour", "Salt")) {
+      val path = "ingredientGroups[0].ingredients"
+      assertThat(after.row(path, label).withoutIds())
+        .isEqualTo(before.row(path, label).withoutIds())
+    }
+  }
+
+  @Test
+  fun `publishing an edited recipe replaces its content`() {
+    val recipeId =
+      createRecipe(
+        token,
+        categories = listOf(CATEGORY_CAKES),
+        tags = listOf("old", "kept"),
+        instructions = listOf("Mix", "Bake"),
+      )
+    val draftId = editRecipe(token, recipeId)
+    val group = getDraft(token, draftId).getMap<String, Any>("instructionGroups[0]")
+    val bake = getDraft(token, draftId).row("instructionGroups[0].instructions", "Bake")
+
+    updateDraft(
+      token,
+      draftId,
+      "label" to "New label",
+      "categories" to listOf(CATEGORY_COOKIES),
+      "tags" to listOf("kept", "new"),
+    )
+    updateInstructions(
+      draftId,
+      mapOf("id" to group["id"]!!),
+      mapOf("id" to bake["id"]!!, "delete" to true),
+    )
+    // The recipe itself does not change until the draft is published
+    assertThat(getRecipe(token, recipeId).getString("label")).isEqualTo("Recipe")
+    publishDraft(token, draftId)
+
+    val recipe = getRecipe(token, recipeId)
+    assertThat(recipe.getString("label")).isEqualTo("New label")
+    assertThat(recipe.getList<String>("categories.id")).containsExactly(CATEGORY_COOKIES)
+    assertThat(recipe.getList<String>("tags.label")).containsExactlyInAnyOrder("kept", "new")
+    assertThat(recipe.sortedLabels("instructionGroups[0].instructions")).containsExactly("Mix")
+  }
+
+  @Test
+  fun `editing a recipe twice continues the same draft`() {
+    val recipeId = createRecipe(token)
+    val draftId = editRecipe(token, recipeId)
+    updateDraft(token, draftId, "label" to "Unfinished")
+
+    assertThat(editRecipe(token, recipeId)).isEqualTo(draftId)
+    assertThat(getDraft(token, draftId).getString("label")).isEqualTo("Unfinished")
+  }
+
+  private fun updateInstructions(
+    draftId: String,
+    group: Map<String, Any>,
+    vararg instructions: Map<String, Any>,
+  ) =
+    updateDraft(
+      token,
+      draftId,
+      "instructionGroups" to listOf(group + ("instructions" to instructions.toList())),
+    )
+
+  private fun JsonPath.sorted(path: String): List<Map<String, Any?>> =
+    getList<Map<String, Any?>>(path).sortedBy { it["index"] as Int }
+
+  private fun JsonPath.sortedIds(path: String) = sorted(path).map { it["id"] }
+
+  private fun JsonPath.sortedLabels(path: String) = sorted(path).map { it["label"] }
+
+  private fun JsonPath.row(
+    path: String,
+    label: String,
+  ) = sorted(path).single { it["label"] == label }
+
+  /** Durations are either sent as text or as a number of seconds */
+  private fun JsonPath.duration(path: String): Duration =
+    when (val value = get<Any>(path)) {
+      is Number -> Duration.ofSeconds(value.toLong())
+      else -> Duration.parse(value.toString())
+    }
+
+  private fun Map<*, *>.withoutIds(): Map<*, *> = filterKeys {
+    it != "id"
+  }
+    .mapValues { (_, value) -> (value as? Map<*, *>)?.withoutIds() ?: value }
+
+  companion object {
+    private val INGREDIENTS =
+      listOf(
+        TestIngredient("Flour", 500.0, UNIT_GRAM_EN, mapOf("energyKcal" to 340.0, "fat" to 1.5)),
+        TestIngredient("Salt"),
+      )
+  }
+}

@@ -24,7 +24,10 @@ class RecipeDraftFileMutationService(
   private val fileService: FileService,
   private val transactionService: TransactionService,
 ) {
-  fun deleteRecipeDraftsIdFilesFile(id: String, file: String): Boolean {
+  fun deleteRecipeDraftsIdFilesFile(
+    id: String,
+    file: String,
+  ): Boolean {
     transactionService.initialize()
 
     val draftEntity =
@@ -35,19 +38,22 @@ class RecipeDraftFileMutationService(
       throw FForbiddenException(message = "You are not allowed to delete files!")
     }
 
-    fileRepository.findById(id = file) ?: throw FNotFoundException(message = "File not found!")
+    val fileEntity =
+      draftEntity.files.find { it.id == file }
+        ?: throw FNotFoundException(message = "File not found!")
 
     transactionService.pendingOperations.add {
-      fileService.deleteFolder(prefix = FilePath.RecipeDraft, uuid = file)
+      fileService.deleteFolder(prefix = FilePath.RecipeDraft, uuid = fileEntity.id)
     }
 
-    draftEntity.files.removeIf { it.id == file }
-
-    // remove the old image from the db
-    return fileRepository.deleteById(id)
+    // orphanRemoval also removes the old image from the db
+    return draftEntity.files.remove(fileEntity)
   }
 
-  fun createRecipeDraftsIdFilesFile(id: String, file: File) {
+  fun createRecipeDraftsIdFilesFile(
+    id: String,
+    file: File,
+  ) {
     val self = authorizationDetails.accountRequired
 
     val recipeDraft =

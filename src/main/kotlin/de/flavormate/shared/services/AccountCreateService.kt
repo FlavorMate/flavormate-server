@@ -34,10 +34,10 @@ class AccountCreateService(
       roleRepository.findByRole(RoleTypes.User)
         ?: throw FNotFoundException(message = "Role not found!")
     val roleImport =
-      roleRepository.findByRole(RoleTypes.User)
+      roleRepository.findByRole(RoleTypes.Import)
         ?: throw FNotFoundException(message = "Role not found!")
     val roleExport =
-      roleRepository.findByRole(RoleTypes.User)
+      roleRepository.findByRole(RoleTypes.Export)
         ?: throw FNotFoundException(message = "Role not found!")
 
     return AccountEntity()

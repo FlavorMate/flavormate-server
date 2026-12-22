@@ -1,0 +1,340 @@
+/* Licensed under AGPLv3 2024 - 2026 */
+package de.flavormate.extensions.importExport
+
+import com.sun.net.httpserver.HttpServer
+import de.flavormate.features.account.repositories.AccountRepository
+import de.flavormate.features.role.enums.RoleTypes
+import de.flavormate.testing.SeededIds.CATEGORY_CAKES
+import de.flavormate.testing.SeededIds.UNIT_GRAM_EN
+import de.flavormate.testing.TestAccounts
+import de.flavormate.testing.TestIngredient
+import de.flavormate.testing.createDraft
+import de.flavormate.testing.createRecipe
+import de.flavormate.testing.createRecipeWithImage
+import de.flavormate.testing.fillDraft
+import de.flavormate.testing.getDraft
+import de.flavormate.testing.getJson
+import de.flavormate.testing.givenToken
+import de.flavormate.testing.login
+import de.flavormate.testing.publishDraft
+import de.flavormate.testing.updateDraft
+import io.quarkus.narayana.jta.QuarkusTransaction
+import io.quarkus.test.junit.QuarkusTest
+import io.restassured.path.json.JsonPath
+import io.restassured.response.Response
+import jakarta.inject.Inject
+import java.io.File
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.util.zip.ZipInputStream
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
+import org.junit.jupiter.params.provider.ValueSource
+
+@QuarkusTest
+class ImportExportTest {
+  @Inject lateinit var accounts: TestAccounts
+
+  @Inject lateinit var accountRepository: AccountRepository
+
+  private lateinit var token: String
+
+  @BeforeEach
+  fun createAccount() {
+    token = login(accounts.create()).access
+  }
+
+  @Test
+  fun `lists the plugins in the requested language`() {
+    for (type in listOf("import", "export")) {
+      val plugins = getJson(token, "/v3/import-export/$type/?language=de")
+
+      assertThat(plugins.getList<String>("id"))
+        .containsExactlyInAnyOrder("flavormate", "ldJson", "nextcloud_cookbook")
+      assertThat(plugins.getList<String>("name")).contains("Nextcloud Kochbuch")
+    }
+  }
+
+  @Test
+  fun `requires the import and export roles`() {
+    val account = accounts.create()
+    QuarkusTransaction.requiringNew().run {
+      accountRepository.findById(account.id)!!.roles.removeIf {
+        it.role in setOf(RoleTypes.Import, RoleTypes.Export)
+      }
+    }
+    val userToken = login(account).access
+
+    givenToken(userToken).get("/v3/import-export/import/?language=en").then().statusCode(403)
+    givenToken(userToken).get("/v3/import-export/export/?language=en").then().statusCode(403)
+    export(userToken, "ldJson", "some-id").then().statusCode(403)
+  }
+
+  // Export and import
+
+  @Test
+  fun `flavormate exports can be imported without losses`() {
+    val draftId = createDraft(token)
+    fillDraft(
+      token,
+      draftId,
+      label = "Cake",
+      diet = "Vegetarian",
+      course = "Dessert",
+      categories = listOf(CATEGORY_CAKES),
+      tags = listOf("birthday"),
+      ingredients = listOf(TestIngredient("Flour", 500.0, UNIT_GRAM_EN), TestIngredient("Salt")),
+      instructions = ENGLISH_INSTRUCTIONS,
+    )
+    updateDraft(token, draftId, "description" to "Sweet", "restTime" to "PT30M")
+    val recipeId = publishDraft(token, draftId)
+
+    val draft = importFile("flavormate", exportFile("flavormate", recipeId)).single()
+
+    for ((field, value) in
+      mapOf(
+        "label" to "Cake",
+        "description" to "Sweet",
+        "diet" to "Vegetarian",
+        "course" to "Dessert",
+        "serving.label" to "portions",
+        "ingredientGroups[0].ingredients.find { it.label == 'Flour' }.unit.id" to UNIT_GRAM_EN,
+      )) {
+      assertThat(draft.getString(field)).describedAs(field).isEqualTo(value)
+    }
+    assertThat(
+        draft.getDouble("ingredientGroups[0].ingredients.find { it.label == 'Flour' }.amount"),
+      )
+      .isEqualTo(500.0)
+    assertThat(draft.getList<String>("tags")).containsExactly("birthday")
+    assertThat(draft.getList<String>("categories.id")).containsExactly(CATEGORY_CAKES)
+    assertThat(draft.sortedLabels("instructionGroups[0].instructions"))
+      .isEqualTo(ENGLISH_INSTRUCTIONS)
+    // The import creates a new draft, which does not belong to the exported recipe
+    assertThat(draft.getString("originId")).isNull()
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = ["flavormate", "nextcloud_cookbook"])
+  fun `images are exported and imported`(plugin: String) {
+    val draft = importFile(plugin, exportFile(plugin, createRecipeWithImage(token))).single()
+
+    val file = draft.getString("files[0].path")
+    givenToken(token).get("$file?resolution=Original").then().statusCode(200)
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = ["flavormate", "nextcloud_cookbook"])
+  fun `the order of ingredients is kept`(plugin: String) {
+    val labels = List(12) { "Ingredient $it" }
+    val recipeId = createRecipe(token, ingredients = labels.map { TestIngredient(it) })
+
+    val draft = importFile(plugin, exportFile(plugin, recipeId)).single()
+
+    assertThat(draft.sortedLabels("ingredientGroups[0].ingredients")).isEqualTo(labels)
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = ["flavormate", "ldJson", "nextcloud_cookbook"])
+  fun `recipes with a slash in their label are exported`(plugin: String) {
+    val recipeId = createRecipe(token, label = "Sweet/sour soup")
+
+    assertThat(unzip(exportFile(plugin, recipeId)).values).anyMatch { "Sweet/sour soup" in it }
+  }
+
+  @Test
+  fun `every imported file is only imported once`() {
+    val files =
+      listOf("First", "Second").map { exportFile("flavormate", createRecipe(token, label = it)) }
+
+    val drafts = importFile("flavormate", *files.toTypedArray())
+
+    assertThat(drafts.map { it.getString("label") }).containsExactlyInAnyOrder("First", "Second")
+  }
+
+  @Test
+  fun `ld+json exports contain one file for each recipe`() {
+    val recipes =
+      listOf(createRecipe(token, label = "First"), createRecipe(token, label = "Second"))
+
+    val files = unzip(exportFile("ldJson", *recipes.toTypedArray()))
+
+    assertThat(files.values.map { JsonPath(it).getString("name") })
+      .containsExactlyInAnyOrder("First", "Second")
+    assertThat(files.values.map { JsonPath(it).getString("'@type'") }).containsOnly("Recipe")
+  }
+
+  @Test
+  fun `exports need existing recipes`() {
+    export(token, "ldJson", "unknown").then().statusCode(404)
+    givenToken(token).post("/v3/import-export/import/ldJson").then().statusCode(400)
+  }
+
+  // Import
+
+  @ParameterizedTest
+  @CsvSource(
+    "en, 200 g flour, 200.0, gram, flour",
+    "en, 2 cups sugar, 2.0, cup, sugar",
+    "en, 1.5 kg potatoes, 1.5, kilogram, potatoes",
+    "en, ½ teaspoon salt, 0.5, teaspoon, salt",
+    "en, 1 ½ teaspoon salt, 1.5, teaspoon, salt",
+    "en, 2 eggs, 2.0, , eggs",
+    "en, 2 fresh eggs, 2.0, , fresh eggs",
+    "en, salt, , , salt",
+    "de, 2 EL Öl, 2.0, Esslöffel, Öl",
+    "'de', '1,5 kg Kartoffeln', 1.5, Kilogramm, Kartoffeln",
+    "de, 1 Päckchen Vanillezucker, 1.0, Päckchen, Vanillezucker",
+  )
+  fun `ingredients are split into amount, unit and label`(
+    language: String,
+    ingredient: String,
+    amount: Double?,
+    unit: String?,
+    label: String,
+  ) {
+    val draft = importLDJson(""""inLanguage": "$language", "recipeIngredient": ["$ingredient"]""")
+
+    val result = draft.getMap<String, Any?>("ingredientGroups[0].ingredients[0]")
+    assertThat((result["amount"] as Number?)?.toDouble()).isEqualTo(amount)
+    assertThat((result["unit"] as Map<*, *>?)?.get("labelSg")).isEqualTo(unit)
+    assertThat(result["label"]).isEqualTo(label)
+  }
+
+  @Test
+  fun `ld+json files are imported`() {
+    val draft =
+      importLDJson(
+        """
+        "name": "Vegan cake",
+        "inLanguage": "en",
+        "prepTime": "PT10M",
+        "recipeYield": "4 servings",
+        "recipeCategory": ["cakes", "unknown"],
+        "keywords": "Quick & Easy",
+        "suitableForDiet": "https://schema.org/VeganDiet",
+        "recipeInstructions": ["Mix", "Bake"]
+        """,
+      )
+
+    assertThat(draft.getString("label")).isEqualTo("Vegan cake")
+    assertThat(draft.getString("diet")).isEqualTo("Vegan")
+    assertThat(draft.getDouble("serving.amount")).isEqualTo(4.0)
+    assertThat(draft.getString("serving.label")).isEqualTo("servings")
+    assertThat(draft.getList<String>("categories.id")).containsExactly(CATEGORY_CAKES)
+    assertThat(draft.getList<String>("tags")).containsExactly("quick-easy")
+    assertThat(draft.sortedLabels("instructionGroups[0].instructions"))
+      .containsExactly("Mix", "Bake")
+  }
+
+  @Test
+  fun `invalid urls are not imported`() {
+    assertThat(importLDJson(""""url": "javascript:alert(1)"""").getString("url")).isNull()
+    assertThat(importLDJson(""""url": "https://example.org/soup"""").getString("url"))
+      .isEqualTo("https://example.org/soup")
+  }
+
+  @Test
+  fun `recipes are imported from websites`() {
+    val html =
+      """
+      <html><head>
+        <script type="application/ld+json">{"@type": "WebSite", "name": "Blog"}</script>
+        <script type="application/ld+json">
+          {"@graph": [{"@type": "Person", "name": "Jane"}, {"@type": "Recipe", "name": "Soup"}]}
+        </script>
+      </head><body>Soup</body></html>
+      """
+    val server = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0)
+    server.createContext("/") { exchange ->
+      exchange.responseHeaders.add("Content-Type", "text/html")
+      exchange.sendResponseHeaders(200, html.toByteArray().size.toLong())
+      exchange.responseBody.use { it.write(html.toByteArray()) }
+    }
+    server.start()
+
+    try {
+      val url = "http://localhost:${server.address.port}/soup"
+      val ids =
+        givenToken(token)
+          .multiPart("url", "$url?utm_source=test")
+          .post("/v3/import-export/import/ldJson")
+          .then()
+          .statusCode(200)
+          .extract()
+          .jsonPath()
+          .getList<String>("")
+
+      val draft = getDraft(token, ids.single())
+      assertThat(draft.getString("label")).isEqualTo("Soup")
+      assertThat(draft.getString("url")).isEqualTo(url)
+    } finally {
+      server.stop(0)
+    }
+  }
+
+  private fun export(
+    token: String,
+    plugin: String,
+    vararg recipeIds: String,
+  ): Response =
+    givenToken(token)
+      .apply { recipeIds.forEach { multiPart("recipe", it) } }
+      .post("/v3/import-export/export/$plugin")
+
+  private fun exportFile(
+    plugin: String,
+    vararg recipeIds: String,
+  ): File {
+    val content = export(token, plugin, *recipeIds).then().statusCode(200).extract().asByteArray()
+    return createTempFile(".zip").apply { writeBytes(content) }
+  }
+
+  /** Returns the created drafts */
+  private fun importFile(
+    plugin: String,
+    vararg files: File,
+  ): List<JsonPath> =
+    givenToken(token)
+      .apply { files.forEach { multiPart("file", it) } }
+      .post("/v3/import-export/import/$plugin")
+      .then()
+      .statusCode(200)
+      .extract()
+      .jsonPath()
+      .getList<String>("")
+      .map { getDraft(token, it) }
+
+  private fun importLDJson(fields: String): JsonPath =
+    importFile(
+        "ldJson",
+        createTempFile(".json").apply {
+          writeText("""{"@context": "https://schema.org", "@type": "Recipe", $fields}""")
+        },
+      )
+      .single()
+
+  private fun createTempFile(suffix: String): File =
+    File.createTempFile("import-export-test", suffix).apply { deleteOnExit() }
+
+  private fun unzip(file: File): Map<String, String> =
+    ZipInputStream(file.inputStream()).use { zip ->
+      generateSequence { zip.nextEntry }
+        .filter { !it.isDirectory }
+        .associate { it.name to zip.readBytes().decodeToString() }
+    }
+
+  private fun JsonPath.sortedLabels(path: String): List<Any?> =
+    getList<Map<String, Any?>>(path).sortedBy { it["index"] as Int }.map { it["label"] }
+
+  companion object {
+    private val ENGLISH_INSTRUCTIONS =
+      listOf(
+        "Mix the flour with the other ingredients in a large bowl",
+        "Bake the cake in the oven until it is golden brown",
+      )
+  }
+}

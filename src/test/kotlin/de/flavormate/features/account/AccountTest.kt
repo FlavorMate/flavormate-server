@@ -1,0 +1,123 @@
+/* Licensed under AGPLv3 2024 - 2026 */
+package de.flavormate.features.account
+
+import de.flavormate.shared.enums.FilePath
+import de.flavormate.shared.services.FileService
+import de.flavormate.testing.TestAccount
+import de.flavormate.testing.TestAccounts
+import de.flavormate.testing.TestImages
+import de.flavormate.testing.createRecipe
+import de.flavormate.testing.getJson
+import de.flavormate.testing.givenJson
+import de.flavormate.testing.givenToken
+import de.flavormate.testing.login
+import de.flavormate.testing.requestLogin
+import io.quarkus.test.junit.QuarkusTest
+import jakarta.inject.Inject
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+
+@QuarkusTest
+class AccountTest {
+  @Inject lateinit var accounts: TestAccounts
+
+  @Inject lateinit var fileService: FileService
+
+  private lateinit var account: TestAccount
+
+  private lateinit var token: String
+
+  private lateinit var otherToken: String
+
+  @BeforeEach
+  fun createAccounts() {
+    account = accounts.create()
+    token = login(account).access
+    otherToken = login(accounts.create()).access
+  }
+
+  @Test
+  fun `private details are only visible for the account itself`() {
+    val self = getJson(token, "/v3/accounts/self")
+    assertThat(self.getString("id")).isEqualTo(account.id)
+    assertThat(self.getString("email")).isEqualTo(account.email)
+
+    val fields = getJson(otherToken, "/v3/accounts/${account.id}").getMap<String, Any>("").keys
+    assertThat(fields).contains("id", "displayName").doesNotContain("email", "roles", "password")
+  }
+
+  @Test
+  fun `accounts can only be changed by themselves`() {
+    val form = mapOf("diet" to "Vegan", "email" to " new-${account.email} ")
+
+    givenJson(otherToken, form).put("/v3/accounts/${account.id}").then().statusCode(403)
+    givenJson(token, form).put("/v3/accounts/${account.id}").then().statusCode(204)
+
+    val self = getJson(token, "/v3/accounts/self")
+    assertThat(self.getString("diet")).isEqualTo("Vegan")
+    assertThat(self.getString("email")).isEqualTo("new-${account.email}")
+  }
+
+  @Test
+  fun `changing the password requires the old one`() {
+    val path = "/v3/accounts/${account.id}"
+
+    givenJson(token, mapOf("oldPassword" to "wrong", "newPassword" to "new-password"))
+      .put(path)
+      .then()
+      .statusCode(409)
+    requestLogin(account.username, account.password).then().statusCode(200)
+
+    givenJson(token, mapOf("oldPassword" to account.password, "newPassword" to "new-password"))
+      .put(path)
+      .then()
+      .statusCode(204)
+    requestLogin(account.username, account.password).then().statusCode(401)
+    requestLogin(account.username, "new-password").then().statusCode(200)
+  }
+
+  @Test
+  fun `lists the recipes of an account`() {
+    val recipeId = createRecipe(token)
+    createRecipe(otherToken)
+
+    assertThat(
+        getJson(otherToken, "/v3/accounts/${account.id}/recipes").getList<String>("data.id"),
+      )
+      .containsExactly(recipeId)
+  }
+
+  // A single test, because creating all sizes of an avatar takes several seconds
+  @Test
+  fun `avatars can be replaced and deleted by their account only`() {
+    val path = "/v3/accounts/${account.id}/avatar"
+    val first = uploadAvatar()
+
+    givenToken(otherToken).multiPart("file", TestImages.create()).post(path).then().statusCode(403)
+    givenToken(otherToken).delete(path).then().statusCode(403)
+    assertThat(fileService.readPath(FilePath.AccountAvatar, first)).exists()
+
+    val second = uploadAvatar()
+    assertThat(second).isNotEqualTo(first)
+    assertThat(fileService.readPath(FilePath.AccountAvatar, first)).doesNotExist()
+    givenToken(otherToken)
+      .get("$path/$second?resolution=P64")
+      .then()
+      .statusCode(200)
+      .contentType("image/webp")
+
+    givenToken(token).delete(path).then().statusCode(200)
+    assertThat(getJson(token, "/v3/accounts/self").getString("avatar")).isNull()
+    assertThat(fileService.readPath(FilePath.AccountAvatar, second)).doesNotExist()
+  }
+
+  private fun uploadAvatar(): String {
+    givenToken(token)
+      .multiPart("file", TestImages.create())
+      .post("/v3/accounts/${account.id}/avatar")
+      .then()
+      .statusCode(204)
+    return getJson(token, "/v3/accounts/self").getString("avatar.id")
+  }
+}

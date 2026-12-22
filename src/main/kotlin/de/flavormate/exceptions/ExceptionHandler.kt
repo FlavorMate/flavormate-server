@@ -59,7 +59,11 @@ class ValidationExceptionHandler : ExceptionMapper<ConstraintViolationException>
         message = message,
       )
 
-    val response = Response.status(status).entity(data).build()
+    val response =
+      Response.status(status)
+        .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON)
+        .entity(data)
+        .build()
 
     return response
   }

@@ -53,7 +53,7 @@ class RecipeCron(
     recipe.description = trimmedDesc
     repository.persist(recipe)
     Log.info(
-      "Recipe ${recipe.label} (${recipe.id}) had an unoptimized description and was optimized"
+      "Recipe ${recipe.label} (${recipe.id}) had an unoptimized description and was optimized",
     )
   }
 
@@ -66,7 +66,7 @@ class RecipeCron(
   private fun cleanRecipeUrl(recipe: RecipeEntity) {
     val origUrl = recipe.url ?: return
 
-    val cleanUrl = runCatching { URLUtils.cleanURL(origUrl).toString() }.getOrNull()
+    val cleanUrl = URLUtils.cleanURLOrNull(origUrl)
 
     if (cleanUrl == origUrl) return
 

@@ -21,12 +21,12 @@ class SearchRepository : PanacheRepositoryBase<SearchEntity, String> {
       """
       lower(label) like ?1
       and (
-           source <> 'book'
+           source <> ?5
            or bookVisible = true
            or bookOwnedBy = ?2
       )
       and (
-          source <> 'category'
+          source <> ?6
           or categoryLanguage = ?3
       )
 
@@ -39,6 +39,8 @@ class SearchRepository : PanacheRepositoryBase<SearchEntity, String> {
       ownerId,
       language,
       filter,
+      SearchFilter.Book,
+      SearchFilter.Category,
     )
   }
 }
