@@ -22,6 +22,7 @@ import de.flavormate.testing.publishDraft
 import de.flavormate.testing.uploadDraftImage
 import io.quarkus.test.junit.QuarkusTest
 import jakarta.inject.Inject
+import java.time.Duration
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -102,7 +103,7 @@ class CoverServiceTest {
     val newest = addRecipe()
     deleteImage(getRecipe(token, newest).getString("cover.id"))
 
-    fileCron.run()
+    fileCron.clean(Duration.ZERO)
 
     assertThat(getRecipe(token, newest).getString("cover")).isNull()
     assertCovers(older)
@@ -119,7 +120,7 @@ class CoverServiceTest {
     assertThat(second).isNotEqualTo(first)
     deleteImage(second)
 
-    fileCron.run()
+    fileCron.clean(Duration.ZERO)
 
     assertThat(getRecipe(token, recipe).getString("cover.id")).isEqualTo(first)
     assertCovers(recipe)

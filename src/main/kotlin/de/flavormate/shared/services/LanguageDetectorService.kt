@@ -12,6 +12,8 @@ class LanguageDetectorService {
     OptimaizeLangDetector().loadModels(Language.entries.mapToSet { it.value })
   }
 
+  // The detector keeps the text it is working on, so it can handle only one at a time
+  @Synchronized
   fun getLanguage(input: String): Language? {
     val result = detector.detect(input)
 

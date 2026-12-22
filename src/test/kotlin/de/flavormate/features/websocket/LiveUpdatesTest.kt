@@ -1,0 +1,94 @@
+/* Licensed under AGPLv3 2024 - 2026 */
+package de.flavormate.features.websocket
+
+import de.flavormate.testing.TestAccount
+import de.flavormate.testing.TestAccounts
+import de.flavormate.testing.awaitLiveUpdate
+import de.flavormate.testing.createBook
+import de.flavormate.testing.createDraft
+import de.flavormate.testing.createRecipe
+import de.flavormate.testing.fillDraft
+import de.flavormate.testing.getJson
+import de.flavormate.testing.givenToken
+import de.flavormate.testing.login
+import de.flavormate.testing.publishDraft
+import de.flavormate.testing.uploadDraftImage
+import io.quarkus.test.junit.QuarkusTest
+import jakarta.inject.Inject
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+
+/** Clients load the content as soon as they get a message, so the change has to be visible */
+@QuarkusTest
+class LiveUpdatesTest {
+  @Inject lateinit var accounts: TestAccounts
+
+  private lateinit var account: TestAccount
+
+  private lateinit var token: String
+
+  @BeforeEach
+  fun createAccount() {
+    account = accounts.create()
+    token = login(account).access
+  }
+
+  @Test
+  fun `published recipes are visible with their image`() {
+    val draftId = createDraft(token)
+    fillDraft(token, draftId)
+    uploadDraftImage(token, draftId)
+
+    val (message, status) =
+      awaitLiveUpdate(
+        token,
+        "/v3/websocket/common",
+        onMessage = {
+          val path =
+            getJson(token, "/v3/accounts/${account.id}/recipes").getString("data[0].cover.path")
+          givenToken(token).get("$path?resolution=Original").statusCode
+        },
+      ) {
+        publishDraft(token, draftId)
+      }
+
+    assertThat(message).isEqualTo("NewRecipes")
+    assertThat(status).isEqualTo(200)
+  }
+
+  @Test
+  fun `deleted recipes are gone`() {
+    val recipeId = createRecipe(token)
+
+    val (message, status) =
+      awaitLiveUpdate(
+        token,
+        "/v3/websocket/common",
+        onMessage = { givenToken(token).get("/v3/recipes/$recipeId?language=en").statusCode },
+      ) {
+        givenToken(token).delete("/v3/recipes/$recipeId").then().statusCode(200)
+      }
+
+    assertThat(message).isEqualTo("NewRecipes")
+    assertThat(status).isEqualTo(404)
+  }
+
+  @Test
+  fun `books contain added recipes`() {
+    val recipeId = createRecipe(token)
+    val bookId = createBook(token)
+
+    val (message, recipes) =
+      awaitLiveUpdate(
+        token,
+        "/v3/websocket/book/$bookId",
+        onMessage = { getJson(token, "/v3/books/$bookId/recipes").getList<String>("data.id") },
+      ) {
+        givenToken(token).put("/v3/books/$bookId/recipes/$recipeId").then().statusCode(204)
+      }
+
+    assertThat(message).isEqualTo("Updated")
+    assertThat(recipes).containsExactly(recipeId)
+  }
+}

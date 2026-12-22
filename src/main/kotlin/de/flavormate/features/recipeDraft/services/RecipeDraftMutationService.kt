@@ -368,7 +368,9 @@ class RecipeDraftMutationService(
 
     recipeDraftRepository.deleteById(id)
 
-    connections.sendMessage(CommonWebSocketType.NewRecipes)
+    transactionService.pendingOperations.add {
+      connections.sendMessage(CommonWebSocketType.NewRecipes)
+    }
 
     return recipe.id
   }

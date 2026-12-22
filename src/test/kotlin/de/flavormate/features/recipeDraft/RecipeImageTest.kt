@@ -26,9 +26,14 @@ import de.flavormate.testing.uploadDraftImage
 import io.quarkus.narayana.jta.QuarkusTransaction
 import io.quarkus.test.junit.QuarkusTest
 import jakarta.inject.Inject
+import java.nio.file.Path
+import java.nio.file.attribute.FileTime
+import java.time.Duration
+import java.time.Instant
 import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteExisting
 import kotlin.io.path.exists
+import kotlin.io.path.setLastModifiedTime
 import kotlin.io.path.writeText
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
@@ -202,7 +207,7 @@ class RecipeImageTest {
     while (broken in pendingImages() && runs++ < 20) imageCron.generateThumbnails()
     assertThat(pendingImages()).doesNotContain(broken)
 
-    fileCron.run()
+    fileCron.clean(Duration.ZERO)
     assertThat(pendingImages()).contains(broken)
   }
 
@@ -220,13 +225,39 @@ class RecipeImageTest {
     val brokenFile = getRecipe(token, broken).getString("cover.id")
     fileService.readPath(FilePath.Recipe, brokenFile).toFile().deleteRecursively()
 
-    fileCron.run()
+    fileCron.clean(Duration.ZERO)
 
     assertThat(fileService.readPath(FilePath.Recipe, orphan)).doesNotExist()
     assertThat(fileService.original(FilePath.Recipe, intactFile)).exists()
     assertThat(getRecipe(token, intact).getList<String>("files.id")).containsExactly(intactFile)
     assertThat(getRecipe(token, broken).getList<Any>("files")).isEmpty()
   }
+
+  /** An upload creates the folder before the entry is saved, publishing a draft afterwards */
+  @Test
+  fun `the file job keeps what was just created`() {
+    val new = createFolder(newId())
+    val old = createFolder(newId())
+    old.setLastModifiedTime(FileTime.from(Instant.now().minus(Duration.ofHours(2))))
+    val recipe = createRecipeWithImage(token)
+    val fileId = getRecipe(token, recipe).getString("cover.id")
+    fileService.readPath(FilePath.Recipe, fileId).toFile().deleteRecursively()
+    val draftId = createDraft(token)
+    val draftFileId = uploadDraftImage(token, draftId)
+    fileService.original(FilePath.RecipeDraft, draftFileId).deleteExisting()
+
+    fileCron.run()
+
+    assertThat(new).exists()
+    assertThat(old).doesNotExist()
+    assertThat(getRecipe(token, recipe).getList<String>("files.id")).containsExactly(fileId)
+    assertThat(getDraft(token, draftId).getList<String>("files.id")).containsExactly(draftFileId)
+  }
+
+  private fun createFolder(id: String): Path =
+    fileService.readPath(FilePath.Recipe, id).createDirectories().also {
+      it.resolve("original.webp").writeText("image")
+    }
 
   @Test
   fun `the file job removes all entries without an image in one run`() {
@@ -235,7 +266,7 @@ class RecipeImageTest {
       fileService.original(FilePath.RecipeDraft, uploadDraftImage(token, draftId)).deleteExisting()
     }
 
-    fileCron.run()
+    fileCron.clean(Duration.ZERO)
 
     assertThat(getDraft(token, draftId).getList<Any>("files")).isEmpty()
   }

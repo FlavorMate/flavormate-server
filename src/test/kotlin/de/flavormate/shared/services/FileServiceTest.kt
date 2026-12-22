@@ -6,8 +6,13 @@ import de.flavormate.exceptions.FNotFoundException
 import de.flavormate.shared.enums.FilePath
 import java.io.ByteArrayOutputStream
 import java.nio.file.Path
+import java.nio.file.attribute.FileTime
+import java.time.Duration
+import java.time.Instant
 import kotlin.io.path.exists
+import kotlin.io.path.getLastModifiedTime
 import kotlin.io.path.readText
+import kotlin.io.path.setLastModifiedTime
 import kotlin.io.path.writeText
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
@@ -65,6 +70,18 @@ class FileServiceTest {
 
     assertThat(service.readPath(FilePath.Recipe, newId).resolve("a.txt").readText())
       .isEqualTo("content")
+  }
+
+  @Test
+  fun `copied folders count as new`() {
+    val newId = "12345600-0000-4000-8000-000000000000"
+    val old = FileTime.from(Instant.now().minus(Duration.ofDays(1)))
+    service.createPath(FilePath.Recipe, id).setLastModifiedTime(old)
+
+    service.copyFolder(FilePath.Recipe, id, FilePath.RecipeDraft, newId)
+
+    assertThat(service.readPath(FilePath.RecipeDraft, newId).getLastModifiedTime())
+      .isGreaterThan(old)
   }
 
   @Test

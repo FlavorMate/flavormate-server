@@ -61,8 +61,7 @@ Other changes send nothing. In particular, a client does not learn that a book w
 
 ## What a client has to handle
 
-- **A message can arrive slightly before the change is visible.** If the content looks unchanged, load it again after a
-  moment.
+- **The change is already visible when the message arrives**, so load the content immediately.
 - **Connections break**, for example when the server restarts or a proxy closes idle ones. Connect again, and load the
   content once afterwards, because missed messages are not repeated.
 - **Use a fresh access token to connect.** An open connection stays open after its token has expired.

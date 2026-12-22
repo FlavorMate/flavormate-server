@@ -4,6 +4,7 @@ package de.flavormate.features.story
 import de.flavormate.testing.IsolatedEnvironmentResource.Companion.ADMIN_PASSWORD
 import de.flavormate.testing.IsolatedEnvironmentResource.Companion.ADMIN_USERNAME
 import de.flavormate.testing.TestAccounts
+import de.flavormate.testing.awaitLiveUpdate
 import de.flavormate.testing.createRecipe
 import de.flavormate.testing.getJson
 import de.flavormate.testing.givenJson
@@ -32,6 +33,8 @@ class StoryTest {
 
   private lateinit var otherToken: String
 
+  private lateinit var storyId: String
+
   @BeforeEach
   fun createAccounts() {
     token = login(accounts.create()).access
@@ -54,6 +57,40 @@ class StoryTest {
     assertThat(getJson(otherToken, "/v3/stories/search?query=$label").getList<String>("data.id"))
       .containsExactly(storyId)
     givenToken(token).get("/v3/story-drafts/$draftId").then().statusCode(404)
+  }
+
+  @Test
+  fun `clients are notified after a story was published or deleted`() {
+    val draftId = createDraft()
+    updateDraft(
+      draftId,
+      "label" to "Story",
+      "content" to "Once upon a time",
+      "recipe" to createRecipe(token),
+    )
+
+    fun status(path: String) = givenToken(token).get(path).statusCode
+
+    // The draft is deleted when it is published
+    val published =
+      awaitLiveUpdate(
+        token,
+        "/v3/websocket/common",
+        onMessage = { status("/v3/story-drafts/$draftId") },
+      ) {
+        storyId = publish(draftId)
+      }
+    val deleted =
+      awaitLiveUpdate(
+        token,
+        "/v3/websocket/common",
+        onMessage = { status("/v3/stories/$storyId") },
+      ) {
+        givenToken(token).delete("/v3/stories/$storyId").then().statusCode(200)
+      }
+
+    assertThat(published).isEqualTo("NewStories" to 404)
+    assertThat(deleted).isEqualTo("NewStories" to 404)
   }
 
   @Test

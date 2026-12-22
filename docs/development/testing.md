@@ -93,7 +93,8 @@ A new setting that points to a folder, a file or an external service has to be o
 
 `src/test/resources/application.yaml` overrides the normal configuration:
 
-- **Scheduled jobs do not run.** Inject the job and call it, e.g. `highlightCron.run()`.
+- **Scheduled jobs do not run.** Inject the job and call it, e.g. `highlightCron.run()`. The files job skips everything
+  that is new, `fileCron.clean(Duration.ZERO)` does not.
 - **Imports can only access the internet and `localhost`.** Use `127.0.0.1` to test a blocked address.
 - **Mails are not sent.** `MockMailbox` collects them.
 - **Stories and Open Food Facts are off**, all other features are on.

@@ -50,6 +50,8 @@ exception becomes a `500` with a generic message.
 
 Images are stored below `FLAVORMATE_PATHS_FILES`, in nested folders derived from the ID of the image. File changes that
 must match the database go through `TransactionService`, which runs them only after the transaction was committed.
+[Live updates](../api/live-updates.md) are sent the same way, after the files, so that clients can load the change
+immediately.
 
 An upload stores only the original. `ImageCron` creates the smaller versions shortly afterwards.
 

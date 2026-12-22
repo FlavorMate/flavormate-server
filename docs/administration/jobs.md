@@ -17,6 +17,9 @@ The server runs these jobs by itself. Times are in the time zone of the server, 
     It compares the files folder with the database. Never start a server whose database does not belong to its files
     folder. See [Backup](backup.md#restore-a-backup) for the safe order when restoring.
 
+The files job skips folders and database entries that are less than an hour old, because an upload or import could still be
+running. What is left over from a failed upload is therefore deleted in one of the next runs.
+
 Until the images job has processed an upload, the server delivers the original image in every size. An image that cannot be
 processed is tried 5 times, always after the images that have not failed yet. The files job allows 5 more attempts, in case the cause
 was temporary, such as a full disk.

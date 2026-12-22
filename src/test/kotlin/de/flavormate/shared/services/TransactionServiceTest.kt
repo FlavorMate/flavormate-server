@@ -27,6 +27,17 @@ class TransactionServiceTest {
   }
 
   @Test
+  fun `a failed operation does not stop the others`() {
+    QuarkusTransaction.requiringNew().run {
+      service.initialize()
+      service.pendingOperations.add { error("failed") }
+      service.pendingOperations.add { executions++ }
+    }
+
+    assertThat(executions).isEqualTo(1)
+  }
+
+  @Test
   fun `drops pending operations on a rollback`() {
     assertThatThrownBy {
         QuarkusTransaction.requiringNew().run {

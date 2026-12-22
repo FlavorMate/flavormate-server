@@ -21,8 +21,12 @@ import io.quarkus.runtime.Startup
 import io.quarkus.scheduler.Scheduled
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.transaction.Transactional
+import java.nio.file.DirectoryNotEmptyException
 import java.nio.file.Files
 import java.nio.file.Path
+import java.time.Duration
+import java.time.LocalDateTime
+import java.time.ZoneId
 import kotlin.io.path.*
 import org.apache.commons.io.FileUtils
 
@@ -31,6 +35,9 @@ import org.apache.commons.io.FileUtils
  *
  * Deletes folders that no database entry refers to as well as entries without files, and creates
  * the image sizes of old entries. Covers whose image was deleted are replaced.
+ *
+ * New folders and entries are skipped for an hour. Images are saved before or after their entry, so
+ * one of them can be missing for a moment, and for longer during a large import.
  *
  * **This deletes real images if the database is empty or belongs to another files folder.** Restore
  * the database before starting the server, and never point tests at the files of a real server.
@@ -43,26 +50,29 @@ class FileCron(
   private val fileRecipeRepository: RecipeFileRepository,
   private val fileRecipeDraftRepository: RecipeDraftFileRepository,
 ) {
-  @Scheduled(cron = "5 0 0 * * ?")
-  @Startup
-  fun run() {
+  @Scheduled(cron = "5 0 0 * * ?") @Startup fun run() = clean(MIN_AGE)
+
+  /** @param minAge Folders and entries that are younger stay untouched. */
+  fun clean(minAge: Duration) {
+    val createdBefore = LocalDateTime.now().minus(minAge)
+
     Log.info("Start deleting empty or orphan folders")
 
-    cleanCategory(FilePath.AccountAvatar, fileAccountRepository)
+    cleanCategory(FilePath.AccountAvatar, fileAccountRepository, createdBefore)
 
-    cleanCategory(FilePath.Recipe, fileRecipeRepository)
+    cleanCategory(FilePath.Recipe, fileRecipeRepository, createdBefore)
 
-    cleanCategory(FilePath.RecipeDraft, fileRecipeDraftRepository)
+    cleanCategory(FilePath.RecipeDraft, fileRecipeDraftRepository, createdBefore)
 
     Log.info("Finished deleting empty or orphan folders")
 
     Log.info("Start deleting missing db entries")
 
-    cleanAvatarTable(FilePath.AccountAvatar, fileAccountRepository)
+    cleanAvatarTable(FilePath.AccountAvatar, fileAccountRepository, createdBefore)
 
-    cleanRecipeTable(FilePath.Recipe, fileRecipeRepository)
+    cleanRecipeTable(FilePath.Recipe, fileRecipeRepository, createdBefore)
 
-    cleanRecipeDraftTable(FilePath.RecipeDraft, fileRecipeDraftRepository)
+    cleanRecipeDraftTable(FilePath.RecipeDraft, fileRecipeDraftRepository, createdBefore)
 
     Log.info("Finished deleting missing db entries")
 
@@ -89,45 +99,58 @@ class FileCron(
   fun cleanCategory(
     prefix: FilePath,
     repository: CRepository<*>,
+    createdBefore: LocalDateTime,
   ) {
     val path = fileService.rootPath(prefix)
     path.createDirectories()
 
-    executeFolder(path, 0) { segment1 ->
-      executeFolder(segment1, 1) { segment2 ->
-        executeFolder(segment2, 2) { recipe ->
-          val exists = repository.existsById(recipe.fileName.toString())
-          if (!exists) {
-            deleteFolder(recipe)
+    for (segment1 in listFolders(path)) {
+      executeFolder(segment1, createdBefore) { segment2 ->
+        executeFolder(segment2, createdBefore) { folder ->
+          if (isOld(folder, createdBefore) && !repository.existsById(folder.fileName.toString())) {
+            deleteFolder(folder)
           }
         }
       }
     }
 
-    for (id in repository.findIds()) {
+    for (id in repository.findIdsCreatedBefore(createdBefore)) {
       if (!fileService.readPath(prefix, id).exists()) {
         repository.deleteById(id)
       }
     }
   }
 
-  fun executeFolder(
+  /** Calls [callback] for all subfolders and deletes the [folder] if none of them is left */
+  private fun executeFolder(
     folder: Path,
-    level: Int,
+    createdBefore: LocalDateTime,
     callback: (Path) -> Unit,
   ) {
-    var subFolders = Files.list(folder).filter(Files::isDirectory).toList()
+    // Has to be checked first, because deleting a subfolder changes the date
+    val isOld = isOld(folder, createdBefore)
 
-    subFolders.forEach { callback(it) }
+    listFolders(folder).forEach { callback(it) }
 
-    if (level == 0) return
-
-    subFolders = Files.list(folder).filter(Files::isDirectory).toList()
-
-    if (subFolders.isEmpty()) {
-      deleteFolder(folder)
+    if (isOld && listFolders(folder).isEmpty()) {
+      try {
+        // Not recursive, because an upload could add its folder at this moment
+        folder.deleteExisting()
+      } catch (_: DirectoryNotEmptyException) {
+        Log.debug("Keeping folder ${folder.absolutePathString()}, which is not empty")
+      }
     }
   }
+
+  private fun listFolders(folder: Path): List<Path> =
+    Files.list(folder).use { files -> files.filter(Files::isDirectory).toList() }
+
+  private fun isOld(
+    folder: Path,
+    createdBefore: LocalDateTime,
+  ): Boolean =
+    LocalDateTime.ofInstant(folder.getLastModifiedTime().toInstant(), ZoneId.systemDefault())
+      .isBefore(createdBefore)
 
   fun deleteFolder(folder: Path) {
     Log.info("Deleting empty folder: ${folder.absolutePathString()}")
@@ -138,8 +161,9 @@ class FileCron(
   fun cleanAvatarTable(
     prefix: FilePath,
     repository: AccountFileRepository,
+    createdBefore: LocalDateTime,
   ) {
-    repository.findAll().list().forEach { data ->
+    repository.find("createdOn < ?1", createdBefore).list().forEach { data ->
       // Check filesystem existence outside the main logic if possible
       val path = fileService.readPath(prefix, data.id)
       val isNonExistent =
@@ -160,8 +184,9 @@ class FileCron(
   fun cleanRecipeTable(
     prefix: FilePath,
     repository: RecipeFileRepository,
+    createdBefore: LocalDateTime,
   ) {
-    repository.findAll().list().forEach { data ->
+    repository.find("createdOn < ?1", createdBefore).list().forEach { data ->
       // Check filesystem existence outside the main logic if possible
       val path = fileService.readPath(prefix, data.id)
       val isNonExistent =
@@ -181,8 +206,9 @@ class FileCron(
   fun cleanRecipeDraftTable(
     prefix: FilePath,
     repository: RecipeDraftFileRepository,
+    createdBefore: LocalDateTime,
   ) {
-    repository.findAll().list().forEach { data ->
+    repository.find("createdOn < ?1", createdBefore).list().forEach { data ->
       // Check filesystem existence outside the main logic if possible
       val path = fileService.readPath(prefix, data.id)
       val isNonExistent =
@@ -267,5 +293,9 @@ class FileCron(
         .forEach { it.deleteExisting() }
       file.schema = 2
     }
+  }
+
+  private companion object {
+    val MIN_AGE: Duration = Duration.ofHours(1)
   }
 }

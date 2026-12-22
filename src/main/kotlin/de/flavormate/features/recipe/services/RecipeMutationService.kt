@@ -49,7 +49,9 @@ class RecipeMutationService(
       }
     }
 
-    connections.sendMessage(CommonWebSocketType.NewRecipes)
+    transactionService.pendingOperations.add {
+      connections.sendMessage(CommonWebSocketType.NewRecipes)
+    }
 
     val deleted = recipeRepository.deleteById(id)
 

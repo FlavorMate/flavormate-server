@@ -1,0 +1,55 @@
+/* Licensed under AGPLv3 2024 - 2026 */
+package de.flavormate.testing
+
+import io.restassured.RestAssured
+import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.WebSocket
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CompletionStage
+import java.util.concurrent.TimeUnit
+
+/**
+ * Connects to a WebSocket, runs [action] and returns the first message together with the result of
+ * [onMessage], which is called as soon as the message arrives.
+ */
+fun <T> awaitLiveUpdate(
+  token: String,
+  path: String,
+  onMessage: () -> T,
+  action: () -> Unit,
+): Pair<String, T> {
+  val result = CompletableFuture<Pair<String, T>>()
+  val listener =
+    object : WebSocket.Listener {
+      override fun onText(
+        webSocket: WebSocket,
+        data: CharSequence,
+        last: Boolean,
+      ): CompletionStage<*>? {
+        if (!result.isDone) {
+          runCatching { data.toString() to onMessage() }
+            .onSuccess(result::complete)
+            .onFailure(result::completeExceptionally)
+        }
+        return null
+      }
+    }
+
+  HttpClient.newHttpClient().use { client ->
+    val webSocket =
+      client
+        .newWebSocketBuilder()
+        .header("Authorization", "Bearer $token")
+        .buildAsync(URI("ws://localhost:${RestAssured.port}$path"), listener)
+        .get(5, TimeUnit.SECONDS)
+    // Messages are delivered one after the other
+    webSocket.request(10)
+    try {
+      action()
+      return result.get(10, TimeUnit.SECONDS)
+    } finally {
+      webSocket.abort()
+    }
+  }
+}

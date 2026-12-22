@@ -9,6 +9,7 @@ import de.flavormate.features.recipe.repositories.RecipeRepository
 import de.flavormate.features.websocket.services.BookWebSocketService
 import de.flavormate.shared.services.AuthorizationDetails
 import de.flavormate.shared.services.CoverService
+import de.flavormate.shared.services.TransactionService
 import jakarta.enterprise.context.RequestScoped
 
 @RequestScoped
@@ -18,8 +19,11 @@ class BookIdMutationService(
   private val authorizationDetails: AuthorizationDetails,
   private val connectionService: BookWebSocketService,
   private val coverService: CoverService,
+  private val transactionService: TransactionService,
 ) {
   fun putBooksIdSubscriber(id: String) {
+    transactionService.initialize()
+
     val book = bookRepository.findById(id) ?: throw FNotFoundException(message = "Book not found!")
 
     val self = authorizationDetails.accountRequired
@@ -32,13 +36,17 @@ class BookIdMutationService(
 
     bookRepository.persist(book)
 
-    connectionService.sendMessage(id)
+    transactionService.pendingOperations.add {
+      connectionService.sendMessage(id)
+    }
   }
 
   fun putBooksIdRecipe(
     bookId: String,
     recipeId: String,
   ) {
+    transactionService.initialize()
+
     val book =
       bookRepository.findById(bookId) ?: throw FNotFoundException(message = "Book not found!")
 
@@ -55,7 +63,9 @@ class BookIdMutationService(
 
     coverService.updateCovers()
 
-    connectionService.sendMessage(bookId)
+    transactionService.pendingOperations.add {
+      connectionService.sendMessage(bookId)
+    }
   }
 
   fun deleteBooksId(id: String): Boolean {

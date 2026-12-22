@@ -70,6 +70,7 @@ class FileService(
     val oldPath = readPath(oldPrefix, oldUuid)
     val newPath = createPath(newPrefix, newUuid)
 
-    FileUtils.copyDirectory(oldPath.toFile(), newPath.toFile())
+    // Without the dates of the original, FileCron would otherwise delete the copy as an old folder
+    FileUtils.copyDirectory(oldPath.toFile(), newPath.toFile(), false)
   }
 }

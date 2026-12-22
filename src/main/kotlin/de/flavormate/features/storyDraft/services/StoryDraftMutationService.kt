@@ -13,6 +13,7 @@ import de.flavormate.features.storyDraft.repositories.StoryDraftRepository
 import de.flavormate.features.websocket.enums.CommonWebSocketType
 import de.flavormate.features.websocket.services.CommonWebSocketService
 import de.flavormate.shared.services.AuthorizationDetails
+import de.flavormate.shared.services.TransactionService
 import jakarta.enterprise.context.RequestScoped
 import kotlin.jvm.optionals.getOrNull
 
@@ -23,6 +24,7 @@ class StoryDraftMutationService(
   private val storyDraftRepository: StoryDraftRepository,
   private val authorizationDetails: AuthorizationDetails,
   private val connections: CommonWebSocketService,
+  private val transactionService: TransactionService,
 ) {
   fun postStoryDrafts(): String {
     val self = authorizationDetails.accountRequired
@@ -69,6 +71,8 @@ class StoryDraftMutationService(
   }
 
   fun postStoryDraftsId(id: String): String {
+    transactionService.initialize()
+
     val draftEntity =
       storyDraftRepository.findById(id)
         ?: throw FNotFoundException(message = "Story draft not found!")
@@ -99,7 +103,9 @@ class StoryDraftMutationService(
     storyDraftRepository.deleteById(id)
 
     // Refreshes the frontend stories list
-    connections.sendMessage(CommonWebSocketType.NewStories)
+    transactionService.pendingOperations.add {
+      connections.sendMessage(CommonWebSocketType.NewStories)
+    }
 
     return story.id
   }

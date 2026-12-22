@@ -29,8 +29,15 @@ class HighlightCron(
 
   @Scheduled(cron = "0 0 0 * * ?")
   @Startup
-  @Transactional
   fun run() {
+    updateHighlights()
+
+    connections.sendMessage(CommonWebSocketType.NewHighlights)
+  }
+
+  /** Has its own transaction, so that it is committed before clients are notified */
+  @Transactional
+  fun updateHighlights() {
     for (diet in Diet.entries) {
       Log.info("Generating highlights for $diet")
       generateHighlightsByDiet(diet)
@@ -40,8 +47,6 @@ class HighlightCron(
       val deletedHighlights = deleteHighlightsByDiet(diet)
       Log.info("Deleted old $deletedHighlights highlights for $diet")
     }
-
-    connections.sendMessage(CommonWebSocketType.NewHighlights)
   }
 
   private fun deleteHighlightsByDiet(diet: Diet): Long {
