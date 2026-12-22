@@ -61,10 +61,10 @@ The following properties have been added:
 
 **Auth - JWT - OIDC**
 
-|                  new property                   | required |                                                       note                                                       |
-|-------------------------------------------------|----------|------------------------------------------------------------------------------------------------------------------|
-| `FLAVORMATE_AUTH_OIDC[*]_CLIENT_SECRET`         | no       | Adds a secret for the given oidc provider                                                                        |
-| `FLAVORMATE_AUTH_OIDC[*]_REDIRECT_URI_OVERRIDE` | no       | Replaces the oauth callback address `flavormate://oauth` with `${FLAVORMATE_SERVER_URL}/v3/oidc/mobile-redirect` |
+|                  new property                   | required |                                                                            note                                                                             |
+|-------------------------------------------------|----------|-------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `FLAVORMATE_AUTH_OIDC[*]_CLIENT_SECRET`         | no       | Adds a secret for the given oidc provider                                                                                                                   |
+| `FLAVORMATE_AUTH_OIDC[*]_REDIRECT_URI_OVERRIDE` | no       | Replaces the oauth callback address `flavormate://oauth` with `${FLAVORMATE_SERVER_URL}/v3/oidc2/mobile-redirect` (`/v3/oidc/mobile-redirect` before 3.4.0) |
 
 </details>
 
@@ -456,15 +456,15 @@ Some providers (e.g. Google) require redirect uri override set to `true`, becaus
 
 This section represents an array. Please change the index inside the `[]` - starting at 0
 
-|                      Key                      | Required |                                                                   Description                                                                   |                     Example                     | Default |
-|-----------------------------------------------|----------|-------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------|---------|
-| FLAVORMATE_AUTH_OIDC[0]_NAME                  | -        | The name the Provider should have                                                                                                               | `Authentik`                                     | -       |
-| FLAVORMATE_AUTH_OIDC[0]_ID                    | -        | The id the Provider should have                                                                                                                 | `authentik`                                     | -       |
-| FLAVORMATE_AUTH_OIDC[0]_URL                   | -        | The provided openid url                                                                                                                         | `https://example.com/application/o/flavormate/` | -       |
-| FLAVORMATE_AUTH_OIDC[0]_CLIENT_ID             | -        | The provided client id                                                                                                                          | `foo-client-id`                                 | -       |
-| FLAVORMATE_AUTH_OIDC[0]_CLIENT_SECRET         | -        | The provided client secret                                                                                                                      | `bar-client-secret`                             | -       |
-| FLAVORMATE_AUTH_OIDC[0]_ICON                  | -        | The icon that should be displayed. Path is relative to `FLAVORMATE_PATHS_PROVIDERS`                                                             | `authentik.png`                                 | -       |
-| FLAVORMATE_AUTH_OIDC[0]_REDIRECT_URI_OVERRIDE | -        | Replaces the oauth callback address `flavormate://oauth` with `${FLAVORMATE_SERVER_URL}/v3/oidc/mobile-redirect` </br> (needed for e.g. Google) | `true`                                          | `false` |
+|                      Key                      | Required |                                                                   Description                                                                    |                     Example                     | Default |
+|-----------------------------------------------|----------|--------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------|---------|
+| FLAVORMATE_AUTH_OIDC[0]_NAME                  | -        | The name the Provider should have                                                                                                                | `Authentik`                                     | -       |
+| FLAVORMATE_AUTH_OIDC[0]_ID                    | -        | The id the Provider should have                                                                                                                  | `authentik`                                     | -       |
+| FLAVORMATE_AUTH_OIDC[0]_URL                   | -        | The provided openid url                                                                                                                          | `https://example.com/application/o/flavormate/` | -       |
+| FLAVORMATE_AUTH_OIDC[0]_CLIENT_ID             | -        | The provided client id                                                                                                                           | `foo-client-id`                                 | -       |
+| FLAVORMATE_AUTH_OIDC[0]_CLIENT_SECRET         | -        | The provided client secret                                                                                                                       | `bar-client-secret`                             | -       |
+| FLAVORMATE_AUTH_OIDC[0]_ICON                  | -        | The icon that should be displayed. Path is relative to `FLAVORMATE_PATHS_PROVIDERS`                                                              | `authentik.png`                                 | -       |
+| FLAVORMATE_AUTH_OIDC[0]_REDIRECT_URI_OVERRIDE | -        | Replaces the oauth callback address `flavormate://oauth` with `${FLAVORMATE_SERVER_URL}/v3/oidc2/mobile-redirect` </br> (needed for e.g. Google) | `true`                                          | `false` |
 
 </details>
 
