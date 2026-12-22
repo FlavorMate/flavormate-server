@@ -317,7 +317,7 @@ review. Recipes will continue to function as usual, even if units are not migrat
    # Convert the private key to PKCS8 format
    openssl pkcs8 -topk8 -nocrypt -inform pem -in rsaPrivateKey.pem -outform pem -out privateKey.pem
    ```
-4. Download the [.env.template](./example/.env.template) file and rename it to `.env`.
+4. Download the [.env.template](./examples/.env.template) file and rename it to `.env`.
 5. Enter your details into the `.env` file
    - Create the `FLAVORMATE_DB_ENCRYPTION_KEY` with `openssl rand -base64 32`
 6. Start your container with `docker compose up -d --remove-orphans`
@@ -330,7 +330,7 @@ review. Recipes will continue to function as usual, even if units are not migrat
 You must have these dependencies installed:
 
 - PostgreSQL
-- Java 21
+- Java 25
 - ImageMagick 7+ (with WEBP and other used formats plugins)
 
 1. Download the latest [FlavorMate-Server.jar](https://github.com/FlavorMate/flavormate-server/releases).
@@ -363,6 +363,7 @@ You must have these dependencies installed:
 | FLAVORMATE_SERVER_PATH                 | -        | The path the server uses. Useful when hosting frontend and backend on the same url | `/api`                     | `/`     |
 | FLAVORMATE_SERVER_PORT                 | -        | The port the server uses                                                           | `8095`                     | `8080`  |
 | FLAVORMATE_SERVER_CORS_ALLOWED_ORIGINS | -        | Comma separated list of allowed origins                                            | `http://localhost:3000`    | -       |
+| FLAVORMATE_SERVER_MAX_BODY_SIZE        | -        | The largest request the server accepts, e.g. for image uploads and imports         | `100M`                     | `1G`    |
 
 </details>
 
