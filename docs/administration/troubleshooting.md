@@ -18,10 +18,9 @@ remove it again afterwards.
 
 | Answer                                          | Cause                                                                            |
 |-------------------------------------------------|----------------------------------------------------------------------------------|
-| `404`, `Account with id ... not found`          | There is no such username. Upper and lower case matter                           |
 | `401`, `Account not enabled by an administrator yet` | An admin has to [enable the account](accounts.md#who-can-log-in)            |
 | `401`, `Account not validated`                  | The user has not opened the link in the registration email                       |
-| `401`, `Invalid password`                       | The password is wrong                                                            |
+| `401`, `Invalid username or password`           | One of them is wrong. Upper and lower case matter in both. The answer does not tell which one, so that nobody can find out usernames |
 
 **The verification link has expired.** It is valid for 5 minutes by default and cannot be sent again. The user can register
 again with the same username and email address, which replaces the old account. An admin can also create the account, which
@@ -41,11 +40,12 @@ when somebody logs in. In the [Docker setup](../installation/docker.md#2-create-
 
 Check the [mail variables](../configuration/environment.md#mail). For port 465 set `FLAVORMATE_MAILER_TLS` to `true`.
 
-- **Registration or recovery answers `500`:** the server could not hand over the mail. The mail server is not reachable,
+- **Registration answers `500`, or the log contains `Could not send the mail for a password reset`:** the server could not hand over the mail. The mail server is not reachable,
   rejects the login or uses a [private certificate](../configuration/certificates.md). A failed registration creates no
   account, so the user can try again.
-- **Recovery answers `false`:** no account has this email address.
-- **The answer is `true`:** the mail server accepted the mail. Look for it in the spam folder and in the log of the mail
+- **Recovery always answers `true`**, even if no account has this email address. Otherwise anybody could find out who has an
+  account. Admins see the addresses in the account list.
+- **There is no error:** the mail server accepted the mail. Look for it in the spam folder and in the log of the mail
   server.
 
 ## A request answers 404

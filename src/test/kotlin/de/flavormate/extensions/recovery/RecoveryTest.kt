@@ -16,6 +16,7 @@ import io.restassured.RestAssured.given
 import jakarta.inject.Inject
 import org.assertj.core.api.Assertions.assertThat
 import org.hamcrest.Matchers.containsString
+import org.hamcrest.Matchers.equalTo
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
@@ -119,10 +120,17 @@ class RecoveryTest {
   }
 
   @Test
-  fun `does not send mails to unknown addresses`() {
+  fun `unknown addresses get no mail but the same answer`() {
     val email = "unknown@example.org"
 
-    given().body(email).put("/v3/recovery/password/reset").then().statusCode(200)
+    for (address in listOf(email, accounts.create().email)) {
+      given()
+        .body(address)
+        .put("/v3/recovery/password/reset")
+        .then()
+        .statusCode(200)
+        .body(equalTo("true"))
+    }
 
     assertThat(mailbox.getMailsSentTo(email)).isEmpty()
   }

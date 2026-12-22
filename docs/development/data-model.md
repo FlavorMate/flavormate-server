@@ -47,7 +47,7 @@ erDiagram
 |--------------------------------------|-------------------------------------------------------------------------------|
 | `account__session`                   | One row per login, with the hash of the current refresh token                 |
 | `token`                              | Hashes of the tokens in share, Bring!, reset and verification links           |
-| `ext__url_shortener`                 | Short links and the path they redirect to                                     |
+| `ext__url_shortener`                 | Short links (hashed), the encrypted path they redirect to and their token     |
 | `ext__off__product`                  | Nutrition values from Open Food Facts                                         |
 | `category__l10n`, `category_group__l10n`, `unit_l10n` | Translations, one row per language                           |
 | `unit_conversion`                    | Factors between units. Exports use them to convert ingredients to grams       |
@@ -73,6 +73,8 @@ with the wrong account.
 Add a file to `src/main/resources/db/migration` with the next app version and a number, for example
 `V6.4.0_001__add_author.sql`. The server applies it on the next start.
 
+- **Use SQL whenever possible.** If a migration needs the encryption key, write it in Kotlin like
+  `V6_3_4_005__protect_short_links` in `src/main/kotlin/db/migration`. `MigrationTest` runs migrations on old data.
 - **Never change a migration that was released.** Flyway compares checksums and refuses to start.
 - Update the entity in the same commit. Hibernate does not create or change tables.
 - Test it with a copy of real data, not only with an empty database.
@@ -86,6 +88,7 @@ The database removes dependent rows itself (`ON DELETE CASCADE`):
 | Account  | Its recipes, books, stories, drafts, images, ratings, tokens and links to identity providers            |
 | Recipe   | Its groups, images, ratings, stories, drafts and recipes of the day. Books, categories and tags lose it  |
 | Story    | Its drafts                                                                                              |
+| Token    | Its short link                                                                                          |
 
 Four things are not covered by that:
 

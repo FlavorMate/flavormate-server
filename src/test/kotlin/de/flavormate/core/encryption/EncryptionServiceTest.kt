@@ -27,6 +27,15 @@ class EncryptionServiceTest {
   }
 
   @Test
+  fun `hashes depend on the text and the key`() {
+    val otherService = createService(ByteArray(32) { 2 })
+
+    assertThat(service.hash("k5xxPjG")).isEqualTo(service.hash("k5xxPjG")).hasSize(64)
+    assertThat(service.hash("k5xxPjG")).isNotEqualTo(service.hash("k5xxPjH"))
+    assertThat(service.hash("k5xxPjG")).isNotEqualTo(otherService.hash("k5xxPjG"))
+  }
+
+  @Test
   fun `fails for invalid data`() {
     assertThatThrownBy { service.decrypt("not encrypted") }
       .isInstanceOf(IllegalStateException::class.java)

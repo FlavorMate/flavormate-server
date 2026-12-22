@@ -58,7 +58,7 @@ class ShareService(
         .build(token, recipeEntity.id)
         .toString()
 
-    return shortenerService.generateUrl(path)
+    return shortenerService.generateUrl(path, token)
   }
 
   fun shareFileId(

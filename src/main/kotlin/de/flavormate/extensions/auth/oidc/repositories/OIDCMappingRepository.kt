@@ -35,6 +35,14 @@ class OIDCMappingRepository : PanacheRepositoryBase<OIDCMappingEntity, String> {
     return response > 0
   }
 
+  fun findByProviderIdAndSubject(
+    providerId: String,
+    subject: String,
+  ): OIDCMappingEntity? {
+    val params = mapOf("providerId" to providerId, "subject" to subject)
+    return find("providerId = :providerId and subject = :subject", params).firstResult()
+  }
+
   fun findByIssuerAndAudiencesAndSubject(
     issuer: String,
     audiences: Set<String>?,

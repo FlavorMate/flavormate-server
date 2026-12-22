@@ -60,7 +60,7 @@ class AdminAccountTest {
 
     assertThat(accountRepository.count("id = ?1", account.id)).isZero()
     assertThat(sessionRepository.count("accountId = ?1", account.id)).isZero()
-    requestLogin(account.username, account.password).then().statusCode(404)
+    requestLogin(account.username, account.password).then().statusCode(401)
     givenToken(tokens.refresh).post("/v3/auth/refresh").then().statusCode(404)
     // Other accounts stay logged in
     givenToken(otherTokens.refresh).post("/v3/auth/refresh").then().statusCode(200)

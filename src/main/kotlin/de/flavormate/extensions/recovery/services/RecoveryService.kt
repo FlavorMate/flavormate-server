@@ -10,16 +10,17 @@ import de.flavormate.extensions.urlShortener.services.ShortenerService
 import de.flavormate.features.account.repositories.AccountRepository
 import de.flavormate.shared.services.AuthorizationDetails
 import de.flavormate.shared.services.TemplateService
+import de.flavormate.shared.services.TransactionService
 import de.flavormate.utils.ValidatorUtils
 import io.quarkus.elytron.security.common.BcryptUtil
+import io.quarkus.logging.Log
 import io.quarkus.mailer.Mail
-import io.quarkus.mailer.Mailer
+import io.quarkus.mailer.reactive.ReactiveMailer
 import io.quarkus.qute.Location
 import io.quarkus.qute.Template
 import io.quarkus.qute.TemplateInstance
 import jakarta.enterprise.context.RequestScoped
 import jakarta.transaction.Transactional
-import jakarta.ws.rs.NotFoundException
 import jakarta.ws.rs.Path
 import jakarta.ws.rs.core.UriBuilder
 import org.jboss.resteasy.reactive.RestForm
@@ -36,6 +37,7 @@ import org.jboss.resteasy.reactive.RestForm
  * @param shortenerService Service to generate shortened URLs.
  * @param templateService Service to render HTML templates.
  * @param tokenService Service to manage authentication tokens.
+ * @param transactionService Service to run operations after the commit.
  * @constructor Creates a RecoveryService object with required dependencies.
  */
 @RequestScoped
@@ -44,11 +46,12 @@ class RecoveryService(
   val accountRepository: AccountRepository,
   val authorizationDetails: AuthorizationDetails,
   val flavorMateProperties: FlavorMateProperties,
-  val mailer: Mailer,
+  val mailer: ReactiveMailer,
   val sessionService: AuthSessionService,
   val shortenerService: ShortenerService,
   val templateService: TemplateService,
   val tokenService: AuthTokenService,
+  val transactionService: TransactionService,
 ) {
   // Templates
   @Location("recovery/password/request/recovery.html")
@@ -69,13 +72,14 @@ class RecoveryService(
    * reset link, and sends a password recovery email to the user.
    *
    * @param email The email address of the user requesting the password reset.
-   * @return A boolean value indicating whether the request was successfully processed. Returns
-   *   `true` if the email was sent successfully.
-   * @throws NotFoundException If no account is found associated with the provided email.
+   * @return Always `true`, so that nobody can find out which addresses have an account. For the
+   *   same reason the request does not wait for the mail server.
    */
   @Transactional
   fun requestPasswordReset(email: String): Boolean {
-    val account = accountRepository.findByEmail(email) ?: return false
+    transactionService.initialize()
+
+    val account = accountRepository.findByEmail(email) ?: return true
 
     val token = tokenService.createAndSaveResetToken(account)
 
@@ -85,7 +89,7 @@ class RecoveryService(
         .build(token)
         .toString()
 
-    val shortUrl = shortenerService.generateUrl(path)
+    val shortUrl = shortenerService.generateUrl(path, token)
 
     val data =
       mutableMapOf<String, Any?>(
@@ -100,7 +104,11 @@ class RecoveryService(
     val mail =
       Mail.withHtml(email, templateService.getMessage { it.passwordRecoveryMail_subject() }, html)
 
-    mailer.send(mail)
+    transactionService.pendingOperations.add {
+      mailer.send(mail).subscribe().with({}) {
+        Log.error("Could not send the mail for a password reset", it)
+      }
+    }
 
     return true
   }

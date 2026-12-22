@@ -188,7 +188,8 @@ username or email address is taken, also by a registration whose verification li
 email address is not valid or the password does not meet the
 [requirements](../administration/accounts.md#passwords-and-sessions).
 
-`PUT /v3/recovery/password/reset` takes the email address as plain text, not as JSON.
+`PUT /v3/recovery/password/reset` takes the email address as plain text, not as JSON. It always answers `true`, also if there
+is no such account.
 
 ## Sessions
 
@@ -220,4 +221,4 @@ With that token, a client can load the recipe without an account from
 | `createdAt`, `expiresAt` | Dates                                               |
 | `revoked`                | Whether it was revoked                              |
 
-After a token was deleted, its link answers `401`.
+After a token was deleted or has expired, its short link answers `404` and the address behind it `401`.

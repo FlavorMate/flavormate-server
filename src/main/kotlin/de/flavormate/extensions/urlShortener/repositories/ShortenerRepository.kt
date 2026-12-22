@@ -7,15 +7,9 @@ import jakarta.enterprise.context.ApplicationScoped
 
 @ApplicationScoped
 class ShortenerRepository : PanacheRepositoryBase<ShortenerEntity, String> {
-  fun findByOriginalPath(originalPath: String): String? {
-    val params = mapOf("originalPath" to originalPath)
+  fun findByShortPathHash(shortPathHash: String): ShortenerEntity? {
+    val params = mapOf("shortPathHash" to shortPathHash)
 
-    return find("originalPath = :originalPath", params).firstResult()?.shortPath
-  }
-
-  fun findByShortPath(shortPath: String): String? {
-    val params = mapOf("shortPath" to shortPath)
-
-    return find("shortPath = :shortPath", params).firstResult()?.originalPath
+    return find("shortPathHash = :shortPathHash", params).firstResult()
   }
 }

@@ -7,12 +7,14 @@ import java.nio.charset.StandardCharsets
 import java.security.SecureRandom
 import java.util.*
 import javax.crypto.Cipher
+import javax.crypto.Mac
 import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
 /**
  * Encrypts database values the server needs in plain text again, such as the client secrets of
- * identity providers. Everything that only has to be compared is hashed instead.
+ * identity providers and the targets of short links. Everything that only has to be compared is
+ * hashed instead.
  *
  * The result is the Base64 encoded, random initialization vector followed by the encrypted text.
  * Changing `FLAVORMATE_DB_ENCRYPTION_KEY` makes existing values unreadable.
@@ -24,6 +26,7 @@ class EncryptionService(
   companion object {
     const val ENCRYPTION_ALGO: String = "AES/CBC/PKCS5Padding"
     const val IV_SIZE: Int = 16
+    const val HASH_ALGO: String = "HmacSHA256"
   }
 
   private var key: SecretKeySpec
@@ -52,6 +55,17 @@ class EncryptionService(
     } catch (e: Exception) {
       throw IllegalStateException("Encryption failed", e)
     }
+  }
+
+  /**
+   * Hashes values that are too short for a plain hash, because all of them could be tried out. This
+   * is not possible without the key.
+   */
+  fun hash(plaintext: String): String {
+    val mac = Mac.getInstance(HASH_ALGO)
+    mac.init(SecretKeySpec(key.encoded, HASH_ALGO))
+
+    return HexFormat.of().formatHex(mac.doFinal(plaintext.toByteArray(StandardCharsets.UTF_8)))
   }
 
   fun decrypt(base64Encrypted: String?): String {

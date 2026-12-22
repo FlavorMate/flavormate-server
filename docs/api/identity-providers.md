@@ -90,8 +90,11 @@ send them to `POST /v3/oidc2/link`, again with the **ID token** in the `Authoriz
 { "username": "anna", "password": "..." }
 ```
 
-The answer is a token pair, so no second login is needed. Accounts are never created here. An unknown username is
-answered with `404`, a wrong password with `401`.
+The answer is a token pair, so no second login is needed. Accounts are never created here. A wrong username or
+password is answered with `401`.
+
+A login belongs to only one account. If it is already linked to another one, the answer is `409`. That account has to remove
+the link first. An account can have several logins.
 
 !!! warning "Not with an access token of the server"
 

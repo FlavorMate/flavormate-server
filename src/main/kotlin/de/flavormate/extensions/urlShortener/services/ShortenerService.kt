@@ -2,9 +2,13 @@
 package de.flavormate.extensions.urlShortener.services
 
 import de.flavormate.configuration.properties.FlavorMateProperties
+import de.flavormate.core.encryption.services.EncryptionService
 import de.flavormate.exceptions.FNotFoundException
 import de.flavormate.extensions.urlShortener.models.ShortenerEntity
 import de.flavormate.extensions.urlShortener.repositories.ShortenerRepository
+import de.flavormate.features.token.repositories.TokenRepository
+import de.flavormate.utils.JwtUtils
+import io.viascom.nanoid.NanoId
 import jakarta.enterprise.context.ApplicationScoped
 import org.apache.hc.core5.net.URIBuilder
 
@@ -12,23 +16,37 @@ import org.apache.hc.core5.net.URIBuilder
 class ShortenerService(
   val repository: ShortenerRepository,
   val flavorMateProperties: FlavorMateProperties,
+  val encryptionService: EncryptionService,
+  val tokenRepository: TokenRepository,
 ) {
   private val server
     get() = flavorMateProperties.server().url()
 
   fun findByShortPath(shortPath: String): String {
-    val originalPath =
-      repository.findByShortPath(shortPath)
+    val entity =
+      repository.findByShortPathHash(encryptionService.hash(shortPath))
         ?: throw FNotFoundException(message = "No shortened path found for $shortPath")
 
-    return URIBuilder(server).appendPath(originalPath).toString()
+    return URIBuilder(server).appendPath(entity.originalPath).toString()
   }
 
-  fun generateUrl(originalPath: String): String {
-    val shortenedPath =
-      repository.findByOriginalPath(originalPath)
-        ?: ShortenerEntity.create(originalPath).also { repository.persist(it) }.shortPath
+  /** @param token The token in the [originalPath]. The link is deleted together with it. */
+  fun generateUrl(
+    originalPath: String,
+    token: String,
+  ): String {
+    val shortPath = NanoId.generate(size = 7)
 
-    return URIBuilder(server).appendPathSegments("s", shortenedPath).toString()
+    repository.persist(
+      ShortenerEntity.create(
+        shortPathHash = encryptionService.hash(shortPath),
+        originalPath = originalPath,
+        token =
+          tokenRepository.findByToken(JwtUtils.hashJWT(token))
+            ?: error("Only stored tokens can be shortened"),
+      ),
+    )
+
+    return URIBuilder(server).appendPathSegments("s", shortPath).toString()
   }
 }

@@ -58,7 +58,7 @@ class RegistrationService(
         .build(token)
         .toString()
 
-    val shortUrl = shortenerService.generateUrl(path)
+    val shortUrl = shortenerService.generateUrl(path, token)
 
     val data =
       mutableMapOf<String, Any?>(

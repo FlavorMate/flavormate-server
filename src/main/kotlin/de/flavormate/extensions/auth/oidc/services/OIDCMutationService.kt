@@ -5,6 +5,7 @@ import de.flavormate.configuration.properties.FlavorMateProperties
 import de.flavormate.core.auth.models.LoginForm
 import de.flavormate.core.auth.models.TokenResponseDao
 import de.flavormate.core.auth.services.AuthService
+import de.flavormate.exceptions.FConflictException
 import de.flavormate.exceptions.FForbiddenException
 import de.flavormate.exceptions.FNotFoundException
 import de.flavormate.extensions.auth.oidc.client.OIDCClient
@@ -45,13 +46,13 @@ class OIDCMutationService(
   fun link(form: LoginForm): TokenResponseDao {
     requireProviderToken()
 
-    val account =
-      accountRepository.findByUsername(form.username)
-        ?: throw FNotFoundException(message = "Account with id ${form.username} not found")
-
     val token = authService.login(form)
 
     // At this point the credentials are valid
+    val account =
+      accountRepository.findByUsername(form.username)
+        ?: throw FNotFoundException(message = "Account not found")
+
     val issuer = authorizationDetails.issuer
     val audiences = authorizationDetails.audiences
 
@@ -60,6 +61,14 @@ class OIDCMutationService(
     val provider =
       oidcProviderRepository.findByIssuerAndClientIds(issuer, audiences)
         ?: throw FNotFoundException(message = "Provider not found")
+
+    val existing = oidcMappingRepository.findByProviderIdAndSubject(provider.id, subject)
+
+    if (existing != null) {
+      if (existing.accountId == account.id) return token
+
+      throw FConflictException(message = "This login is already linked to another account")
+    }
 
     OIDCMappingEntity.create(
         providerId = provider.id,

@@ -92,4 +92,8 @@ rights as small as possible.
   `ValidatorUtils.requireEmail`. The page for resetting a password repeats the requirements in `recovery.html`.
 - Client secrets of identity providers are encrypted with `FLAVORMATE_DB_ENCRYPTION_KEY`, because the server has to send
   them to the provider.
-- Tokens are stored as SHA-256 hashes. Short links are an exception: they contain the full address with the token.
+- Tokens are stored as SHA-256 hashes.
+- Short links need the full address with the token to redirect to it. It is encrypted like the client secrets, and the short
+  path is hashed with the same key. The database deletes a short link together with its token.
+- A login fails in the same way and after the same time for unknown usernames and wrong passwords. That an account is
+  disabled is only revealed to those who know its password. A new endpoint must not reveal who has an account either.

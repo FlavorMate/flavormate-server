@@ -73,7 +73,7 @@ The archives contain your passwords and private key. Store them accordingly.
 
 Log in, open a recipe with an image and compare the number of recipes. Do this once with a copy on another computer, before
 you need the backup. Without the original `FLAVORMATE_DB_ENCRYPTION_KEY`, the stored client secrets of
-[identity providers](../configuration/oidc.md) cannot be read.
+[identity providers](../configuration/oidc.md) cannot be read, and shared links stop working.
 
 Recipes can also be [exported](../usage/import-export.md) from the app. That is handy for moving recipes, but does not
 replace a backup.

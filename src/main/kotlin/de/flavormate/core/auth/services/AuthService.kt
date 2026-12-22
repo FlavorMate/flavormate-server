@@ -12,6 +12,7 @@ import de.flavormate.shared.services.AuthorizationDetails
 import io.quarkus.elytron.security.common.BcryptUtil
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.transaction.Transactional
+import java.util.UUID
 
 @ApplicationScoped
 class AuthService(
@@ -19,17 +20,26 @@ class AuthService(
   private val authorizationDetails: AuthorizationDetails,
   private val sessionService: AuthSessionService,
 ) {
+  private val unknownAccountPassword =
+    BcryptUtil.bcryptHash(UUID.randomUUID().toString().toCharArray())
+
   @Transactional
   fun login(loginForm: LoginForm): TokenResponseDao {
-    val account =
-      accountRepository.findByUsername(loginForm.username)
-        ?: throw FNotFoundException(message = "Account with id ${loginForm.username} not found")
+    val account = accountRepository.findByUsername(loginForm.username)
 
-    requireActive(account)
+    // Also for unknown usernames, otherwise the faster answer would reveal them
+    val matches =
+      BcryptUtil.matches(
+        loginForm.password.toCharArray(),
+        account?.password ?: unknownAccountPassword,
+      )
 
-    if (!BcryptUtil.matches(loginForm.password.toCharArray(), account.password)) {
-      throw FUnauthorizedException(message = "Invalid password")
+    if (account == null || !matches) {
+      throw FUnauthorizedException(message = "Invalid username or password")
     }
+
+    // Only for those who know the password, because it reveals that the account exists
+    requireActive(account)
 
     return sessionService.login(account)
   }

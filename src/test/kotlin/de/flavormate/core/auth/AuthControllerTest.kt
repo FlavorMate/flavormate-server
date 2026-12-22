@@ -44,7 +44,24 @@ class AuthControllerTest {
     val account = accounts.create()
 
     requestLogin(account.username, "wrong").then().statusCode(401)
-    requestLogin("unknown-user", account.password).then().statusCode(404)
+    requestLogin("unknown-user", account.password).then().statusCode(401)
+  }
+
+  @Test
+  fun `a failed login does not reveal whether the username exists`() {
+    val usernames =
+      listOf(
+        accounts.create().username,
+        accounts.create(enabled = false).username,
+        accounts.create(verified = false).username,
+        "unknown-user",
+      )
+
+    val messages = usernames.map {
+      requestLogin(it, "wrong").then().statusCode(401).extract().path<String>("message")
+    }
+
+    assertThat(messages.distinct()).hasSize(1)
   }
 
   @Test

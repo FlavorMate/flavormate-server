@@ -45,7 +45,8 @@ existing account.
 | `FLAVORMATE_DB_ENCRYPTION_KEY` | Yes      | -       | Base64-encoded 256-bit AES key that encrypts sensitive values |
 
 Create the encryption key once with `openssl rand -base64 32` and keep it. Values encrypted with it, currently the client
-secrets of OIDC providers, cannot be read with a different key.
+secrets of OIDC providers and all short links, cannot be read with a different key. Links that were shared before stop
+working then.
 
 ## Paths
 
