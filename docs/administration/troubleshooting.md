@@ -80,8 +80,10 @@ lower limit of its own.
 
 ## Nutrition values do not appear
 
-New Open Food Facts products are loaded [once an hour](jobs.md). If a product cannot be loaded, the server does not try
-it again. Enter the values by hand in that case.
+New Open Food Facts products are loaded [once an hour](jobs.md).
+
+- **Open Food Facts cannot be reached:** the server tries again in the next run and [logs an error](monitoring.md).
+- **The product does not exist there, or lacks values:** the server does not ask for it again. Enter the values by hand.
 
 ## The server does not start
 

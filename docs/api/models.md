@@ -70,7 +70,7 @@ An ingredient:
 ```
 
 `nutrition` can contain `openFoodFactsId`, `energyKcal`, `carbohydrates`, `sugars`, `fat`, `saturatedFat`, `proteins`,
-`fiber`, `salt` and `sodium`.
+`fiber`, `salt` and `sodium`. A value that is unknown is left out, so `0` means that the product contains none.
 
 ## Book
 

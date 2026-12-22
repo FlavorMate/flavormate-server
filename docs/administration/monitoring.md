@@ -46,7 +46,7 @@ The [background jobs](jobs.md) report what they did, at startup and at midnight.
 | `Failed to convert image`                 | An image of an import is broken. The recipe was imported without it                |
 | `Failed to download recipes`              | A web page, image or ZIP file could not be loaded during an import                 |
 | `Failed to export recipe`                 | This recipe is missing in an export                                                |
-| `Failed to fetch product from OFF`        | Nutrition values of a product could not be loaded and will not be requested again  |
+| `Failed to fetch product from OFF`        | Open Food Facts did not answer correctly. The product is tried again in a later run |
 | `Could not process item`                  | A nightly job skipped an entry                                                     |
 
 Errors of single requests are not in the log by default. See

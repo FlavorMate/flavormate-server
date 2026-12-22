@@ -4,6 +4,8 @@ package de.flavormate.extensions.openFoodFacts.api.models
 /**
  * Represents a product retrieved from the OpenFoodFacts API.
  *
- * @param nutriments The nutritional information of the product.
+ * @param nutriments The nutritional information of the product, if there is any.
  */
-data class OpenFoodFactsProduct(val nutriments: OpenFoodFactsNutriments)
+data class OpenFoodFactsProduct(
+  val nutriments: OpenFoodFactsNutriments?,
+)

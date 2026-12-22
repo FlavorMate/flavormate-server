@@ -45,3 +45,5 @@ Bring! loads the recipe from your server, so `FLAVORMATE_SERVER_URL` must be rea
 
 The server looks up new products once an hour and handles at most 80 per run, to respect the limits of Open Food
 Facts. Nutrition values can therefore take a while to appear.
+
+The server must be able to reach `https://world.openfoodfacts.org`. It sends only the barcodes of the products.
