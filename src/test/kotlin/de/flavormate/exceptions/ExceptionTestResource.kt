@@ -20,4 +20,10 @@ class ExceptionTestResource {
   fun validation(
     @RestQuery @NotBlank name: String,
   ): Map<String, String> = mapOf("name" to name)
+
+  @GET
+  @Path("/validation-text")
+  fun validationText(
+    @RestQuery @NotBlank name: String,
+  ): String = name
 }

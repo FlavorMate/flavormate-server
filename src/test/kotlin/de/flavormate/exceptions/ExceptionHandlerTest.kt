@@ -8,6 +8,8 @@ import org.hamcrest.Matchers.equalTo
 import org.hamcrest.Matchers.not
 import org.hamcrest.Matchers.startsWith
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 
 @QuarkusTest
 class ExceptionHandlerTest {
@@ -35,12 +37,14 @@ class ExceptionHandlerTest {
       .body(not(containsString("internal details")))
   }
 
-  @Test
-  fun `validation errors name the invalid parameter`() {
+  @ParameterizedTest
+  @ValueSource(strings = ["validation", "validation-text"])
+  fun `validation errors are json and name the invalid parameter`(path: String) {
     given()
-      .get("/test/exceptions/validation?name=")
+      .get("/test/exceptions/$path?name=")
       .then()
       .statusCode(400)
+      .contentType("application/json")
       .body("message", startsWith("'name' "))
   }
 

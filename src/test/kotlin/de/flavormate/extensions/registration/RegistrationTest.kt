@@ -18,6 +18,9 @@ import io.restassured.response.Response
 import jakarta.inject.Inject
 import java.util.UUID
 import org.assertj.core.api.Assertions.assertThat
+import org.hamcrest.Matchers.containsString
+import org.hamcrest.Matchers.containsStringIgnoringCase
+import org.hamcrest.Matchers.not
 import org.junit.jupiter.api.Test
 
 @QuarkusTest
@@ -36,7 +39,12 @@ class RegistrationTest {
     register(username, email).then().statusCode(200)
     requestLogin(username, "password").then().statusCode(401)
 
-    given().get(verificationPath(email)).then().statusCode(200)
+    given()
+      .get(verificationPath(email))
+      .then()
+      .statusCode(200)
+      .body(containsString("Account was successfully activated!"))
+      .body(not(containsStringIgnoringCase("password")))
     requestLogin(username, "password").then().statusCode(401)
 
     val id = accountRepository.findByUsername(username)!!.id
