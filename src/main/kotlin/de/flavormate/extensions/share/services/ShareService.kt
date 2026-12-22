@@ -1,7 +1,6 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.extensions.share.services
 
-import de.flavormate.configuration.jackson.CustomObjectMapper
 import de.flavormate.configuration.properties.FlavorMateProperties
 import de.flavormate.core.auth.services.AuthTokenService
 import de.flavormate.exceptions.FForbiddenException
@@ -19,6 +18,7 @@ import de.flavormate.shared.enums.ImageResolution
 import de.flavormate.shared.services.AuthorizationDetails
 import de.flavormate.shared.services.FileService
 import de.flavormate.shared.services.TemplateService
+import de.flavormate.utils.HtmlUtils
 import io.quarkus.qute.Location
 import io.quarkus.qute.Template
 import io.quarkus.qute.TemplateInstance
@@ -61,7 +61,11 @@ class ShareService(
     return shortenerService.generateUrl(path)
   }
 
-  fun shareFileId(id: String, fileId: String, resolution: ImageResolution?): StreamingOutput {
+  fun shareFileId(
+    id: String,
+    fileId: String,
+    resolution: ImageResolution?,
+  ): StreamingOutput {
     if (!authTokenService.validateAccess(authorizationDetails.token, id)) {
       throw FForbiddenException(message = "Token is invalid")
     }
@@ -126,14 +130,17 @@ class ShareService(
       mutableMapOf<String, Any?>(
         "appUrl" to appUrl,
         "recipe" to sharedRecipeMapper.map(recipeEntity, images),
-        "ldJson" to CustomObjectMapper.instance.writeValueAsString(ldJson),
+        "ldJson" to HtmlUtils.toScriptJson(ldJson),
         "token" to authorizationDetails.token,
       )
 
     return templateService.handleTemplate(recipeTemplate, data)
   }
 
-  fun openInApp(id: String, language: String): RecipeDtoFull {
+  fun openInApp(
+    id: String,
+    language: String,
+  ): RecipeDtoFull {
     if (!authTokenService.validateAccess(authorizationDetails.token, id)) {
       throw FForbiddenException(message = "Token is invalid")
     }
