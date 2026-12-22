@@ -10,6 +10,10 @@ Both directions are [optional features](../configuration/features.md) and handle
 
 **Imports create drafts.** Check each draft and publish it to turn it into a recipe.
 
+**ZIP files are limited in size.** Unpacked, all files of an import together may be twice as large as
+[`FLAVORMATE_SERVER_MAX_BODY_SIZE`](../configuration/environment.md#server), so 2 GB by default. Each file and each of its
+folders counts 4 KB more. A larger import is answered with `400`. Split it into several ones.
+
 **Exports are always ZIP files**, also for a single recipe. Files and folders are named after the recipe. Characters that
 are not allowed in file names, such as `/`, are replaced with `_`, and long names are cut. The recipe itself keeps its
 name.

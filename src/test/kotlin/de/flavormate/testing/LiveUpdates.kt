@@ -5,8 +5,10 @@ import io.restassured.RestAssured
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.WebSocket
+import java.net.http.WebSocketHandshakeException
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CompletionStage
+import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
 
 /**
@@ -53,3 +55,25 @@ fun <T> awaitLiveUpdate(
     }
   }
 }
+
+/** The status that answers the attempt to connect to a WebSocket, `101` if it is accepted */
+fun connectLiveUpdates(
+  token: String,
+  path: String,
+): Int =
+  HttpClient.newHttpClient().use { client ->
+    try {
+      client
+        .newWebSocketBuilder()
+        .header("Authorization", "Bearer $token")
+        .buildAsync(
+          URI("ws://localhost:${RestAssured.port}$path"),
+          object : WebSocket.Listener {},
+        )
+        .get(5, TimeUnit.SECONDS)
+        .abort()
+      101
+    } catch (e: ExecutionException) {
+      (e.cause as? WebSocketHandshakeException ?: throw e).response.statusCode()
+    }
+  }

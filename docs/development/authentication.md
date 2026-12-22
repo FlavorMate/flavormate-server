@@ -18,6 +18,7 @@ All tokens the server creates are JWTs, signed with its private key. The role in
   one. Every new way to change a password has to call `AuthSessionService.endSessionsAfterPasswordChange`.
 - Expired tokens are accepted for about one more minute, which allows for differing clocks.
 - WebSockets check the token only when they are opened. They stay open after it expires.
+- `TokenCron` deletes expired tokens and sessions every night.
 - A refresh replaces the refresh token in the session. The old one stops working.
 - `ValidationFilter` does not check verification tokens, so a link can be opened several times until it expires. That has
   no further effect, because the account is verified already.

@@ -104,7 +104,7 @@ class IEPluginFlavormate(
     // Every file needs its own folder, otherwise the recipes of the previous files are found again
     val zipContent = Files.createTempDirectory(workDirectory, "extracted")
 
-    ZipUtils.unzipDir(zipFile, zipContent)
+    ZipUtils.unzipDir(zipFile, zipContent, context.unzipLimit)
 
     val rootDirectory =
       Files.find(

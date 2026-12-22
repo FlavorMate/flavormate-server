@@ -145,6 +145,18 @@ class AuthControllerTest {
   }
 
   @Test
+  fun `sessions do not contain the token hash`() {
+    val session =
+      givenToken(login(accounts.create()).access)
+        .get("/v3/auth/sessions")
+        .then()
+        .extract()
+        .path<Map<String, Any?>>("data[0]")
+
+    assertThat(session).containsKey("id").doesNotContainKey("tokenHash")
+  }
+
+  @Test
   fun `sessions only store the user agent of the app`() {
     val agent = "FlavorMate/3.0.0 (iPhone 14; iOS 15.4.1)"
     val account = accounts.create()

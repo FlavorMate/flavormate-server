@@ -9,7 +9,7 @@ The server runs these jobs by itself. Times are in the time zone of the server, 
 | Highlights       | Midnight, on startup       | Picks the recipes of the day for each diet and deletes old ones                               |
 | Recipes          | Midnight, on startup       | Tidies up recipe addresses and descriptions, deletes unused nutrition values                  |
 | Tags             | Midnight, on startup       | Deletes unused tags and normalizes tag names                                                  |
-| Tokens           | Midnight, on startup       | Deletes expired tokens                                                                        |
+| Tokens           | Midnight, on startup       | Deletes expired tokens and login sessions                                                     |
 | Files            | 5 seconds past midnight, on startup | Deletes image folders without a database entry and database entries without a file, replaces covers that were deleted, gives failed images another try |
 
 !!! danger "The files job deletes data"
@@ -24,5 +24,5 @@ Until the images job has processed an upload, the server delivers the original i
 processed is tried 5 times, always after the images that have not failed yet. The files job allows 5 more attempts, in case the cause
 was temporary, such as a full disk.
 
-The tokens job covers links such as those of shared recipes. Expired login sessions stay in the database, but cannot be
-used anymore.
+The tokens job covers links such as those of shared recipes. An expired token or session cannot be used, even before the
+job has deleted it.

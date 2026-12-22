@@ -121,6 +121,7 @@ A file with the lines `Bread`, `500 gram flour` and `2 fresh eggs` becomes a dra
   timeouts, limit the size and block [internal addresses](../configuration/features.md#import). They return `null` if
   something goes wrong. Inject it through the constructor, and use no other HTTP client,
   because users could reach the server's network through it.
+- **Unpack ZIP files with `ZipUtils.unzipDir` and `context.unzipLimit`.** Otherwise a small file could fill the disk.
 - **Read JSON with `context.objectMapper`.**
 - **Write temporary files to `workDirectory`.** The server deletes it afterwards.
 - **Pass ingredients as text**, such as `500 gram flour`. The server splits them into amount, unit and name, using

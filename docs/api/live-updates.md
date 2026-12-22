@@ -10,7 +10,7 @@ client reacts by loading the content again.
 | `/v3/websocket/common`    | Every account                         |
 | `/v3/websocket/book/{id}` | The owner and subscribers of the book |
 
-Send an access token in the `Authorization` header. This example uses Python and the package
+Send an access token in the `Authorization` header. Other tokens, such as those of share links, are answered with `403`. This example uses Python and the package
 [`websockets`](https://pypi.org/project/websockets/):
 
 ```python title="live.py"

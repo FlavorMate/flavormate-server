@@ -1,6 +1,7 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.utils
 
+import de.flavormate.exceptions.FBadRequestException
 import java.nio.file.Path
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -26,7 +27,7 @@ class ZipUtilsTest {
     val target = tempDir.resolve("target")
 
     ZipUtils.zipFile(source, zip)
-    ZipUtils.unzipDir(zip, target)
+    ZipUtils.unzipDir(zip, target, UnzipLimit(1_000_000))
 
     assertThat(target.resolve("a.txt").readText()).isEqualTo("ä")
     assertThat(target.resolve("nested/folder/b.txt").readText()).isEqualTo("b")
@@ -41,8 +42,21 @@ class ZipUtilsTest {
       it.closeEntry()
     }
 
-    assertThatThrownBy { ZipUtils.unzipDir(zip, tempDir.resolve("target")) }
+    assertThatThrownBy { ZipUtils.unzipDir(zip, tempDir.resolve("target"), UnzipLimit(1_000_000)) }
       .isInstanceOf(IllegalArgumentException::class.java)
     assertThat(tempDir.resolve("evil.txt").exists()).isFalse()
+  }
+
+  @Test
+  fun `empty files and folders count as well`() {
+    val zip = tempDir.resolve("many.zip")
+    ZipOutputStream(zip.outputStream()).use { out ->
+      repeat(1000) { out.putNextEntry(ZipEntry("folder$it/empty.txt")) }
+    }
+
+    assertThatThrownBy {
+        ZipUtils.unzipDir(zip, tempDir.resolve("target"), UnzipLimit(1_000_000))
+      }
+      .isInstanceOf(FBadRequestException::class.java)
   }
 }

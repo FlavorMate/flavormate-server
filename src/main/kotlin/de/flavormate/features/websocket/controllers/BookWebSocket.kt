@@ -2,14 +2,15 @@
 package de.flavormate.features.websocket.controllers
 
 import de.flavormate.features.book.repositories.BookRepository
+import de.flavormate.features.role.enums.RoleTypes
 import de.flavormate.shared.services.AuthorizationDetails
-import io.quarkus.security.Authenticated
 import io.quarkus.websockets.next.*
+import jakarta.annotation.security.RolesAllowed
 import jakarta.enterprise.context.RequestScoped
 
 @WebSocket(path = "/v3/websocket/book/{id}")
 @RequestScoped
-@Authenticated
+@RolesAllowed(RoleTypes.USER_VALUE)
 class BookWebSocket(
   private val authorizationDetails: AuthorizationDetails,
   private val bookRepository: BookRepository,

@@ -1,13 +1,14 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.features.websocket.controllers
 
-import io.quarkus.security.Authenticated
+import de.flavormate.features.role.enums.RoleTypes
 import io.quarkus.websockets.next.OnClose
 import io.quarkus.websockets.next.OnOpen
 import io.quarkus.websockets.next.WebSocket
+import jakarta.annotation.security.RolesAllowed
 
 @WebSocket(path = "/v3/websocket/common")
-@Authenticated
+@RolesAllowed(RoleTypes.USER_VALUE)
 class CommonWebSocket {
   @OnOpen fun onOpen() {}
 

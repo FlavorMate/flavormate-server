@@ -1,9 +1,13 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.features.websocket
 
+import de.flavormate.core.auth.services.AuthTokenService
+import de.flavormate.features.account.repositories.AccountRepository
+import de.flavormate.features.recipe.daos.models.RecipeEntity
 import de.flavormate.testing.TestAccount
 import de.flavormate.testing.TestAccounts
 import de.flavormate.testing.awaitLiveUpdate
+import de.flavormate.testing.connectLiveUpdates
 import de.flavormate.testing.createBook
 import de.flavormate.testing.createDraft
 import de.flavormate.testing.createRecipe
@@ -13,6 +17,7 @@ import de.flavormate.testing.givenToken
 import de.flavormate.testing.login
 import de.flavormate.testing.publishDraft
 import de.flavormate.testing.uploadDraftImage
+import io.quarkus.narayana.jta.QuarkusTransaction
 import io.quarkus.test.junit.QuarkusTest
 import jakarta.inject.Inject
 import org.assertj.core.api.Assertions.assertThat
@@ -23,6 +28,10 @@ import org.junit.jupiter.api.Test
 @QuarkusTest
 class LiveUpdatesTest {
   @Inject lateinit var accounts: TestAccounts
+
+  @Inject lateinit var accountRepository: AccountRepository
+
+  @Inject lateinit var tokenService: AuthTokenService
 
   private lateinit var account: TestAccount
 
@@ -90,5 +99,22 @@ class LiveUpdatesTest {
 
     assertThat(message).isEqualTo("Updated")
     assertThat(recipes).containsExactly(recipeId)
+  }
+
+  @Test
+  fun `only access tokens can connect`() {
+    val bookId = createBook(token)
+    val recipe = RecipeEntity()
+    val shareToken =
+      QuarkusTransaction.requiringNew().call {
+        tokenService.createAndSaveShareToken(accountRepository.findById(account.id)!!, recipe)
+      }
+    val refreshToken = login(account).refresh
+
+    for (path in listOf("/v3/websocket/common", "/v3/websocket/book/$bookId")) {
+      assertThat(connectLiveUpdates(token, path)).isEqualTo(101)
+      assertThat(connectLiveUpdates(shareToken, path)).isEqualTo(403)
+      assertThat(connectLiveUpdates(refreshToken, path)).isEqualTo(403)
+    }
   }
 }

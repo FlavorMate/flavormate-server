@@ -2,6 +2,8 @@
 package de.flavormate.utils
 
 import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.copyTo
@@ -21,7 +23,10 @@ object ZipUtils {
    * @param sourceDir the path to the directory to be compressed
    * @param zipFile the path to the resulting ZIP file
    */
-  fun zipFile(sourceDir: Path, zipFile: Path) {
+  fun zipFile(
+    sourceDir: Path,
+    zipFile: Path,
+  ) {
     Files.newOutputStream(zipFile).use { os ->
       ZipArchiveOutputStream(os).use { zipOut ->
         Files.walk(sourceDir).use { paths ->
@@ -53,9 +58,14 @@ object ZipUtils {
    *
    * @param zipFile the ZIP archive to extract
    * @param targetDir the directory where the archive should be extracted
+   * @param limit the disk space that is left for the extracted files
    * @throws IOException if an I/O error occurs during extraction
    */
-  fun unzipDir(zipFile: Path, targetDir: Path) {
+  fun unzipDir(
+    zipFile: Path,
+    targetDir: Path,
+    limit: UnzipLimit,
+  ) {
     targetDir.createDirectories()
 
     ZipFile.builder().setPath(zipFile).get().use { zip ->
@@ -67,15 +77,36 @@ object ZipUtils {
         // Protect against Zip Slip
         require(outPath.startsWith(targetDir)) { "Bad zip entry: ${entry.name}" }
 
+        // Empty files and folders need space, too
+        limit.use(BLOCK_SIZE * targetDir.relativize(outPath).nameCount)
+
         if (entry.isDirectory) {
           outPath.createDirectories()
         } else {
           outPath.parent?.createDirectories()
           zip.getInputStream(entry).use { input ->
-            outPath.outputStream().use { output -> input.copyTo(output) }
+            outPath.outputStream().use { output -> copy(input, output, limit) }
           }
         }
       }
     }
   }
+
+  /** Counts while copying, because the size named in a ZIP file can be wrong */
+  private fun copy(
+    input: InputStream,
+    output: OutputStream,
+    limit: UnzipLimit,
+  ) {
+    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+    while (true) {
+      val length = input.read(buffer)
+      if (length < 0) return
+
+      limit.use(length.toLong())
+      output.write(buffer, 0, length)
+    }
+  }
+
+  private const val BLOCK_SIZE = 4096L
 }

@@ -6,6 +6,7 @@ import io.quarkus.hibernate.orm.panache.kotlin.PanacheQuery
 import io.quarkus.hibernate.orm.panache.kotlin.PanacheRepositoryBase
 import io.quarkus.panache.common.Sort
 import jakarta.enterprise.context.ApplicationScoped
+import java.time.LocalDateTime
 
 @ApplicationScoped
 class AccountSessionRepository : PanacheRepositoryBase<SessionEntity, String> {
@@ -16,6 +17,8 @@ class AccountSessionRepository : PanacheRepositoryBase<SessionEntity, String> {
     val params = mapOf("tokenHash" to tokenHash, "accountId" to accountId)
     return find("tokenHash = :tokenHash and accountId = :accountId", params).firstResult()
   }
+
+  fun deleteAllExpired(): Long = delete("expiresAt < ?1", LocalDateTime.now())
 
   fun findAllByOwner(
     sort: Sort,
