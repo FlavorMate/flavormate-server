@@ -5,6 +5,7 @@ import de.flavormate.core.auth.models.LoginForm
 import de.flavormate.core.auth.models.TokenResponseDao
 import de.flavormate.exceptions.FNotFoundException
 import de.flavormate.exceptions.FUnauthorizedException
+import de.flavormate.features.account.dao.models.AccountEntity
 import de.flavormate.features.account.repositories.AccountRepository
 import de.flavormate.shared.models.api.Pagination
 import de.flavormate.shared.services.AuthorizationDetails
@@ -24,12 +25,7 @@ class AuthService(
       accountRepository.findByUsername(loginForm.username)
         ?: throw FNotFoundException(message = "Account with id ${loginForm.username} not found")
 
-    if (!account.enabled) {
-      throw FUnauthorizedException(message = "Account not enabled by an administrator yet")
-    }
-    if (!account.verified) {
-      throw FUnauthorizedException(message = "Account not validated. Please check your email")
-    }
+    requireActive(account)
 
     if (!BcryptUtil.matches(loginForm.password, account.password)) {
       throw FUnauthorizedException(message = "Invalid password")
@@ -44,12 +40,7 @@ class AuthService(
       accountRepository.findById(accountId)
         ?: throw FNotFoundException(message = "Account with id $accountId not found")
 
-    if (!account.enabled) {
-      throw FUnauthorizedException(message = "Account not enabled by an administrator yet")
-    }
-    if (!account.verified) {
-      throw FUnauthorizedException(message = "Account not validated. Please check your email")
-    }
+    requireActive(account)
 
     return sessionService.login(account)
   }
@@ -62,6 +53,9 @@ class AuthService(
   fun renewRefreshToken(): TokenResponseDao {
     val account = authorizationDetails.accountRequired
 
+    // The account might have been disabled since the login
+    requireActive(account)
+
     val jwt = authorizationDetails.token
     // Generate new tokens
     return sessionService.refreshToken(jwt, account)
@@ -72,4 +66,13 @@ class AuthService(
   @Transactional fun deleteSession(id: String) = sessionService.deleteSession(id = id)
 
   @Transactional fun deleteAllSessionsButCurrent() = sessionService.deleteAllSessionsButCurrent()
+
+  private fun requireActive(account: AccountEntity) {
+    if (!account.enabled) {
+      throw FUnauthorizedException(message = "Account not enabled by an administrator yet")
+    }
+    if (!account.verified) {
+      throw FUnauthorizedException(message = "Account not validated. Please check your email")
+    }
+  }
 }

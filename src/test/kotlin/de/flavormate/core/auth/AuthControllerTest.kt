@@ -86,6 +86,20 @@ class AuthControllerTest {
     givenToken(tokens.refresh).get("/v3/accounts/self").then().statusCode(403)
   }
 
+  @Test
+  fun `refresh rejects accounts that were disabled after the login`() {
+    val account = accounts.create()
+    val tokens = login(account)
+    val admin = login(ADMIN_USERNAME, ADMIN_PASSWORD).access
+
+    givenToken(admin).put("/v3/admin/account/${account.id}/activeState").then().statusCode(204)
+    givenToken(tokens.refresh).post("/v3/auth/refresh").then().statusCode(401)
+
+    // The session itself is kept, so it works again once the account is enabled
+    givenToken(admin).put("/v3/admin/account/${account.id}/activeState").then().statusCode(204)
+    givenToken(tokens.refresh).post("/v3/auth/refresh").then().statusCode(200)
+  }
+
   // Logout
 
   @Test
