@@ -39,7 +39,7 @@ class RecipeController(
   @GET
   @Path("/search")
   fun getRecipesSearch(
-    @RestQuery query: String,
+    @RestQuery @NotBlank query: String,
     @BeanParam pagination: Pagination,
   ) = service.getRecipesSearch(query = query, pagination = pagination)
 
@@ -74,7 +74,7 @@ class RecipeController(
   @Path("/{id}/cover")
   fun getRecipeCover(
     @RestPath id: String,
-    @RestQuery resolution: ImageResolution,
+    @RestQuery @NotNull resolution: ImageResolution,
   ) = service.streamCover(id = id, resolution = resolution)
 
   @GET
@@ -90,7 +90,7 @@ class RecipeController(
   fun getRecipesFilesId(
     @RestPath id: String,
     @RestPath file: String,
-    @RestQuery resolution: ImageResolution,
+    @RestQuery @NotNull resolution: ImageResolution,
   ) = service.streamFile(id = id, file = file, resolution = resolution)
 
   @PUT

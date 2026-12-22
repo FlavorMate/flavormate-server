@@ -101,7 +101,7 @@ See [Creating and editing recipes](recipes.md).
 ## Search
 
 `GET /v3/search/{searchTerm}` searches everything at once. It takes `language` and `filter`, a comma-separated list of
-`Account`, `Book`, `Category`, `Recipe`, `Story` and `Tag`.
+`Account`, `Book`, `Category`, `Recipe`, `Story` and `Tag`. Both are required.
 
 ## Accounts
 

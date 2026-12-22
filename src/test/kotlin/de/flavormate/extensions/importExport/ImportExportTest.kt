@@ -260,6 +260,16 @@ class ImportExportTest {
     givenToken(token).post("/v3/import-export/import/ldJson").then().statusCode(400)
   }
 
+  @Test
+  fun `unknown plugins do not exist`() {
+    export(token, "unknown", createRecipe(token)).then().statusCode(404)
+    givenToken(token)
+      .multiPart("url", "https://example.com")
+      .post("/v3/import-export/import/unknown")
+      .then()
+      .statusCode(404)
+  }
+
   // Import
 
   @ParameterizedTest

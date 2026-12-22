@@ -2,7 +2,7 @@
 package de.flavormate.extensions.importExport.services
 
 import de.flavormate.exceptions.FBadRequestException
-import de.flavormate.exceptions.FInternalErrorException
+import de.flavormate.exceptions.FNotFoundException
 import de.flavormate.extensions.importExport.interfaces.IEPlugin
 import de.flavormate.extensions.importExport.models.IEPluginContext
 import de.flavormate.extensions.importExport.models.inputSource.IEInputSource
@@ -50,8 +50,7 @@ class IEPluginManager(
     pluginId: String,
     input: List<IEInputSource>,
   ): List<RecipeDraftEntity> {
-    val plugin =
-      getPluginById(pluginId) ?: throw FInternalErrorException("Plugin $pluginId not found")
+    val plugin = getPluginById(pluginId) ?: throw FNotFoundException("Plugin $pluginId not found")
 
     if (plugin.metadata.import.isEmpty()) {
       throw FBadRequestException("Plugin $pluginId does not support import")
@@ -73,8 +72,7 @@ class IEPluginManager(
     pluginId: String,
     recipes: List<RecipeEntity>,
   ): Path {
-    val plugin =
-      getPluginById(pluginId) ?: throw FInternalErrorException("Plugin $pluginId not found")
+    val plugin = getPluginById(pluginId) ?: throw FNotFoundException("Plugin $pluginId not found")
 
     if (!plugin.metadata.export) {
       throw FBadRequestException("Plugin $pluginId does not support export")

@@ -2,15 +2,19 @@
 package de.flavormate.extensions.auth.oidc.client
 
 import de.flavormate.configuration.jackson.CustomObjectMapper
+import de.flavormate.exceptions.FBadRequestException
+import de.flavormate.exceptions.FInternalErrorException
 import de.flavormate.extensions.auth.oidc.dao.models.OIDCProviderEntity
 import de.flavormate.extensions.auth.oidc.dto.models.OIDCExchangeForm
 import de.flavormate.extensions.auth.oidc.utils.OIDCUtils
+import io.quarkus.logging.Log
 import jakarta.ws.rs.core.HttpHeaders
 import org.apache.hc.client5.http.classic.methods.HttpGet
 import org.apache.hc.client5.http.classic.methods.HttpPost
 import org.apache.hc.client5.http.entity.UrlEncodedFormEntity
 import org.apache.hc.client5.http.impl.classic.BasicHttpClientResponseHandler
 import org.apache.hc.client5.http.impl.classic.HttpClients
+import org.apache.hc.core5.http.io.entity.EntityUtils
 import org.apache.hc.core5.http.message.BasicNameValuePair
 import tools.jackson.databind.JsonNode
 
@@ -29,6 +33,12 @@ object OIDCClient {
     return response
   }
 
+  /**
+   * Exchanges the code of a login for the ID token.
+   *
+   * @throws FBadRequestException if the code or the login was wrong, so the user can try again
+   * @throws FInternalErrorException if the provider or its configuration is the cause
+   */
   fun exchangeToken(
     provider: OIDCProviderEntity,
     form: OIDCExchangeForm,
@@ -52,12 +62,33 @@ object OIDCClient {
 
     httpPost.entity = UrlEncodedFormEntity(params)
 
-    val response =
-      HttpClients.createDefault().use { client ->
-        val response = client.execute(httpPost, BasicHttpClientResponseHandler())
-        CustomObjectMapper.instance.readTree(response)
+    val (status, response) =
+      try {
+        HttpClients.createDefault().use { client ->
+          client.execute(httpPost) {
+            it.code to CustomObjectMapper.instance.readTree(EntityUtils.toString(it.entity))
+          }
+        }
+      } catch (e: Exception) {
+        Log.error("Identity provider ${provider.issuer} did not answer correctly", e)
+        throw FInternalErrorException("The identity provider did not answer correctly")
       }
 
-    return response.get("id_token").asString()
+    val error = response.path("error").asString("")
+    val description = response.path("error_description").asString("")
+
+    // The status differs between providers, but the name of the error is part of the standard
+    if (error == "invalid_grant") {
+      throw FBadRequestException("The identity provider rejected the code: $description")
+    }
+
+    if (status !in 200..299 || error.isNotEmpty() || !response.isObject) {
+      Log.error("Identity provider ${provider.issuer} answered $status: $error $description")
+      throw FInternalErrorException("The identity provider did not answer correctly")
+    }
+
+    return response.path("id_token").asString("").ifEmpty {
+      throw FBadRequestException("There is no ID token, the login needs the scope 'openid'")
+    }
   }
 }

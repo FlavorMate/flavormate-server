@@ -1,6 +1,7 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.shared.models.api
 
+import de.flavormate.exceptions.FBadRequestException
 import de.flavormate.shared.enums.SearchOrderBy
 import io.quarkus.panache.common.Page
 import io.quarkus.panache.common.Sort
@@ -42,6 +43,15 @@ data class Pagination(
     return Sort.empty()
   }
 
-  val pageRequest
-    get(): Page = if (pageSize > 0) Page.of(page, pageSize) else Page.ofSize(Integer.MAX_VALUE)
+  val pageRequest: Page
+    get() {
+      if (pageSize <= 0) return Page.ofSize(Integer.MAX_VALUE)
+
+      // The database gets the index of the first row, which has to be a positive integer as well
+      if (page < 0 || page.toLong() * pageSize > Integer.MAX_VALUE) {
+        throw FBadRequestException("'page' is out of range")
+      }
+
+      return Page.of(page, pageSize)
+    }
 }

@@ -65,8 +65,9 @@ Use `redirectUri` exactly as returned. It is either `flavormate://oauth` or
 ```
 
 The answer is the provider's ID token as plain text. `404` means that no provider has this `issuer` and `clientId`. If the
-provider rejects the code, for example because it has expired or was used before, the answer is `500`. Start the login again
-in that case.
+provider rejects the code, for example because it has expired or was used before, the answer is `400`. Start the login again
+in that case. `500` means that the provider cannot be reached or refuses the server, for example because of a wrong client
+secret. The reason is in the server log.
 
 ## 4. Log in at the server
 
@@ -95,7 +96,7 @@ answered with `404`, a wrong password with `401`.
 !!! warning "Not with an access token of the server"
 
     `/v3/oidc2/login` and `POST /v3/oidc2/link` accept only ID tokens of a provider. With an access token of the
-    FlavorMate server they answer `500`.
+    FlavorMate server they answer `403`.
 
 ## Manage links
 

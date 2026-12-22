@@ -11,6 +11,7 @@ import de.flavormate.shared.models.api.Pagination
 import de.flavormate.shared.services.AuthorizationDetails
 import jakarta.annotation.security.RolesAllowed
 import jakarta.enterprise.context.RequestScoped
+import jakarta.validation.constraints.NotEmpty
 import jakarta.validation.constraints.NotNull
 import jakarta.ws.rs.BeanParam
 import jakarta.ws.rs.GET
@@ -31,7 +32,7 @@ class SearchController(
   fun search(
     @PathParam("searchTerm") searchTerm: String,
     @RestQuery @NotNull language: String,
-    @RestQuery @NotNull @Separator(",") filter: List<SearchFilter>,
+    @RestQuery @NotEmpty @Separator(",") filter: List<SearchFilter>,
     @BeanParam pagination: Pagination,
   ): PageableDto<SearchDto> {
     val dataQuery =

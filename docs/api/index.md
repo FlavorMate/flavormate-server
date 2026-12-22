@@ -51,7 +51,7 @@ Endpoints that return lists accept these query parameters:
 
 | Parameter        | Default | Description                                                    |
 |------------------|---------|----------------------------------------------------------------|
-| `page`           | `0`     | Page to return, starting at `0`                                |
+| `page`           | `0`     | Page to return, starting at `0`. A negative page is answered with `400` |
 | `pageSize`       | `6`     | Entries per page. `0` or less returns everything               |
 | `orderBy`        | -       | Column to sort by, e.g. `Label` or `CreatedOn`                 |
 | `orderDirection` | -       | `Ascending` or `Descending`, ascending if only `orderBy` is set |

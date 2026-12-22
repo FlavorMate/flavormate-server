@@ -1,9 +1,11 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.extensions.auth.oidc.services
 
+import de.flavormate.configuration.properties.FlavorMateProperties
 import de.flavormate.core.auth.models.LoginForm
 import de.flavormate.core.auth.models.TokenResponseDao
 import de.flavormate.core.auth.services.AuthService
+import de.flavormate.exceptions.FForbiddenException
 import de.flavormate.exceptions.FNotFoundException
 import de.flavormate.extensions.auth.oidc.client.OIDCClient
 import de.flavormate.extensions.auth.oidc.dao.models.OIDCMappingEntity
@@ -19,10 +21,13 @@ class OIDCMutationService(
   private val accountRepository: AccountRepository,
   private val authService: AuthService,
   private val authorizationDetails: AuthorizationDetails,
+  private val flavorMateProperties: FlavorMateProperties,
   private val oidcMappingRepository: OIDCMappingRepository,
   private val oidcProviderRepository: OIDCProviderRepository,
 ) {
   fun login(): TokenResponseDao {
+    requireProviderToken()
+
     val issuer = authorizationDetails.issuer
     val audiences = authorizationDetails.audiences
     val subject = authorizationDetails.subject
@@ -38,6 +43,8 @@ class OIDCMutationService(
   }
 
   fun link(form: LoginForm): TokenResponseDao {
+    requireProviderToken()
+
     val account =
       accountRepository.findByUsername(form.username)
         ?: throw FNotFoundException(message = "Account with id ${form.username} not found")
@@ -64,6 +71,13 @@ class OIDCMutationService(
       .also { oidcMappingRepository.persist(it) }
 
     return token
+  }
+
+  /** Tokens of the server itself are valid, too, but do not belong to a provider */
+  private fun requireProviderToken() {
+    if (authorizationDetails.issuer == flavorMateProperties.auth().jwt().issuer()) {
+      throw FForbiddenException("The ID token of an identity provider is required")
+    }
   }
 
   fun exchangeToken(form: OIDCExchangeForm): String {

@@ -94,6 +94,11 @@ class StoryTest {
   }
 
   @Test
+  fun `a search needs a term`() {
+    givenToken(token).get("/v3/stories/search").then().statusCode(400)
+  }
+
+  @Test
   fun `incomplete drafts can't be published`() {
     val draftId = createDraft()
 

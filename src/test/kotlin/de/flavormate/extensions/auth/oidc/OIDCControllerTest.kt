@@ -6,6 +6,7 @@ import de.flavormate.testing.givenToken
 import de.flavormate.testing.login
 import io.quarkus.test.junit.QuarkusTest
 import io.restassured.RestAssured.given
+import io.smallrye.jwt.build.Jwt
 import jakarta.inject.Inject
 import org.hamcrest.Matchers.allOf
 import org.hamcrest.Matchers.containsString
@@ -46,6 +47,34 @@ class OIDCControllerTest {
     given().get("/v3/oidc2/login").then().statusCode(401)
     given().get("/v3/oidc2/link").then().statusCode(401)
     given().delete("/v3/oidc2/link/provider/subject").then().statusCode(401)
+  }
+
+  @Test
+  fun `tokens of the server itself are no login of a provider`() {
+    val account = accounts.create()
+    val credentials = mapOf("username" to account.username, "password" to account.password)
+    val token = login(account).access
+
+    givenToken(token).get("/v3/oidc2/login").then().statusCode(403)
+    givenToken(token)
+      .contentType("application/json")
+      .body(credentials)
+      .post("/v3/oidc2/link")
+      .then()
+      .statusCode(403)
+  }
+
+  @Test
+  fun `tokens of unknown providers are rejected`() {
+    val tokens =
+      listOf(
+        Jwt.issuer("https://unknown.example.com").subject("anna").sign(),
+        Jwt.issuer("https://unknown.example.com").subject("anna").audience("client").sign(),
+      )
+
+    for (token in tokens) {
+      givenToken(token).get("/v3/oidc2/login").then().statusCode(401)
+    }
   }
 
   @Test

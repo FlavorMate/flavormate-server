@@ -48,6 +48,7 @@ The [background jobs](jobs.md) report what they did, at startup and at midnight.
 | `Failed to export recipe`                 | This recipe is missing in an export                                                |
 | `Failed to fetch product from OFF`        | Open Food Facts did not answer correctly. The product is tried again in a later run |
 | `Could not process item`                  | A nightly job skipped an entry                                                     |
+| `Identity provider ... did not answer correctly` or `... answered` | A login failed because of the provider or its [configuration](../configuration/oidc.md), e.g. a wrong client secret |
 | `Operation after a commit failed`         | A change was saved, but its image files could not be copied or deleted. Check permissions and disk space |
 
 Errors of single requests are not in the log by default. See
