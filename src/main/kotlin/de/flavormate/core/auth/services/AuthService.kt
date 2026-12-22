@@ -27,7 +27,7 @@ class AuthService(
 
     requireActive(account)
 
-    if (!BcryptUtil.matches(loginForm.password, account.password)) {
+    if (!BcryptUtil.matches(loginForm.password.toCharArray(), account.password)) {
       throw FUnauthorizedException(message = "Invalid password")
     }
 

@@ -45,7 +45,7 @@ class AccountCreateService(
         this.displayName = displayName
         this.username = username
         this.email = email
-        this.password = BcryptUtil.bcryptHash(password)
+        this.password = BcryptUtil.bcryptHash(password.toCharArray())
         this.enabled = enabled
         this.verified = verified
         this.roles = mutableSetOf(roleUser, roleImport, roleExport)

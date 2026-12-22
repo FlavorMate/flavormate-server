@@ -5,6 +5,7 @@ import io.quarkus.narayana.jta.QuarkusTransaction
 import io.quarkus.test.junit.QuarkusTest
 import jakarta.inject.Inject
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
 
 @QuarkusTest
@@ -27,13 +28,14 @@ class TransactionServiceTest {
 
   @Test
   fun `drops pending operations on a rollback`() {
-    runCatching {
-      QuarkusTransaction.requiringNew().run {
-        service.initialize()
-        service.pendingOperations.add { executions++ }
-        error("rollback")
+    assertThatThrownBy {
+        QuarkusTransaction.requiringNew().run {
+          service.initialize()
+          service.pendingOperations.add { executions++ }
+          error("rollback")
+        }
       }
-    }
+      .hasMessageContaining("rollback")
 
     assertThat(executions).isZero()
   }

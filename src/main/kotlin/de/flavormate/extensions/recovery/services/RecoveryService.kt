@@ -118,13 +118,15 @@ class RecoveryService(
    *   of an error.
    */
   @Transactional
-  fun handlePasswordReset(@RestForm password: String): TemplateInstance {
+  fun handlePasswordReset(
+    @RestForm password: String,
+  ): TemplateInstance {
     try {
       if (!tokenService.revokeJWT(authorizationDetails.token)) {
         throw FBadRequestException("Invalid token")
       }
 
-      authorizationDetails.accountRequired.password = BcryptUtil.bcryptHash(password)
+      authorizationDetails.accountRequired.password = BcryptUtil.bcryptHash(password.toCharArray())
 
       return templateService.handleTemplate(successTemplate)
     } catch (_: Exception) {

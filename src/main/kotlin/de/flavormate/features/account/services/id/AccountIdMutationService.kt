@@ -41,11 +41,11 @@ class AccountIdMutationService(
     }
 
     if (form.oldPassword != null && form.newPassword != null) {
-      if (!BcryptUtil.matches(form.oldPassword, account.password)) {
+      if (!BcryptUtil.matches(form.oldPassword.toCharArray(), account.password)) {
         throw FConflictException(message = "Old password does not match!")
       }
 
-      account.password = BcryptUtil.bcryptHash(form.newPassword)
+      account.password = BcryptUtil.bcryptHash(form.newPassword.toCharArray())
     }
 
     accountRepository.persist(account)

@@ -30,7 +30,7 @@ class AdminMutationService(
       )
     }
 
-    account.password = BcryptUtil.bcryptHash(newPassword)
+    account.password = BcryptUtil.bcryptHash(newPassword.toCharArray())
 
     accountRepository.persist(account)
   }

@@ -25,7 +25,7 @@ class LDJsonRecipeYieldDeserializer : LDJsonDeserializer<String>() {
 
   @Throws(JsonException::class)
   override fun handleString(node: JsonNode): String? {
-    val raw = node.textValue()
+    val raw = node.stringValue()
     return cleanString(raw)
   }
 

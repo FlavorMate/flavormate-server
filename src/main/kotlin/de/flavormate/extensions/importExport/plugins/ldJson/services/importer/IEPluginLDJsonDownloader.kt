@@ -89,5 +89,5 @@ class IEPluginLDJsonDownloader(
 
   // Helper method to check if a JsonNode is a Recipe
   private fun isRecipeNode(node: JsonNode): Boolean =
-    node.path("@type").asText().equals("recipe", ignoreCase = true)
+    node.path("@type").asString().equals("recipe", ignoreCase = true)
 }

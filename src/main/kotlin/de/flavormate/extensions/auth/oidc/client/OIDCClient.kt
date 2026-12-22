@@ -58,6 +58,6 @@ object OIDCClient {
         CustomObjectMapper.instance.readTree(response)
       }
 
-    return response.get("id_token").asText()
+    return response.get("id_token").asString()
   }
 }

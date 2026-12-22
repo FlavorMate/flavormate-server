@@ -29,8 +29,8 @@ class LDJsonStepDeserializer : LDJsonDeserializer<List<LDJsonStep>>() {
   }
 
   override fun handleString(node: JsonNode): List<LDJsonStep>? =
-    createStringList(node.textValue())?.map { LDJsonHowToStep(it, null) }
+    createStringList(node.stringValue())?.map { LDJsonHowToStep(it, null) }
 
   override fun handleNumber(node: JsonNode): List<LDJsonStep>? =
-    createStringList(node.textValue())?.map { LDJsonHowToStep(it, null) }
+    createStringList(node.stringValue())?.map { LDJsonHowToStep(it, null) }
 }

@@ -23,7 +23,7 @@ class LDJsonImageDeserializer : LDJsonDeserializer<List<String>>() {
   }
 
   override fun handleString(node: JsonNode): List<String>? =
-    cleanString(node.textValue())?.let(::listOf)
+    cleanString(node.stringValue())?.let(::listOf)
 
   override fun handleNumber(node: JsonNode): List<String>? = null
 }

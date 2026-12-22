@@ -21,7 +21,7 @@ class LDJsonLanguageDeserializer : LDJsonDeserializer<String>() {
     return cleanString(language?.name)
   }
 
-  override fun handleString(node: JsonNode): String? = cleanString(node.textValue())
+  override fun handleString(node: JsonNode): String? = cleanString(node.stringValue())
 
   override fun handleNumber(node: JsonNode): String? = null
 }

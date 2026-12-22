@@ -9,7 +9,7 @@ class LDJsonStringDeserializer : LDJsonDeserializer<List<String>>() {
 
   override fun handleObject(node: JsonNode): List<String>? = null
 
-  override fun handleString(node: JsonNode): List<String>? = createStringList(node.textValue())
+  override fun handleString(node: JsonNode): List<String>? = createStringList(node.stringValue())
 
   override fun handleNumber(node: JsonNode): List<String>? = null
 }

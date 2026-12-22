@@ -26,7 +26,7 @@ class LDJsonPersonDeserializer : LDJsonDeserializer<LDJsonPerson>() {
   }
 
   override fun handleString(node: JsonNode): LDJsonPerson? =
-    cleanString(node.textValue())?.let {
+    cleanString(node.stringValue())?.let {
       return LDJsonPerson(it)
     }
 

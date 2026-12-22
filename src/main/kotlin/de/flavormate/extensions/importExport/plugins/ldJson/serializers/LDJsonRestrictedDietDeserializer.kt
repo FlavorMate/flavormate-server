@@ -13,8 +13,8 @@ class LDJsonRestrictedDietDeserializer : LDJsonDeserializer<LDJsonRestrictedDiet
   override fun handleObject(node: JsonNode): LDJsonRestrictedDiet? = null
 
   override fun handleString(node: JsonNode): LDJsonRestrictedDiet? {
-    if (!node.textValue().startsWith(prefix)) return null
-    val rawValue = node.textValue().substring(prefix.length)
+    if (!node.stringValue().startsWith(prefix)) return null
+    val rawValue = node.stringValue().substring(prefix.length)
     return LDJsonRestrictedDiet.fromString(rawValue)
   }
 

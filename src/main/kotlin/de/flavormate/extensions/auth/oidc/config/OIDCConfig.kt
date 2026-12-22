@@ -32,13 +32,13 @@ class OIDCConfig(
       flavorMateProperties.auth().oidc().map {
         val endpoints = OIDCClient.fetchEndpoints(it.url())
         OIDCConfigWrapper(
-          issuer = endpoints.get("issuer").asText(),
+          issuer = endpoints.get("issuer").asString(),
           clientId = it.clientId(),
           clientSecret = it.clientSecret().getOrNull(),
           label = it.name(),
           iconPath = it.icon().getOrNull(),
           overrideRedirectUri = it.redirectUriOverride().getOrNull() ?: false,
-          urlTokenEndpoint = endpoints.get("token_endpoint").asText(),
+          urlTokenEndpoint = endpoints.get("token_endpoint").asString(),
           urlDiscoveryEndpoint = it.url(),
         )
       }

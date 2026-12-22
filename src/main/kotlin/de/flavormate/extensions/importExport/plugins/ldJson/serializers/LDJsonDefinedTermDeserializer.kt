@@ -23,7 +23,7 @@ class LDJsonDefinedTermDeserializer : LDJsonDeserializer<List<String>>() {
   }
 
   override fun handleString(node: JsonNode): List<String>? =
-    cleanStringList(node.textValue().split(","))
+    cleanStringList(node.stringValue().split(","))
 
   override fun handleNumber(node: JsonNode): List<String>? = null
 }
