@@ -1,0 +1,90 @@
+/* Licensed under AGPLv3 2024 - 2026 */
+package de.flavormate.extensions.recovery
+
+import de.flavormate.testing.IsolatedEnvironmentResource.Companion.SERVER_URL
+import de.flavormate.testing.TestAccount
+import de.flavormate.testing.TestAccounts
+import de.flavormate.testing.linkSentTo
+import de.flavormate.testing.requestLogin
+import io.quarkus.mailer.MockMailbox
+import io.quarkus.test.junit.QuarkusTest
+import io.restassured.RestAssured.given
+import jakarta.inject.Inject
+import org.assertj.core.api.Assertions.assertThat
+import org.hamcrest.Matchers.containsString
+import org.junit.jupiter.api.Test
+
+@QuarkusTest
+class RecoveryTest {
+  @Inject lateinit var accounts: TestAccounts
+
+  @Inject lateinit var mailbox: MockMailbox
+
+  @Test
+  fun `resets the password with the link of the mail`() {
+    val account = accounts.create()
+    val path = requestResetPath(account)
+
+    given().get(path).then().statusCode(200)
+    given()
+      .formParam("password", "new-password")
+      .post(path)
+      .then()
+      .statusCode(200)
+      .body(containsString("Password was successfully changed!"))
+
+    requestLogin(account.username, account.password).then().statusCode(401)
+    requestLogin(account.username, "new-password").then().statusCode(200)
+  }
+
+  @Test
+  fun `the link only works once`() {
+    val account = accounts.create()
+    val path = requestResetPath(account)
+    given().formParam("password", "first").post(path).then().statusCode(200)
+
+    given().get(path).then().statusCode(401)
+    given().formParam("password", "second").post(path).then().statusCode(401)
+
+    requestLogin(account.username, "first").then().statusCode(200)
+  }
+
+  @Test
+  fun `uses the language of the request`() {
+    val path = requestResetPath(accounts.create())
+
+    given()
+      .header("Accept-Language", "de")
+      .formParam("password", "new-password")
+      .post(path)
+      .then()
+      .body(containsString("Passwort wurde erfolgreich geändert!"))
+  }
+
+  @Test
+  fun `does not send mails to unknown addresses`() {
+    val email = "unknown@example.org"
+
+    given().body(email).put("/v3/recovery/password/reset").then().statusCode(200)
+
+    assertThat(mailbox.getMailsSentTo(email)).isEmpty()
+  }
+
+  /** Requests a mail and follows its short link to the actual page */
+  private fun requestResetPath(account: TestAccount): String {
+    given().body(account.email).put("/v3/recovery/password/reset").then().statusCode(200)
+
+    val location =
+      given()
+        .redirects()
+        .follow(false)
+        .get(mailbox.linkSentTo(account.email))
+        .then()
+        .statusCode(308)
+        .extract()
+        .header("Location")
+
+    assertThat(location).startsWith("$SERVER_URL/v3/recovery/password/reset/")
+    return location.removePrefix(SERVER_URL)
+  }
+}

@@ -12,7 +12,8 @@ FlavorMate backend: a self-hosted recipe management server in Kotlin on Quarkus 
 ./gradlew spotlessApply              # format (ktlint + ktfmt Google style, prettier, flexmark)
 ./gradlew spotlessCheck
 ./gradlew test                       # needs Docker: tests use a postgres:18-alpine dev service
-./gradlew test --tests "de.flavormate.SomeTest.someMethod"
+./gradlew test --tests "*AuthControllerTest"      # one class
+./gradlew test --tests "*AuthControllerTest.login*" # some of its tests
 
 # Uber-jar, as attached to releases
 ./gradlew build -Dquarkus.package.jar.type=uber-jar -Dquarkus.package.jar.add-runner-suffix=false -x test
@@ -20,7 +21,8 @@ FlavorMate backend: a self-hosted recipe management server in Kotlin on Quarkus 
 docker build -f src/main/docker/Dockerfile.jvm -t flavormate .
 ```
 
-- There are currently no test classes, only `src/test/resources/application.properties`. The test dependencies (quarkus-junit, Mockito, REST Assured, AssertJ) are already set up.
+- Tests cover the infrastructure (auth, tokens, filters, error handling, `shared/`, `utils/`), not the recipe domain yet. Plain unit tests need nothing; `@QuarkusTest` classes share one app and one database, so create accounts with `TestAccounts` (unique names) instead of cleaning up.
+- Test setup is in `src/test/resources/application.yaml` and `testing/IsolatedEnvironmentResource.kt`. It must keep tests away from a local `.env`: `FileCron` deletes folders unknown to the database on startup, which would wipe real images. The scheduler is off in tests, call jobs directly.
 - `assemble`/`build` copies `.scripts/pre-commit` into `.git/hooks`. The hook runs `spotlessApply` and re-adds the staged files in full, so partially staged files end up fully staged.
 - Spotless uses `ratchetFrom("HEAD")`, so it only touches files changed since HEAD. It also adds the `/* Licensed under AGPLv3 2024 - <year> */` header.
 

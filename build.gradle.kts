@@ -70,6 +70,11 @@ java {
 
 tasks.withType<Test> {
   systemProperty("java.util.logging.manager", "org.jboss.logmanager.LogManager")
+
+  // Quarkus loads .env from the working directory. Tests must not use the local configuration.
+  val testWorkingDir = layout.buildDirectory.dir("test-working-dir").get().asFile
+  workingDir = testWorkingDir
+  doFirst { testWorkingDir.mkdirs() }
 }
 
 allOpen {
