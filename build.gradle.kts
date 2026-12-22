@@ -118,6 +118,8 @@ spotless {
   }
   flexmark {
     target("**/*.md")
+    // flexmark turns the content of Zensical admonitions and tabs into code blocks
+    targetExclude("docs/**/*.md")
     flexmark()
   }
   format("styling") {

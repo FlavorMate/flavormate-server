@@ -34,6 +34,18 @@ Dev services are disabled outside tests, so you need your own PostgreSQL. Config
 
 `FLAVORMATE_SERVER_PATH` feeds `quarkus.http.root-path`, which Quarkus fixes at build time. Setting it only at runtime does not move the API; it has to be set when running the Gradle build.
 
+### Documentation
+
+The user documentation is a [Zensical](https://zensical.org) site: pages in `docs/`, configuration and navigation in `zensical.toml`. Every change to the server includes the matching update there. `docs/development/documentation.md` lists which change belongs on which page.
+
+```bash
+pip install zensical                # in a virtual environment
+zensical serve                      # preview on localhost:8000
+zensical build --clean --strict     # fails on broken links
+```
+
+Write for people running a server or using the API, and check statements against the code. Spotless skips `docs/`, because flexmark breaks admonitions and tabs.
+
 ### Branches and releases
 
 Work happens on `dev` and is merged to `main` by PR. The version is set in `build.gradle.kts`. Pushing a `v*` tag builds and publishes the jar and the multi-arch GHCR image. New or changed environment variables get an entry in the README's migration guide and configuration tables.
