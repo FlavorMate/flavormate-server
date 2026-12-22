@@ -14,7 +14,11 @@ class BookRepository : PanacheRepositoryBase<BookEntity, String> {
   override fun findAll(sort: Sort): PanacheQuery<BookEntity> =
     find(query = "select b from BookEntity b", sort = sort)
 
-  fun findBySearch(sort: Sort, accountId: String, query: String): PanacheQuery<BookEntity> {
+  fun findBySearch(
+    sort: Sort,
+    accountId: String,
+    query: String,
+  ): PanacheQuery<BookEntity> {
     val params = mapOf("accountId" to accountId, "query" to query)
 
     return find(
@@ -25,7 +29,11 @@ class BookRepository : PanacheRepositoryBase<BookEntity, String> {
     )
   }
 
-  fun search(email: String, searchTerm: String, sortBy: Sort): PanacheQuery<BookEntity> =
+  fun search(
+    email: String,
+    searchTerm: String,
+    sortBy: Sort,
+  ): PanacheQuery<BookEntity> =
     find(
       "select b from BookEntity b where (b.ownedBy.email = ?1 or b.visible = true) and lower(b.label) like lower(concat('%', ?2, '%')) ",
       sortBy,
@@ -33,7 +41,10 @@ class BookRepository : PanacheRepositoryBase<BookEntity, String> {
       searchTerm,
     )
 
-  fun findOwn(sort: Sort, id: String): PanacheQuery<BookEntity> {
+  fun findOwn(
+    sort: Sort,
+    id: String,
+  ): PanacheQuery<BookEntity> {
     val params = mapOf("id" to id)
 
     return find(
@@ -53,12 +64,15 @@ class BookRepository : PanacheRepositoryBase<BookEntity, String> {
       .project(Long::class.java)
   }
 
-  fun findOwnView(sort: Sort, id: String): PanacheQuery<BookEntity> {
+  fun findOwnView(
+    sort: Sort,
+    id: String,
+  ): PanacheQuery<BookEntity> {
     val params = mapOf("id" to id)
 
     return find(
       query =
-        "select b from BookEntity b left join b.subscriber bs where b.ownedById = :id or bs.id = :id",
+        "select b from BookEntity b where b.ownedById = :id or exists (select 1 from b.subscriber bs where bs.id = :id)",
       sort = sort,
       params = params,
     )
@@ -69,13 +83,16 @@ class BookRepository : PanacheRepositoryBase<BookEntity, String> {
 
     return find(
         query =
-          "select count(b) from BookEntity b left join b.subscriber bs where b.ownedById = :id or bs.id = :id",
+          "select count(b) from BookEntity b where b.ownedById = :id or exists (select 1 from b.subscriber bs where bs.id = :id)",
         params = params,
       )
       .project(Long::class.java)
   }
 
-  fun isBookAuthorized(accountId: String, bookId: String): Boolean {
+  fun isBookAuthorized(
+    accountId: String,
+    bookId: String,
+  ): Boolean {
     val params = mapOf("accountId" to accountId, "bookId" to bookId)
 
     return count(
@@ -85,7 +102,10 @@ class BookRepository : PanacheRepositoryBase<BookEntity, String> {
     ) > 0
   }
 
-  fun findRecipes(sort: Sort, id: String): PanacheQuery<RecipeEntity> {
+  fun findRecipes(
+    sort: Sort,
+    id: String,
+  ): PanacheQuery<RecipeEntity> {
     val params = mapOf("id" to id)
 
     return find(
@@ -98,7 +118,10 @@ class BookRepository : PanacheRepositoryBase<BookEntity, String> {
 
   override fun deleteById(id: String): Boolean = delete("id = ?1", id) > 0
 
-  fun findByIds(ids: List<String>, sort: Sort): PanacheQuery<BookEntity> {
+  fun findByIds(
+    ids: List<String>,
+    sort: Sort,
+  ): PanacheQuery<BookEntity> {
     val params = mapOf("ids" to ids)
     return find(
       query = "select b from BookEntity b where b.id in :ids",
@@ -107,7 +130,10 @@ class BookRepository : PanacheRepositoryBase<BookEntity, String> {
     )
   }
 
-  fun findSubscribers(id: String, sort: Sort): PanacheQuery<AccountEntity> {
+  fun findSubscribers(
+    id: String,
+    sort: Sort,
+  ): PanacheQuery<AccountEntity> {
     val params = mapOf("id" to id)
 
     return find(
@@ -118,7 +144,10 @@ class BookRepository : PanacheRepositoryBase<BookEntity, String> {
       .project(AccountEntity::class.java)
   }
 
-  fun findSubscriber(id: String, accountId: String): Boolean {
+  fun findSubscriber(
+    id: String,
+    accountId: String,
+  ): Boolean {
     val params = mapOf("id" to id, "accountId" to accountId)
 
     return count(

@@ -11,6 +11,7 @@ import de.flavormate.extensions.recovery.controllers.RecoveryController
 import de.flavormate.extensions.registration.controllers.RegistrationController
 import de.flavormate.extensions.share.controllers.ShareController
 import de.flavormate.features.story.controllers.StoryController
+import de.flavormate.utils.URLUtils
 import jakarta.annotation.Priority
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.ws.rs.Path
@@ -22,7 +23,11 @@ import jakarta.ws.rs.ext.Provider
 @Priority(1)
 @Provider
 @ApplicationScoped
-class FeatureRequestFilter(flavorMateProperties: FlavorMateProperties) : ContainerRequestFilter {
+class FeatureRequestFilter(
+  flavorMateProperties: FlavorMateProperties,
+) : ContainerRequestFilter {
+  private val serverPath = flavorMateProperties.server().path()
+
   private val bringEnabled = flavorMateProperties.features()[FeatureType.Bring]!!.enabled()
   private val bringPath = BringController::class.java.getAnnotation(Path::class.java).value
 
@@ -63,8 +68,11 @@ class FeatureRequestFilter(flavorMateProperties: FlavorMateProperties) : Contain
     checkExportFeature(ctx)
   }
 
+  private fun getRequestedPath(ctx: ContainerRequestContext): String =
+    URLUtils.removeServerPath(ctx.uriInfo.requestUri.path, serverPath)
+
   fun checkBringFeature(ctx: ContainerRequestContext) {
-    val requestedPath = ctx.uriInfo.requestUri.path
+    val requestedPath = getRequestedPath(ctx)
 
     if (!requestedPath.startsWith(bringPath)) return
 
@@ -72,7 +80,7 @@ class FeatureRequestFilter(flavorMateProperties: FlavorMateProperties) : Contain
   }
 
   fun checkRatingsFeature(ctx: ContainerRequestContext) {
-    val requestedPath = ctx.uriInfo.requestUri.path
+    val requestedPath = getRequestedPath(ctx)
 
     if (!requestedPath.startsWith(ratingsPath)) return
 
@@ -80,7 +88,7 @@ class FeatureRequestFilter(flavorMateProperties: FlavorMateProperties) : Contain
   }
 
   fun checkRecoveryFeature(ctx: ContainerRequestContext) {
-    val requestedPath = ctx.uriInfo.requestUri.path
+    val requestedPath = getRequestedPath(ctx)
 
     if (!requestedPath.startsWith(recoveryPath)) return
 
@@ -88,7 +96,7 @@ class FeatureRequestFilter(flavorMateProperties: FlavorMateProperties) : Contain
   }
 
   fun checkRegistrationFeature(ctx: ContainerRequestContext) {
-    val requestedPath = ctx.uriInfo.requestUri.path
+    val requestedPath = getRequestedPath(ctx)
 
     if (!requestedPath.startsWith(registrationPath)) return
 
@@ -96,7 +104,7 @@ class FeatureRequestFilter(flavorMateProperties: FlavorMateProperties) : Contain
   }
 
   fun checkShareFeature(ctx: ContainerRequestContext) {
-    val requestedPath = ctx.uriInfo.requestUri.path
+    val requestedPath = getRequestedPath(ctx)
 
     if (!requestedPath.startsWith(sharePath)) return
 
@@ -104,7 +112,7 @@ class FeatureRequestFilter(flavorMateProperties: FlavorMateProperties) : Contain
   }
 
   fun checkStoryFeature(ctx: ContainerRequestContext) {
-    val requestedPath = ctx.uriInfo.requestUri.path
+    val requestedPath = getRequestedPath(ctx)
 
     if (!requestedPath.startsWith(storyPath)) return
 
@@ -112,7 +120,7 @@ class FeatureRequestFilter(flavorMateProperties: FlavorMateProperties) : Contain
   }
 
   fun checkImportFeature(ctx: ContainerRequestContext) {
-    val requestedPath = ctx.uriInfo.requestUri.path
+    val requestedPath = getRequestedPath(ctx)
 
     if (!requestedPath.startsWith(importPath)) return
 
@@ -120,7 +128,7 @@ class FeatureRequestFilter(flavorMateProperties: FlavorMateProperties) : Contain
   }
 
   fun checkExportFeature(ctx: ContainerRequestContext) {
-    val requestedPath = ctx.uriInfo.requestUri.path
+    val requestedPath = getRequestedPath(ctx)
 
     if (!requestedPath.startsWith(exportPath)) return
 

@@ -6,6 +6,7 @@ import de.flavormate.extensions.bring.controllers.BringController
 import de.flavormate.extensions.recovery.controllers.RecoveryController
 import de.flavormate.extensions.registration.controllers.RegistrationController
 import de.flavormate.extensions.share.controllers.ShareController
+import de.flavormate.utils.URLUtils
 import io.vertx.ext.web.Router
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.enterprise.event.Observes
@@ -25,7 +26,9 @@ import jakarta.ws.rs.core.UriBuilder
  * proceeding with the request.
  */
 @ApplicationScoped
-class AuthHeaderFilter(private val flavorMateProperties: FlavorMateProperties) {
+class AuthHeaderFilter(
+  private val flavorMateProperties: FlavorMateProperties,
+) {
   companion object {
     /** The order used by `HttpAuthenticationMechanism` is -150 so this one has to be lower */
     private const val FILTER_ORDER = -200
@@ -45,17 +48,17 @@ class AuthHeaderFilter(private val flavorMateProperties: FlavorMateProperties) {
     private const val SHARE_INDEX = 3
   }
 
-  private val serverPathPrefix by lazy {
-    flavorMateProperties.server().path().takeUnless { it == "/" } ?: ""
-  }
+  private val serverPath by lazy { flavorMateProperties.server().path() }
 
-  fun setupFilter(@Observes router: Router) {
+  fun setupFilter(
+    @Observes router: Router,
+  ) {
     router.route().order(FILTER_ORDER).handler { rc ->
       val request = rc.request()
 
       val hasAuthorization = !request.getHeader(HttpHeaders.AUTHORIZATION).isNullOrBlank()
 
-      val path = request.path()
+      val path = request.path()?.let { URLUtils.removeServerPath(it, serverPath) }
 
       if (!hasAuthorization && path != null) {
         val token =
@@ -74,6 +77,8 @@ class AuthHeaderFilter(private val flavorMateProperties: FlavorMateProperties) {
     }
   }
 
-  private fun extractPathSegment(path: String, index: Int): String? =
-    path.removePrefix(serverPathPrefix).split("/").getOrNull(index)
+  private fun extractPathSegment(
+    path: String,
+    index: Int,
+  ): String? = path.split("/").getOrNull(index)
 }

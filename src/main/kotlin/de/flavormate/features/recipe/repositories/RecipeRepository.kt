@@ -17,7 +17,10 @@ class RecipeRepository : PanacheRepositoryBase<RecipeEntity, String> {
 
   fun countByDietIn(diet: Set<Diet>): Long = count("diet in ?1", diet)
 
-  fun findFiles(sort: Sort, id: String): PanacheQuery<RecipeFileEntity> {
+  fun findFiles(
+    sort: Sort,
+    id: String,
+  ): PanacheQuery<RecipeFileEntity> {
     val params = mapOf("id" to id)
 
     return find(
@@ -28,7 +31,10 @@ class RecipeRepository : PanacheRepositoryBase<RecipeEntity, String> {
       .project(RecipeFileEntity::class.java)
   }
 
-  fun findBySearch(sort: Sort, query: String): PanacheQuery<RecipeEntity> {
+  fun findBySearch(
+    sort: Sort,
+    query: String,
+  ): PanacheQuery<RecipeEntity> {
     val params = mapOf("query" to query)
 
     return find(
@@ -38,7 +44,10 @@ class RecipeRepository : PanacheRepositoryBase<RecipeEntity, String> {
     )
   }
 
-  fun findRandomRecipeByDiet(diets: Set<Diet>, course: Course?): PanacheQuery<RecipeEntity> {
+  fun findRandomRecipeByDiet(
+    diets: Set<Diet>,
+    course: Course?,
+  ): PanacheQuery<RecipeEntity> {
     val params = mapOf("diets" to diets, "course" to course)
 
     return find(
@@ -48,7 +57,22 @@ class RecipeRepository : PanacheRepositoryBase<RecipeEntity, String> {
     )
   }
 
-  fun countRandomRecipeByDiet(diets: Set<Diet>, course: Course?): PanacheQuery<Long> {
+  fun findRandomRecipeByDietExcluding(
+    diets: Set<Diet>,
+    excludedIds: Set<String>,
+  ): PanacheQuery<RecipeEntity> {
+    val params = mapOf("diets" to diets, "excludedIds" to excludedIds)
+
+    return find(
+      query = "diet in :diets and id not in :excludedIds order by function('RANDOM')",
+      params = params,
+    )
+  }
+
+  fun countRandomRecipeByDiet(
+    diets: Set<Diet>,
+    course: Course?,
+  ): PanacheQuery<Long> {
     val params = mapOf("diets" to diets, "course" to course)
 
     return find(

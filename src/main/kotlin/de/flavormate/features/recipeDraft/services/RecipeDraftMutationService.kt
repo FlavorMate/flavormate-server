@@ -85,7 +85,10 @@ class RecipeDraftMutationService(
     return draft.id
   }
 
-  fun updateDraft(id: String, form: RecipeDraftUpdateDto) {
+  fun updateDraft(
+    id: String,
+    form: RecipeDraftUpdateDto,
+  ) {
     val entity =
       recipeDraftRepository.findById(id)
         ?: throw FNotFoundException(message = "Recipe draft not found!")
@@ -157,7 +160,10 @@ class RecipeDraftMutationService(
     recipeDraftRepository.persist(entity)
   }
 
-  private fun updateServing(entity: RecipeDraftEntity, form: RecipeDraftServingUpdateDto) {
+  private fun updateServing(
+    entity: RecipeDraftEntity,
+    form: RecipeDraftServingUpdateDto,
+  ) {
     if (form.amount != null) {
       entity.serving.amount = form.amount.getOrNull()
     }
@@ -201,7 +207,7 @@ class RecipeDraftMutationService(
     for (form in missingGroups) {
       RecipeDraftIngredientGroupEntity.create(
           label = form.label?.getOrNull()?.trimToNull(),
-          index = entity.instructionGroups.size,
+          index = entity.ingredientGroups.size,
           ingredients = listOf(),
           recipe = entity,
           id =
@@ -365,10 +371,7 @@ class RecipeDraftMutationService(
               .takeIf { ValidatorUtils.validateUUID4(it) }
               ?.takeUnless { recipeDraftInstructionGroupItemRepository.existsById(id = it) },
         )
-        .also {
-          println(it.id)
-          entity.instructions.add(it)
-        }
+        .also { entity.instructions.add(it) }
     }
   }
 

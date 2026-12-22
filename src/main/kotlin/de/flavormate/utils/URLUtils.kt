@@ -19,6 +19,18 @@ object URLUtils {
     }
   }
 
+  /** Removes the configured server path (e.g. `/api`) from the start of a request path. */
+  fun removeServerPath(
+    path: String,
+    serverPath: String,
+  ): String {
+    val prefix = serverPath.trim('/')
+
+    if (prefix.isEmpty()) return path
+
+    return if (path.startsWith("/$prefix/")) path.removePrefix("/$prefix") else path
+  }
+
   fun validateUrl(builder: URIBuilder) {
     if (
       builder.scheme == null ||

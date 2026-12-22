@@ -78,7 +78,10 @@ class HighlightCron(
 
       val recentHighlights =
         (existingHighlights + newHighlights.associateBy { it.date })
-          .filter { (date, _) -> date.isAfter(currentDate.minusDays(avoidDuplicatesForDays)) }
+          .filter { (date, _) ->
+            date.isAfter(currentDate.minusDays(avoidDuplicatesForDays)) &&
+              date.isBefore(currentDate)
+          }
           .values
 
       val recipe = getRandomRecipe(diet, recentHighlights)
@@ -95,12 +98,19 @@ class HighlightCron(
     diet: Diet,
     recentHighlights: Collection<HighlightEntity>,
   ): RecipeEntity {
-    val recentIds = recentHighlights.map { it.recipe.id }
-    var recipe: RecipeEntity
-    do {
-      recipe = recipeRepository.findRandomRecipeByDiet(diet.allowedDiets, null).firstResult()!!
-    } while (recipe.id in recentIds)
+    val recentIds = recentHighlights.map { it.recipe.id }.toSet()
 
-    return recipe
+    val unusedRecipe =
+      if (recentIds.isEmpty()) {
+        null
+      } else {
+        recipeRepository
+          .findRandomRecipeByDietExcluding(diets = diet.allowedDiets, excludedIds = recentIds)
+          .firstResult()
+      }
+
+    // Repeat a recent recipe if there is no other one left
+    return unusedRecipe
+      ?: recipeRepository.findRandomRecipeByDiet(diet.allowedDiets, null).firstResult()!!
   }
 }

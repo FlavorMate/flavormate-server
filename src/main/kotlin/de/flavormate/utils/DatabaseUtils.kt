@@ -40,12 +40,21 @@ object DatabaseUtils {
       val items = query.page(0, batchSize).list()
       if (items.isEmpty()) break
 
+      var hasProgress = false
+
       for (item in items) {
         runCatching {
-            QuarkusTransaction.requiringNew().timeout(300).run { run(item, processedCount.toInt()) }
-          }
+          QuarkusTransaction.requiringNew().timeout(300).run { run(item, processedCount.toInt()) }
+        }
+          .onSuccess { hasProgress = true }
           .onFailure { Log.error("Could not process item $processedCount: ${it.message}") }
         processedCount++
+      }
+
+      // Failed items stay in the query result, stop instead of retrying them forever
+      if (!hasProgress) {
+        Log.error("Stopping batch: none of the ${items.size} remaining items could be processed")
+        break
       }
     }
   }

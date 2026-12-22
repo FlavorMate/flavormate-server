@@ -38,7 +38,8 @@ class RecipeDraftFileQueryService(
     }
 
     val fileEntity =
-      fileRepository.findById(id = file) ?: throw FNotFoundException(message = "File not found")
+      draftEntity.files.find { it.id == file }
+        ?: throw FNotFoundException(message = "File not found")
 
     return fileService.streamFile(
       prefix = FilePath.RecipeDraft,
@@ -47,7 +48,10 @@ class RecipeDraftFileQueryService(
     )
   }
 
-  fun getRecipeDraftsIdFiles(id: String, pagination: Pagination): PageableDto<RecipeDraftFileDto> {
+  fun getRecipeDraftsIdFiles(
+    id: String,
+    pagination: Pagination,
+  ): PageableDto<RecipeDraftFileDto> {
     val draftEntity =
       draftRepository.findById(id = id) ?: throw FNotFoundException(message = "Recipe not found")
 
