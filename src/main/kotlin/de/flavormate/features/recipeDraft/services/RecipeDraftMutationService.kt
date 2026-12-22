@@ -466,11 +466,13 @@ class RecipeDraftMutationService(
       fileOperations.add { fileService.deleteFolder(FilePath.Recipe, file.id) }
     }
 
-    // add new files
+    // add new files in the order of their upload, the last one becomes the cover
     val addedFiles =
-      draft.files.filter { draftFile ->
-        recipe.files.none { recipeFile -> recipeFile.id == draftFile.originId }
-      }
+      draft.files
+        .sortedBy { it.createdOn }
+        .filter { draftFile ->
+          recipe.files.none { recipeFile -> recipeFile.id == draftFile.originId }
+        }
 
     for (file in addedFiles) {
       val fileEntity =

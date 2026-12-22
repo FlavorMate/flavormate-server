@@ -110,9 +110,13 @@ A group or row with an unknown ID is created. Everything can be sent in one requ
 
 ## Reading a recipe
 
-`GET /v3/recipes/{id}` returns groups, ingredients and instructions in no particular order. Sort them by `index`. It
-contains up to 8 images, `GET /v3/recipes/{id}/files` lists all of them. All fields are listed under
-[Recipe](models.md#recipe).
+`GET /v3/recipes/{id}` returns groups, ingredients and instructions sorted by `index`, and all images from the oldest to the
+newest. All fields are listed under [Recipe](models.md#recipe).
+
+!!! note "Older servers"
+
+    Up to version 6.3.3, a recipe contains at most 8 images, and its groups, ingredients and instructions have no particular
+    order. Load the images with `GET /v3/recipes/{id}/files` and sort the rest by `index`.
 
 ## Stories
 

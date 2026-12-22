@@ -85,7 +85,7 @@ class RecipeMutationService(
       categoryRepository.persist(it)
     }
 
-    for (recipeFile in recipe.files) {
+    for (recipeFile in recipe.files.sortedBy { it.createdOn }) {
       val entityFile =
         RecipeDraftFileEntity.createFromRecipe(
             account = self,

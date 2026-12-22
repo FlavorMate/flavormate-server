@@ -69,11 +69,15 @@ class BookIdMutationService(
   }
 
   fun deleteBooksId(id: String): Boolean {
+    transactionService.initialize()
+
     val book = bookRepository.findById(id) ?: throw FNotFoundException(message = "Book not found!")
 
     if (!authorizationDetails.isAdminOrOwner(book)) {
       throw FForbiddenException(message = "You are not allowed to delete this book!")
     }
+
+    transactionService.pendingOperations.add { connectionService.sendMessage(id) }
 
     return bookRepository.deleteById(id)
   }
@@ -82,6 +86,8 @@ class BookIdMutationService(
     id: String,
     form: BookUpdateDto,
   ) {
+    transactionService.initialize()
+
     val book = bookRepository.findById(id) ?: throw FNotFoundException(message = "Book not found!")
 
     if (!authorizationDetails.isAdminOrOwner(book)) {
@@ -100,5 +106,7 @@ class BookIdMutationService(
         book.subscriber.clear()
       }
     }
+
+    transactionService.pendingOperations.add { connectionService.sendMessage(id) }
   }
 }

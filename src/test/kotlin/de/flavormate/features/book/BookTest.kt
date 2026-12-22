@@ -116,6 +116,21 @@ class BookTest {
   }
 
   @Test
+  fun `only the owner can list the subscribers`() {
+    val bookId = createBook(token)
+    val path = "/v3/books/$bookId/subscribers"
+
+    assertThat(getJson(token, path).getList<Any>("data")).isEmpty()
+    givenToken(otherToken).get(path).then().statusCode(403)
+
+    givenJson(token, mapOf("visible" to true)).put("/v3/books/$bookId").then().statusCode(204)
+    subscribe(otherToken, bookId)
+
+    assertThat(getJson(token, path).getList<Any>("data")).hasSize(1)
+    givenToken(otherToken).get(path).then().statusCode(403)
+  }
+
+  @Test
   fun `hiding a book removes its subscribers`() {
     val bookId = createBook(token, visible = true)
     subscribe(otherToken, bookId)

@@ -8,17 +8,25 @@ import de.flavormate.testing.IsolatedEnvironmentResource.Companion.ADMIN_USERNAM
 import de.flavormate.testing.SeededIds.CATEGORY_CAKES
 import de.flavormate.testing.TestAccounts
 import de.flavormate.testing.createBook
+import de.flavormate.testing.createDraft
 import de.flavormate.testing.createRecipe
 import de.flavormate.testing.createRecipeWithImage
 import de.flavormate.testing.editRecipe
+import de.flavormate.testing.fillDraft
+import de.flavormate.testing.getDraft
 import de.flavormate.testing.getJson
 import de.flavormate.testing.getRecipe
 import de.flavormate.testing.givenJson
 import de.flavormate.testing.givenToken
 import de.flavormate.testing.login
+import de.flavormate.testing.newId
+import de.flavormate.testing.publishDraft
 import de.flavormate.testing.uniqueLabel
+import de.flavormate.testing.updateDraft
+import de.flavormate.testing.uploadDraftImage
 import io.quarkus.test.junit.QuarkusTest
 import jakarta.inject.Inject
+import kotlin.random.Random
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -41,6 +49,58 @@ class RecipeTest {
     token = login(accounts.create()).access
     otherToken = login(accounts.create()).access
   }
+
+  @Test
+  fun `a recipe contains all of its images from old to new`() {
+    val draftId = createDraft(token)
+    fillDraft(token, draftId)
+    val uploaded = List(9) { uploadDraftImage(token, draftId) }
+
+    assertThat(getDraft(token, draftId).getList<String>("files.id")).isEqualTo(uploaded)
+
+    val recipeId = publishDraft(token, draftId)
+    val sorted =
+      getJson(token, "/v3/recipes/$recipeId/files?orderBy=CreatedOn&pageSize=0")
+        .getList<String>("data.id")
+    assertThat(sorted).hasSize(9)
+    assertThat(getRecipe(token, recipeId).getList<String>("files.id")).isEqualTo(sorted)
+  }
+
+  @Test
+  fun `groups and rows are sorted by their index`() {
+    val draftId = createDraft(token)
+    fillDraft(token, draftId)
+    val sorted = List(12) { "Row $it" }
+    // Created in a different order than the one they are shown in
+    val rows =
+      sorted
+        .mapIndexed { index, label -> mapOf("id" to newId(), "index" to index, "label" to label) }
+        .shuffled(Random(1))
+    updateDraft(
+      token,
+      draftId,
+      "ingredientGroups" to rows.map { it + ("ingredients" to copyRows(rows)) },
+      "instructionGroups" to rows.map { it + ("instructions" to copyRows(rows)) },
+    )
+
+    val draft = getDraft(token, draftId)
+    val recipe = getRecipe(token, publishDraft(token, draftId))
+
+    for (json in listOf(draft, recipe)) {
+      for ((groups, items) in
+        listOf("ingredientGroups" to "ingredients", "instructionGroups" to "instructions")) {
+        // The draft had one group before
+        val labels = json.getList<String?>("$groups.label").filterNotNull()
+        assertThat(labels).isEqualTo(sorted)
+        assertThat(json.getList<Int>("$groups.index")).isSorted()
+        assertThat(json.getList<List<String>>("$groups.$items.label").filter { it.size > 1 })
+          .hasSize(12)
+          .allSatisfy { assertThat(it).isEqualTo(sorted) }
+      }
+    }
+  }
+
+  private fun copyRows(rows: List<Map<String, Any>>) = rows.map { it + ("id" to newId()) }
 
   @Test
   fun `recipes are visible for everyone`() {

@@ -79,7 +79,7 @@ See [Creating and editing recipes](recipes.md).
 | `GET /v3/books/{id}/recipes`            | List its recipes                           |
 | `GET /v3/books/{bookId}/recipes/{recipeId}` | Whether the book contains a recipe     |
 | `PUT /v3/books/{bookId}/recipes/{recipeId}` | Add or remove a recipe                 |
-| `GET /v3/books/{id}/subscribers`        | List subscribers                           |
+| `GET /v3/books/{id}/subscribers`        | List subscribers. Only for its owner and admins |
 | `GET /v3/books/{id}/subscriber`         | Whether you subscribed                     |
 | `PUT /v3/books/{id}/subscriber`         | Subscribe or unsubscribe                   |
 
@@ -202,6 +202,6 @@ belong to the feature of the same name.
 | Path                       | Purpose                                                                |
 |----------------------------|------------------------------------------------------------------------|
 | `/v3/websocket/common`     | New recipes, stories and recipes of the day                            |
-| `/v3/websocket/book/{id}`  | Recipes and subscribers of a book. Only for its owner and subscribers  |
+| `/v3/websocket/book/{id}`  | Changes of a book. Only for its owner and subscribers                  |
 
 [Live updates](live-updates.md) describes the messages and how to connect.

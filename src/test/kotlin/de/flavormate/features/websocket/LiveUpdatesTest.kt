@@ -13,6 +13,7 @@ import de.flavormate.testing.createDraft
 import de.flavormate.testing.createRecipe
 import de.flavormate.testing.fillDraft
 import de.flavormate.testing.getJson
+import de.flavormate.testing.givenJson
 import de.flavormate.testing.givenToken
 import de.flavormate.testing.login
 import de.flavormate.testing.publishDraft
@@ -99,6 +100,51 @@ class LiveUpdatesTest {
 
     assertThat(message).isEqualTo("Updated")
     assertThat(recipes).containsExactly(recipeId)
+  }
+
+  @Test
+  fun `subscribers are told when a book changes`() {
+    val bookId = createBook(token, visible = true)
+    val book = "/v3/books/$bookId"
+    val subscriber = login(accounts.create()).access
+    givenToken(subscriber).put("$book/subscriber").then().statusCode(204)
+
+    fun <T> await(
+      onMessage: () -> T,
+      action: () -> Unit,
+    ) = awaitLiveUpdate(subscriber, "/v3/websocket/book/$bookId", onMessage, action)
+
+    fun status() = givenToken(subscriber).get(book).statusCode
+
+    val renamed =
+      await({ getJson(subscriber, book).getString("label") }) {
+        givenJson(token, mapOf("label" to "Baking")).put(book).then().statusCode(204)
+      }
+    assertThat(renamed).isEqualTo("Updated" to "Baking")
+
+    val hidden =
+      await(::status) {
+        givenJson(token, mapOf("visible" to false)).put(book).then().statusCode(204)
+      }
+    assertThat(hidden).isEqualTo("Updated" to 403)
+  }
+
+  @Test
+  fun `subscribers are told when a book is deleted`() {
+    val bookId = createBook(token, visible = true)
+    val subscriber = login(accounts.create()).access
+    givenToken(subscriber).put("/v3/books/$bookId/subscriber").then().statusCode(204)
+
+    val deleted =
+      awaitLiveUpdate(
+        subscriber,
+        "/v3/websocket/book/$bookId",
+        onMessage = { givenToken(subscriber).get("/v3/books/$bookId").statusCode },
+      ) {
+        givenToken(token).delete("/v3/books/$bookId").then().statusCode(200)
+      }
+
+    assertThat(deleted).isEqualTo("Updated" to 404)
   }
 
   @Test

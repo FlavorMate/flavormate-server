@@ -16,7 +16,10 @@ import de.flavormate.features.unit.dtos.mappers.UnitLocalizedDtoMapper
 import de.flavormate.shared.interfaces.L10nMapper
 
 object RecipeDtoFullMapper : L10nMapper<RecipeEntity, RecipeDtoFull>() {
-  override fun mapNotNullL10n(input: RecipeEntity, language: String): RecipeDtoFull =
+  override fun mapNotNullL10n(
+    input: RecipeEntity,
+    language: String,
+  ): RecipeDtoFull =
     RecipeDtoFull(
       id = input.id,
       createdOn = input.createdOn,
@@ -28,15 +31,16 @@ object RecipeDtoFullMapper : L10nMapper<RecipeEntity, RecipeDtoFull>() {
       cookTime = input.cookTime,
       restTime = input.restTime,
       serving = mapServing(input.serving),
-      instructionGroups = input.instructionGroups.map(::mapInstructionGroup),
-      ingredientGroups = input.ingredientGroups.map(::mapIngredientGroup),
+      instructionGroups = input.instructionGroups.sortedBy { it.index }.map(::mapInstructionGroup),
+      ingredientGroups = input.ingredientGroups.sortedBy { it.index }.map(::mapIngredientGroup),
       course = input.course,
       diet = input.diet,
       url = input.url,
       cover = input.coverFile?.let(RecipeFileDtoPreviewMapper::mapNotNullBasic),
       categories =
         input.categories.map { CategoryDtoMapper.mapNotNullL10n(input = it, language = language) },
-      files = input.files.take(8).map(RecipeFileDtoPreviewMapper::mapNotNullBasic),
+      files =
+        input.files.sortedBy { it.createdOn }.map(RecipeFileDtoPreviewMapper::mapNotNullBasic),
       tags = input.tags.map(TagDtoMapper::mapNotNullBasic),
     )
 
@@ -47,7 +51,7 @@ object RecipeDtoFullMapper : L10nMapper<RecipeEntity, RecipeDtoFull>() {
     RecipeInstructionGroupDto(
       id = input.id,
       index = input.index,
-      instructions = input.instructions.map(::mapInstructionGroupItem),
+      instructions = input.instructions.sortedBy { it.index }.map(::mapInstructionGroupItem),
       label = input.label,
     )
 
@@ -58,7 +62,7 @@ object RecipeDtoFullMapper : L10nMapper<RecipeEntity, RecipeDtoFull>() {
     RecipeIngredientGroupDto(
       id = input.id,
       index = input.index,
-      ingredients = input.ingredients.map(::mapIngredientGroupItem),
+      ingredients = input.ingredients.sortedBy { it.index }.map(::mapIngredientGroupItem),
       label = input.label,
     )
 

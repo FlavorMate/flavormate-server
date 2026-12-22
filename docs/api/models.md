@@ -46,7 +46,7 @@ Lists contain a short form with these fields:
 | `instructionGroups` | Groups with `label`, `index` and `instructions`                                              |
 | `categories`        | [Categories](#categories-tags-and-units)                                                     |
 | `tags`              | [Tags](#categories-tags-and-units)                                                           |
-| `files`             | Up to 8 images                                                                               |
+| `files`             | All images, from the oldest to the newest                                                    |
 | `ownedBy`           | [Account](#account), short form                                                              |
 | `version`           | Increases with changes                                                                       |
 

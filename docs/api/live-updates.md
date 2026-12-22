@@ -52,16 +52,21 @@ python live.py "$TOKEN"
 | `NewStories`    | A story was published or deleted                                                          |
 | `NewHighlights` | The [recipes of the day](../usage/content.md#recipes-of-the-day) were picked, at midnight |
 
-`/v3/websocket/book/{id}` sends only `Updated`, when a recipe was added to or removed from the book, or when somebody
-subscribed or unsubscribed.
+`/v3/websocket/book/{id}` sends only `Updated`, when:
+
+- a recipe was added to or removed from the book
+- somebody subscribed or unsubscribed
+- the book was renamed, made visible or private, or deleted
 
 Whoever makes the change receives the message, too.
 
-Other changes send nothing. In particular, a client does not learn that a book was renamed, hidden or deleted.
+Other changes send nothing.
 
 ## What a client has to handle
 
 - **The change is already visible when the message arrives**, so load the content immediately.
+- **A book can be gone.** After `Updated`, loading it answers `404` if it was deleted, or `403` if it is private now. Close the
+  connection in both cases.
 - **Connections break**, for example when the server restarts or a proxy closes idle ones. Connect again, and load the
   content once afterwards, because missed messages are not repeated.
 - **Use a fresh access token to connect.** An open connection stays open after its token has expired.
