@@ -39,6 +39,15 @@ quarkus:
       origins: ${flavormate.server.cors-allowed-origins}
     limits:
       max-body-size: ${flavormate.server.max-body-size}
+    # The commit and versions would help to find known vulnerabilities
+    auth:
+      policy:
+        admin:
+          roles-allowed: Admin
+      permission:
+        info:
+          paths: q/info,q/info/*
+          policy: admin
 
   devservices:
     enabled: false

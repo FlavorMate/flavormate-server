@@ -17,7 +17,10 @@ All tokens the server creates are JWTs, signed with its private key. The role in
 - An access token names its session in the claim `sid`. Changing a password ends all sessions of the account except that
   one. Every new way to change a password has to call `AuthSessionService.endSessionsAfterPasswordChange`.
 - Expired tokens are accepted for about one more minute, which allows for differing clocks.
-- WebSockets check the token only when they are opened. They stay open after it expires.
+- WebSockets check the token when they are opened and are closed when it expires. `TokenExpirationAugmentor` tells Quarkus
+  the time. A logout does not close them, just as access tokens stay valid until they expire.
+- `BookWebSocketCheck` decides who can connect to a book. `BookWebSocketService` closes the connections of those who cannot
+  see it anymore.
 - `TokenCron` deletes expired tokens and sessions every night.
 - A refresh replaces the refresh token in the session. The old one stops working.
 - `ValidationFilter` does not check verification tokens, so a link can be opened several times until it expires. That has

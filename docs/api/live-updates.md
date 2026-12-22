@@ -5,13 +5,15 @@ client reacts by loading the content again.
 
 ## Connect
 
-| Path                      | For                                   |
-|---------------------------|---------------------------------------|
-| `/v3/websocket/common`    | Every account                         |
-| `/v3/websocket/book/{id}` | The owner and subscribers of the book |
+| Path                      | For                                                        |
+|---------------------------|------------------------------------------------------------|
+| `/v3/websocket/common`    | Every account                                              |
+| `/v3/websocket/book/{id}` | Everyone who can [see the book](../usage/content.md#books) |
 
-Send an access token in the `Authorization` header. Other tokens, such as those of share links, are answered with `403`. This example uses Python and the package
-[`websockets`](https://pypi.org/project/websockets/):
+Send an access token in the `Authorization` header. Other tokens, such as those of share links, are answered with `403`.
+A connection to a book is also answered with `403` if the account cannot see it, and with `404` if it does not exist.
+
+This example uses Python and the package [`websockets`](https://pypi.org/project/websockets/):
 
 ```python title="live.py"
 import asyncio, sys
@@ -65,12 +67,17 @@ Other changes send nothing.
 ## What a client has to handle
 
 - **The change is already visible when the message arrives**, so load the content immediately.
-- **A book can be gone.** After `Updated`, loading it answers `404` if it was deleted, or `403` if it is private now. Close the
-  connection in both cases.
+- **A book can be gone.** If it was deleted or you cannot see it anymore, the server sends `Updated` and closes the connection
+  with code `1008`. Loading the book then answers `404` or `403`. Do not connect again.
 - **Connections break**, for example when the server restarts or a proxy closes idle ones. Connect again, and load the
   content once afterwards, because missed messages are not repeated.
-- **Use a fresh access token to connect.** An open connection stays open after its token has expired.
-- **A rejected connection to a book** is opened first and then closed with code `1011`. This happens to everyone who is
-  neither owner nor subscriber, even admins and even if the book is visible. Do not try again in a loop.
+- **Connections end with their access token**, after 5 minutes by default and with code `1008`. The server accepts a token for
+  about a minute after it has expired, and the connection stays open just as long. Refresh the token and connect again. To
+  miss nothing, open the new connection before the old one ends.
+
+!!! note "Older servers"
+
+    Up to version 6.3.3, connections stay open after the token has expired. Only the owner and subscribers of a book can
+    connect to it. For everyone else, the connection is opened and closed at once with code `1011`.
 
 A [reverse proxy](../installation/reverse-proxy.md) has to forward WebSockets.

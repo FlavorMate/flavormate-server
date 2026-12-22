@@ -4,9 +4,14 @@ package de.flavormate.features.websocket
 import de.flavormate.core.auth.services.AuthTokenService
 import de.flavormate.features.account.repositories.AccountRepository
 import de.flavormate.features.recipe.daos.models.RecipeEntity
+import de.flavormate.features.role.enums.RoleTypes
+import de.flavormate.testing.IsolatedEnvironmentResource.Companion.ADMIN_PASSWORD
+import de.flavormate.testing.IsolatedEnvironmentResource.Companion.ADMIN_USERNAME
+import de.flavormate.testing.IsolatedEnvironmentResource.Companion.SERVER_URL
 import de.flavormate.testing.TestAccount
 import de.flavormate.testing.TestAccounts
 import de.flavormate.testing.awaitLiveUpdate
+import de.flavormate.testing.awaitLiveUpdatesClosed
 import de.flavormate.testing.connectLiveUpdates
 import de.flavormate.testing.createBook
 import de.flavormate.testing.createDraft
@@ -20,7 +25,10 @@ import de.flavormate.testing.publishDraft
 import de.flavormate.testing.uploadDraftImage
 import io.quarkus.narayana.jta.QuarkusTransaction
 import io.quarkus.test.junit.QuarkusTest
+import io.smallrye.jwt.build.Jwt
 import jakarta.inject.Inject
+import java.time.Duration
+import java.time.Instant
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -161,6 +169,71 @@ class LiveUpdatesTest {
       assertThat(connectLiveUpdates(token, path)).isEqualTo(101)
       assertThat(connectLiveUpdates(shareToken, path)).isEqualTo(403)
       assertThat(connectLiveUpdates(refreshToken, path)).isEqualTo(403)
+    }
+  }
+
+  @Test
+  fun `everyone who can see a book can connect`() {
+    val stranger = login(accounts.create()).access
+    val admin = login(ADMIN_USERNAME, ADMIN_PASSWORD).access
+    val private = "/v3/websocket/book/${createBook(token)}"
+    val visible = "/v3/websocket/book/${createBook(token, visible = true)}"
+
+    for (path in listOf(private, visible)) {
+      assertThat(connectLiveUpdates(token, path)).isEqualTo(101)
+      assertThat(connectLiveUpdates(admin, path)).isEqualTo(101)
+    }
+    assertThat(connectLiveUpdates(stranger, visible)).isEqualTo(101)
+    assertThat(connectLiveUpdates(stranger, private)).isEqualTo(403)
+    assertThat(connectLiveUpdates(token, "/v3/websocket/book/unknown")).isEqualTo(404)
+  }
+
+  @Test
+  fun `connections are closed when a book becomes private`() {
+    val bookId = createBook(token, visible = true)
+    val path = "/v3/websocket/book/$bookId"
+
+    fun update(vararg changes: Pair<String, Any>) {
+      givenJson(token, mapOf(*changes)).put("/v3/books/$bookId").then().statusCode(204)
+    }
+    val stranger = login(accounts.create()).access
+    val short = Duration.ofSeconds(1)
+
+    assertThat(awaitLiveUpdatesClosed(stranger, path, short) { update("label" to "New") }).isNull()
+    assertThat(awaitLiveUpdatesClosed(stranger, path) { update("visible" to false) })
+      .isEqualTo(1008)
+
+    update("visible" to true)
+    assertThat(awaitLiveUpdatesClosed(token, path, short) { update("visible" to false) }).isNull()
+  }
+
+  @Test
+  fun `connections are closed when a book is deleted`() {
+    val bookId = createBook(token)
+
+    val code =
+      awaitLiveUpdatesClosed(token, "/v3/websocket/book/$bookId") {
+        givenToken(token).delete("/v3/books/$bookId").then().statusCode(200)
+      }
+
+    assertThat(code).isEqualTo(1008)
+  }
+
+  @Test
+  fun `connections are closed when the token expires`() {
+    val book = "/v3/websocket/book/${createBook(token)}"
+
+    for (path in listOf("/v3/websocket/common", book)) {
+      // Expired tokens are accepted for another minute, so a few seconds are left
+      val expiring =
+        Jwt.issuer(SERVER_URL)
+          .subject(account.id)
+          .groups(RoleTypes.USER_VALUE)
+          .issuedAt(Instant.now().minusSeconds(120))
+          .expiresAt(Instant.now().minusSeconds(55))
+          .sign()
+
+      assertThat(awaitLiveUpdatesClosed(expiring, path, Duration.ofSeconds(20))).isEqualTo(1008)
     }
   }
 }

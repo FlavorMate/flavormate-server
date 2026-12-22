@@ -37,7 +37,7 @@ class BookIdMutationService(
     bookRepository.persist(book)
 
     transactionService.pendingOperations.add {
-      connectionService.sendMessage(id)
+      connectionService.sendUpdated(book)
     }
   }
 
@@ -64,7 +64,7 @@ class BookIdMutationService(
     coverService.updateCovers()
 
     transactionService.pendingOperations.add {
-      connectionService.sendMessage(bookId)
+      connectionService.sendUpdated(book)
     }
   }
 
@@ -77,7 +77,7 @@ class BookIdMutationService(
       throw FForbiddenException(message = "You are not allowed to delete this book!")
     }
 
-    transactionService.pendingOperations.add { connectionService.sendMessage(id) }
+    transactionService.pendingOperations.add { connectionService.sendDeleted(id) }
 
     return bookRepository.deleteById(id)
   }
@@ -107,6 +107,6 @@ class BookIdMutationService(
       }
     }
 
-    transactionService.pendingOperations.add { connectionService.sendMessage(id) }
+    transactionService.pendingOperations.add { connectionService.sendUpdated(book) }
   }
 }

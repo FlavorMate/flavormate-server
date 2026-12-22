@@ -202,6 +202,6 @@ belong to the feature of the same name.
 | Path                       | Purpose                                                                |
 |----------------------------|------------------------------------------------------------------------|
 | `/v3/websocket/common`     | New recipes, stories and recipes of the day                            |
-| `/v3/websocket/book/{id}`  | Changes of a book. Only for its owner and subscribers                  |
+| `/v3/websocket/book/{id}`  | Changes of a book. For everyone who can see it                         |
 
 [Live updates](live-updates.md) describes the messages and how to connect.

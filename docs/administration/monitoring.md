@@ -76,6 +76,11 @@ memory, raise the limit.
 
 ## Technical information
 
-`GET /q/info` returns the exact version, the Git commit, the Java version and the operating system. It needs no login. If
-you do not want to show this to the public, block the path in your
-[reverse proxy](../installation/reverse-proxy.md#hide-technical-information).
+`GET /q/info` returns the exact version, the Git commit, the Java version and the operating system. It needs the
+access token of an admin:
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" https://flavormate.example.com/q/info
+```
+
+[First steps](../api/first-steps.md#1-log-in) shows how to get the token. The version alone is public, at `GET /v3/version`.

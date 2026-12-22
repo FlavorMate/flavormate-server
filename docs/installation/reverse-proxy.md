@@ -61,29 +61,6 @@ The server builds all links from this address. It does not read `X-Forwarded-*` 
     With the proxy on the same host, change the port in the `docker-compose.yaml` to `"127.0.0.1:8080:8080"`. The server
     can then be reached only through the proxy.
 
-## Hide technical information
-
-`/q/info` shows the versions of the server, Java and the operating system to everybody. No client needs it, so you can
-block the path:
-
-=== "Caddy"
-
-    ```text title="Caddyfile"
-    flavormate.example.com {
-      respond /q/* 404
-      reverse_proxy localhost:8080
-    }
-    ```
-
-=== "nginx"
-
-    ```nginx title="flavormate.conf"
-    # Inside the server block
-    location /q/ {
-      return 404;
-    }
-    ```
-
 ## Check it
 
 ```bash
