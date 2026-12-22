@@ -180,7 +180,7 @@ Other accounts are returned in a short form with `id`, `displayName`, `username`
 |------------------------------|-----------------------------------------------------------------------------------------|
 | `diet`                       | Preferred diet                                                                          |
 | `email`                      | New address. `409` if another account uses it                                           |
-| `oldPassword`, `newPassword` | Change the password. Send both, a single one is ignored. `409` if the old one is wrong  |
+| `oldPassword`, `newPassword` | Change the password. Send both, a single one is ignored. `409` if the old one is wrong. Ends all other sessions |
 
 `POST /v3/registration` takes `username`, `displayName`, `password` and `email` and returns `true`. It answers `409` if the
 username or email address is taken.

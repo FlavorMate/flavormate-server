@@ -54,8 +54,6 @@ class RecipeDraftFileMutationService(
     id: String,
     file: File,
   ) {
-    val self = authorizationDetails.accountRequired
-
     val recipeDraft =
       draftRepository.findById(id) ?: throw FNotFoundException(message = "Recipe draft not found!")
 
@@ -65,7 +63,7 @@ class RecipeDraftFileMutationService(
 
     val fileEntity =
       RecipeDraftFileEntity.create(
-          account = self,
+          account = recipeDraft.ownedBy,
           recipeDraft = recipeDraft,
           ImageResolution.Original.fileName.name,
         )

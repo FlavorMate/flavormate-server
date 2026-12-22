@@ -65,6 +65,9 @@ Flyway keeps its own history in `v3_flyway_schema_history`.
 
 `version` is used for optimistic locking.
 
+An image has to belong to the owner of its recipe or draft, not to the account that uploads it. Otherwise, it is deleted
+with the wrong account.
+
 ## Change the database
 
 Add a file to `src/main/resources/db/migration` with the next app version and a number, for example

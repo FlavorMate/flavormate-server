@@ -70,6 +70,9 @@ fun login(
 
 fun login(account: TestAccount): TestTokens = login(account.username, account.password)
 
+fun requestRefresh(tokens: TestTokens): Response =
+  givenToken(tokens.refresh).post("/v3/auth/refresh")
+
 fun io.restassured.response.ExtractableResponse<Response>.toTokens() =
   TestTokens(access = path("access_token"), refresh = path("refresh_token"))
 

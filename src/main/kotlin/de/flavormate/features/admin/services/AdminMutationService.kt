@@ -2,6 +2,7 @@
 package de.flavormate.features.admin.services
 
 import de.flavormate.core.auth.repositories.AccountSessionRepository
+import de.flavormate.core.auth.services.AuthSessionService
 import de.flavormate.exceptions.FForbiddenException
 import de.flavormate.exceptions.FNotFoundException
 import de.flavormate.features.account.repositories.AccountRepository
@@ -16,6 +17,7 @@ class AdminMutationService(
   private val accountSessionRepository: AccountSessionRepository,
   private val authorizationDetails: AuthorizationDetails,
   private val accountCreateService: AccountCreateService,
+  private val sessionService: AuthSessionService,
 ) {
   fun setPassword(
     id: String,
@@ -31,6 +33,7 @@ class AdminMutationService(
     }
 
     account.password = BcryptUtil.bcryptHash(newPassword.toCharArray())
+    sessionService.endSessionsAfterPasswordChange(account.id)
 
     accountRepository.persist(account)
   }

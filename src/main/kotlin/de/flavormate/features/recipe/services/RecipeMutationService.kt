@@ -97,7 +97,10 @@ class RecipeMutationService(
     return entity.id
   }
 
-  fun putRecipesIdTransfer(id: String, form: RecipeTransferDto) {
+  fun putRecipesIdTransfer(
+    id: String,
+    form: RecipeTransferDto,
+  ) {
     val recipe =
       recipeRepository.findById(id) ?: throw FNotFoundException(message = "Recipe not found!")
 
@@ -111,6 +114,12 @@ class RecipeMutationService(
 
     recipe.ownedBy = account
     recipe.ownedById = account.id
+
+    // Images are deleted together with their owner
+    for (file in recipe.files) {
+      file.ownedBy = account
+      file.ownedById = account.id
+    }
 
     recipeRepository.persist(recipe)
   }

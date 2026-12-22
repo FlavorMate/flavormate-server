@@ -1,6 +1,7 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.features.account.services.id
 
+import de.flavormate.core.auth.services.AuthSessionService
 import de.flavormate.exceptions.FConflictException
 import de.flavormate.exceptions.FForbiddenException
 import de.flavormate.exceptions.FNotFoundException
@@ -14,6 +15,7 @@ import jakarta.enterprise.context.RequestScoped
 class AccountIdMutationService(
   private val accountRepository: AccountRepository,
   private val authorizationDetails: AuthorizationDetails,
+  private val sessionService: AuthSessionService,
 ) {
   fun putAccountsId(
     id: String,
@@ -46,6 +48,7 @@ class AccountIdMutationService(
       }
 
       account.password = BcryptUtil.bcryptHash(form.newPassword.toCharArray())
+      sessionService.endSessionsAfterPasswordChange(account.id)
     }
 
     accountRepository.persist(account)

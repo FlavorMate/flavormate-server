@@ -2,6 +2,7 @@
 package de.flavormate.extensions.recovery.services
 
 import de.flavormate.configuration.properties.FlavorMateProperties
+import de.flavormate.core.auth.services.AuthSessionService
 import de.flavormate.core.auth.services.AuthTokenService
 import de.flavormate.exceptions.FBadRequestException
 import de.flavormate.extensions.recovery.controllers.RecoveryController
@@ -30,6 +31,7 @@ import org.jboss.resteasy.reactive.RestForm
  * @param authorizationDetails Provides details about the currently authenticated user.
  * @param flavorMateProperties Configuration of the server.
  * @param mailer Service used to send emails.
+ * @param sessionService Service to manage logins.
  * @param shortenerService Service to generate shortened URLs.
  * @param templateService Service to render HTML templates.
  * @param tokenService Service to manage authentication tokens.
@@ -42,6 +44,7 @@ class RecoveryService(
   val authorizationDetails: AuthorizationDetails,
   val flavorMateProperties: FlavorMateProperties,
   val mailer: Mailer,
+  val sessionService: AuthSessionService,
   val shortenerService: ShortenerService,
   val templateService: TemplateService,
   val tokenService: AuthTokenService,
@@ -129,7 +132,9 @@ class RecoveryService(
         throw FBadRequestException("Invalid token")
       }
 
-      authorizationDetails.accountRequired.password = BcryptUtil.bcryptHash(password.toCharArray())
+      val account = authorizationDetails.accountRequired
+      account.password = BcryptUtil.bcryptHash(password.toCharArray())
+      sessionService.endSessionsAfterPasswordChange(account.id)
 
       return templateService.handleTemplate(successTemplate)
     } catch (_: Exception) {

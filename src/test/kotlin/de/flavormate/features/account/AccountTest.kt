@@ -12,6 +12,8 @@ import de.flavormate.testing.givenJson
 import de.flavormate.testing.givenToken
 import de.flavormate.testing.login
 import de.flavormate.testing.requestLogin
+import de.flavormate.testing.requestRefresh
+import de.flavormate.testing.toTokens
 import io.quarkus.test.junit.QuarkusTest
 import jakarta.inject.Inject
 import org.assertj.core.api.Assertions.assertThat
@@ -113,6 +115,34 @@ class AccountTest {
     val after = getJson(token, "/v3/accounts/self")
     assertThat(after.getString("diet")).isEqualTo(before.getString("diet"))
     assertThat(after.getString("email")).isEqualTo(account.email)
+  }
+
+  @Test
+  fun `changing the password ends all other sessions`() {
+    val path = "/v3/accounts/${account.id}"
+    val current = requestRefresh(login(account)).then().statusCode(200).extract().toTokens()
+    val other = login(account)
+    val otherAccount = login(accounts.create())
+
+    // Neither a wrong password nor other changes end a session
+    givenJson(current.access, mapOf("oldPassword" to "wrong", "newPassword" to "new-password"))
+      .put(path)
+      .then()
+      .statusCode(409)
+    givenJson(current.access, mapOf("diet" to "Vegan")).put(path).then().statusCode(204)
+    val renewed = requestRefresh(other).then().statusCode(200).extract().toTokens()
+
+    givenJson(
+        current.access,
+        mapOf("oldPassword" to account.password, "newPassword" to "new-password"),
+      )
+      .put(path)
+      .then()
+      .statusCode(204)
+
+    requestRefresh(renewed).then().statusCode(401)
+    requestRefresh(current).then().statusCode(200)
+    requestRefresh(otherAccount).then().statusCode(200)
   }
 
   @Test

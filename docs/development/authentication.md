@@ -14,6 +14,8 @@ All tokens the server creates are JWTs, signed with its private key. The role in
 | Verification | `Verify`                                | 5 minutes        | `v3__token`           | No, see below  |
 
 - Access tokens are not stored. Removing a role or disabling an account therefore takes effect when the token expires.
+- An access token names its session in the claim `sid`. Changing a password ends all sessions of the account except that
+  one. Every new way to change a password has to call `AuthSessionService.endSessionsAfterPasswordChange`.
 - Expired tokens are accepted for about one more minute, which allows for differing clocks.
 - WebSockets check the token only when they are opened. They stay open after it expires.
 - A refresh replaces the refresh token in the session. The old one stops working.

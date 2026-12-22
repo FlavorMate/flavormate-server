@@ -27,8 +27,10 @@ expires, 5 minutes by default.
 
 ## Passwords and sessions
 
-Changing or resetting a password does not end existing sessions. A device that is logged in stays logged in. To lock
-somebody out:
+A new password ends the sessions of the account, so other devices have to log in again. Only the device on which the user
+changed the password stays logged in. An access token that was already issued stays valid until it expires.
+
+To lock somebody out without a new password:
 
 - **as the user**, end the other sessions with `DELETE /v3/auth/sessions` or all of them with
   `POST /v3/auth/logout/all`, see [Login and sessions](../api/endpoints.md#login-and-sessions),
@@ -37,11 +39,7 @@ somebody out:
 ## Transfer recipes before deleting an account
 
 Deleting an account deletes its recipes, books, stories and images. A recipe can be transferred to another account
-first, but its images stay with the old account.
-
-!!! danger "Images of transferred recipes are deleted with the old account"
-
-    To keep them, disable the old account instead of deleting it.
+first, together with its images.
 
 ## Roles
 

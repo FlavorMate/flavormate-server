@@ -6,7 +6,9 @@ import de.flavormate.testing.IsolatedEnvironmentResource.Companion.SERVER_URL
 import de.flavormate.testing.TestAccount
 import de.flavormate.testing.TestAccounts
 import de.flavormate.testing.linkSentTo
+import de.flavormate.testing.login
 import de.flavormate.testing.requestLogin
+import de.flavormate.testing.requestRefresh
 import io.quarkus.mailer.MockMailbox
 import io.quarkus.test.junit.QuarkusTest
 import io.restassured.RestAssured.given
@@ -40,6 +42,19 @@ class RecoveryTest {
 
     requestLogin(account.username, account.password).then().statusCode(401)
     requestLogin(account.username, "new-password").then().statusCode(200)
+  }
+
+  @Test
+  fun `resetting the password ends all sessions`() {
+    val account = accounts.create()
+    val tokens = login(account)
+    val path = requestResetPath(account)
+    requestRefresh(login(account)).then().statusCode(200)
+
+    given().formParam("password", "new-password").post(path).then().statusCode(200)
+
+    requestRefresh(tokens).then().statusCode(401)
+    requestRefresh(login(account.username, "new-password")).then().statusCode(200)
   }
 
   @Test

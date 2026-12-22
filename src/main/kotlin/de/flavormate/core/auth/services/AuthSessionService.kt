@@ -39,15 +39,16 @@ class AuthSessionService(
   fun login(account: AccountEntity): TokenResponseDao {
     val refreshToken = createRefreshToken(account.id)
 
-    SessionEntity.create(
-        tokenHash = JwtUtils.hashJWT(refreshToken),
-        expiresIn = jwtProperties.refreshToken().duration(),
-        account = account,
-        userAgent = authorizationDetails.userAgent,
-      )
-      .also { accountSessionRepository.persist(it) }
+    val session =
+      SessionEntity.create(
+          tokenHash = JwtUtils.hashJWT(refreshToken),
+          expiresIn = jwtProperties.refreshToken().duration(),
+          account = account,
+          userAgent = authorizationDetails.userAgent,
+        )
+        .also { accountSessionRepository.persist(it) }
 
-    val accessToken = createAccessToken(account)
+    val accessToken = createAccessToken(account, session)
 
     return TokenResponseDao.create(
       accessToken = accessToken,
@@ -82,7 +83,7 @@ class AuthSessionService(
       userAgent = authorizationDetails.userAgent,
     )
 
-    val accessToken = createAccessToken(account)
+    val accessToken = createAccessToken(account, session)
 
     return TokenResponseDao.create(
       accessToken = accessToken,
@@ -99,7 +100,10 @@ class AuthSessionService(
       duration = jwtProperties.refreshToken().duration(),
     )
 
-  private fun createAccessToken(account: AccountEntity): String {
+  private fun createAccessToken(
+    account: AccountEntity,
+    session: SessionEntity,
+  ): String {
     val roles = account.roles.map { it.role }.toSet()
 
     return JwtUtils.generateToken(
@@ -107,6 +111,7 @@ class AuthSessionService(
       account.id,
       roles,
       jwtProperties.accessToken().duration(),
+      sessionId = session.id,
     )
   }
 
@@ -134,6 +139,20 @@ class AuthSessionService(
 
   fun logoutAll(): Boolean =
     accountSessionRepository.deleteByAccountId(accountId = authorizationDetails.subject)
+
+  /**
+   * Ends the sessions of an account whose password was changed, so that nobody stays logged in with
+   * the old one. Only the session the request was sent from is kept, if it belongs to the account.
+   */
+  fun endSessionsAfterPasswordChange(accountId: String) {
+    val currentSession = authorizationDetails.sessionId
+
+    if (currentSession == null) {
+      accountSessionRepository.deleteByAccountId(accountId)
+    } else {
+      accountSessionRepository.deleteByAccountIdExcept(accountId = accountId, id = currentSession)
+    }
+  }
 
   fun deleteSession(id: String): Boolean =
     accountSessionRepository.deleteByAccountIdAndId(

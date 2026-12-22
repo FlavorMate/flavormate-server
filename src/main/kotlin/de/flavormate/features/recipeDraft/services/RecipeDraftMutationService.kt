@@ -513,8 +513,9 @@ class RecipeDraftMutationService(
 
     for (file in addedFiles) {
       val fileEntity =
-        RecipeFileEntity.create(authorizationDetails.accountRequired, recipe, file.temporaryFile)
-          .also { recipeFileRepository.persist(it) }
+        RecipeFileEntity.create(recipe.ownedBy, recipe, file.temporaryFile).also {
+          recipeFileRepository.persist(it)
+        }
 
       recipe.files.add(fileEntity)
       fileOperations.add {

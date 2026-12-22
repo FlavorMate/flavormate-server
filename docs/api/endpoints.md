@@ -45,7 +45,7 @@ See [Login with an identity provider](identity-providers.md) for the order of th
 | `GET /v3/recipes/{id}/files`           | List images                                                          |
 | `GET /v3/recipes/{id}/files/{file}`    | One image. Takes `resolution`                                        |
 | `GET /v3/recipes/{recipeId}/book/{bookId}` | Whether the recipe is in a book                                  |
-| `PUT /v3/recipes/{id}/transfer`        | Give the recipe to the account in `newOwner`. Admins only            |
+| `PUT /v3/recipes/{id}/transfer`        | Give the recipe and its images to the account in `newOwner`. Admins only |
 | `GET /v3/highlights`                   | Recipes of the day. Takes `diet`                                     |
 
 ## Recipe drafts
@@ -127,7 +127,7 @@ Admins only.
 |----------------------------------------|-------------------------------------------------------------------|
 | `GET /v3/admin/accounts`               | List all accounts                                                 |
 | `POST /v3/admin/account`               | Create an account from `displayName`, `username`, `password`, `email` |
-| `PUT /v3/admin/account/{id}`           | Set a new password, which is the request body                     |
+| `PUT /v3/admin/account/{id}`           | Set a new password, which is the request body. Ends the sessions of the account |
 | `PUT /v3/admin/account/{id}/activeState` | Enable a disabled account and vice versa                        |
 | `DELETE /v3/admin/account/{id}`        | Delete an account                                                 |
 
