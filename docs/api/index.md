@@ -6,11 +6,12 @@ The app and the server talk over a REST API. All paths start with `/v3`, for exa
 New to the API? [First steps](first-steps.md) creates a recipe with a few commands. Already have a client? The
 [changelog](changelog.md) lists what changed in each version.
 
-Three endpoints need no login and are useful for checking a server:
+These endpoints need no login and are useful for checking a server:
 
 | Request              | Returns                                                       |
 |----------------------|---------------------------------------------------------------|
 | `GET /v3/version`    | The server version                                            |
+| `GET /q/health`      | Whether the server and its database [work](../administration/monitoring.md) |
 | `GET /v3/features`   | The enabled [optional features](../configuration/features.md) |
 | `GET /v3/oidc2`      | The configured [identity providers](../configuration/oidc.md) |
 

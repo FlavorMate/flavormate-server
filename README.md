@@ -41,6 +41,11 @@ Nextcloud, add its host to the new property.
 Recipes exported in the FlavorMate format by version 7 lose the amounts of their ingredients when they are imported by a
 server with version 6. Files of older servers can still be imported.
 
+### Health check:
+
+The Docker image now checks by itself whether the server and its database work. Remove the `healthcheck` of the backend from
+your `docker-compose.yaml`, because it replaces the new one and does not notice a missing database.
+
 ### Environment Changes:
 
 The following properties have been added:

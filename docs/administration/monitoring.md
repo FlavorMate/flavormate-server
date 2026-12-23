@@ -3,23 +3,29 @@
 ## Is the server running?
 
 ```bash
-curl -f https://flavormate.example.com/v3/version
+curl https://flavormate.example.com/q/health
 ```
 
-This request needs no login and is the health check of the [Docker setup](../installation/docker.md). It answers as soon as
-the server has started, **but does not check the database**: it still answers `200` while PostgreSQL is down.
+This request needs no login and also checks the database:
 
-To include the database, request a short link that does not exist:
+| Answer               | Meaning                                       |
+|----------------------|-----------------------------------------------|
+| `200`, `"status": "UP"` | The server and the database work           |
+| `503`, `"status": "DOWN"` | The server runs, but cannot reach the database |
+| No answer            | The server does not run                       |
 
-```bash
-curl -s -o /dev/null -w '%{http_code}\n' https://flavormate.example.com/s/check
-```
+`GET /q/health/live` checks only the server itself.
 
-| Answer            | Meaning                                              |
-|-------------------|------------------------------------------------------|
-| `404`             | The server and the database work                     |
-| `500`             | The server runs, but probably has no database        |
-| No answer         | The server does not run                              |
+The Docker image runs the first check every 30 seconds, and `docker compose ps` shows the result as `healthy` or
+`unhealthy`. Docker does not restart an unhealthy container by itself. The server recovers on its own as soon as the
+database is back.
+
+If your `docker-compose.yaml` still contains a `healthcheck` with `/v3/version`, remove it. It replaces the one of the image
+and does not notice a missing database.
+
+!!! note "Older servers"
+
+    Up to version 6, there is no `/q/health`. Use `GET /v3/version`, which does not check the database.
 
 If the database is missing while the server starts, the server stops again. With `restart: unless-stopped`, Docker tries
 it until the database is available.
