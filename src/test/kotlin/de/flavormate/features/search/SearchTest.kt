@@ -12,8 +12,11 @@ import de.flavormate.testing.uniqueLabel
 import io.quarkus.test.junit.QuarkusTest
 import jakarta.inject.Inject
 import org.assertj.core.api.Assertions.assertThat
+import org.hamcrest.Matchers.equalTo
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 
 @QuarkusTest
 class SearchTest {
@@ -63,6 +66,29 @@ class SearchTest {
 
     assertThat(search(token, label.lowercase()).map { it["label"] })
       .containsExactly(label, "$label with more text")
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = ["accounts", "books", "categories", "tags"])
+  fun `wildcards have no meaning in the search of a single type`(type: String) {
+    for (query in listOf("%", "_")) {
+      givenToken(token)
+        .queryParam("query", query)
+        .queryParam("language", "en")
+        .get("/v3/$type/search")
+        .then()
+        .statusCode(200)
+        .body("metadata.totalElements", equalTo(0))
+    }
+  }
+
+  @Test
+  fun `wildcards have no meaning`() {
+    val label = uniqueLabel("Wildcard")
+    createRecipe(token, label = label)
+
+    assertThat(search(token, label)).hasSize(1)
+    assertThat(search(token, label.replace(" ", "_"))).isEmpty()
   }
 
   @Test

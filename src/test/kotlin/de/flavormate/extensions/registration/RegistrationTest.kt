@@ -72,6 +72,8 @@ class RegistrationTest {
 
     register(existing.username, "$unusedName@example.org").then().statusCode(409)
     register(unusedName, existing.email).then().statusCode(409)
+    register(existing.username.uppercase(), "$unusedName@example.org").then().statusCode(409)
+    register(unusedName, existing.email.uppercase()).then().statusCode(409)
 
     assertThat(mailbox.getMailsSentTo("$unusedName@example.org")).isEmpty()
   }
@@ -85,7 +87,7 @@ class RegistrationTest {
 
     register(username, email).then().statusCode(400).body("message", containsString("email"))
 
-    assertThat(accountRepository.existsByUsername(username)).isFalse()
+    assertThat(accountRepository.findByUsername(username)).isNull()
   }
 
   @Test
@@ -95,7 +97,7 @@ class RegistrationTest {
     register(username, " $username@example.org ").then().statusCode(200)
 
     assertThat(mailbox.getMailsSentTo("$username@example.org")).hasSize(1)
-    assertThat(accountRepository.existsByEmail("$username@example.org")).isTrue()
+    assertThat(accountRepository.findByEmail("$username@example.org")).isNotNull()
   }
 
   @ParameterizedTest
@@ -106,7 +108,7 @@ class RegistrationTest {
 
     register(username, "$username@example.org", password).then().statusCode(status)
 
-    assertThat(accountRepository.existsByUsername(username)).isEqualTo(status == 200)
+    assertThat(accountRepository.findByUsername(username) != null).isEqualTo(status == 200)
   }
 
   @Test
@@ -145,12 +147,12 @@ class RegistrationTest {
 
     // The second one is still pending
     register(first, "$second@example.org").then().statusCode(409)
-    assertThat(accountRepository.existsByUsername(first)).isTrue()
+    assertThat(accountRepository.findByUsername(first)).isNotNull()
 
     expireLink(accountRepository.findByUsername(second)!!.id)
     register(first, "$second@example.org").then().statusCode(200)
-    assertThat(accountRepository.existsByUsername(second)).isFalse()
-    assertThat(accountRepository.existsByEmail("$first@example.org")).isFalse()
+    assertThat(accountRepository.findByUsername(second)).isNull()
+    assertThat(accountRepository.findByEmail("$first@example.org")).isNull()
   }
 
   @Test

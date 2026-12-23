@@ -23,23 +23,11 @@ class BookRepository : PanacheRepositoryBase<BookEntity, String> {
 
     return find(
       query =
-        "select b from BookEntity b where (ownedById = :accountId or visible = true) and lower(b.label) like lower(concat('%', :query, '%'))",
+        "select b from BookEntity b where (ownedById = :accountId or visible = true) and locate(lower(:query), lower(b.label)) > 0",
       sort = sort,
       params = params,
     )
   }
-
-  fun search(
-    email: String,
-    searchTerm: String,
-    sortBy: Sort,
-  ): PanacheQuery<BookEntity> =
-    find(
-      "select b from BookEntity b where (b.ownedBy.email = ?1 or b.visible = true) and lower(b.label) like lower(concat('%', ?2, '%')) ",
-      sortBy,
-      email,
-      searchTerm,
-    )
 
   fun findOwn(
     sort: Sort,

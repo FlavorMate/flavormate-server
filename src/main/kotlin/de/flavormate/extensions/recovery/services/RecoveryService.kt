@@ -101,8 +101,13 @@ class RecoveryService(
 
     val html = templateService.handleTemplate(emailTemplate, data).render()
 
+    // Not to the address of the request, which may differ in its case and belong to somebody else
     val mail =
-      Mail.withHtml(email, templateService.getMessage { it.passwordRecoveryMail_subject() }, html)
+      Mail.withHtml(
+        account.email,
+        templateService.getMessage { it.passwordRecoveryMail_subject() },
+        html,
+      )
 
     transactionService.pendingOperations.add {
       mailer.send(mail).subscribe().with({}) {

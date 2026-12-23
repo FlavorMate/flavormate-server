@@ -40,7 +40,7 @@ class AccountIdMutationService(
       if (email != account.email) {
         ValidatorUtils.requireEmail(email)
 
-        if (accountRepository.existsByEmail(email)) {
+        if (accountRepository.existsByEmailExcept(email = email, id = account.id)) {
           throw FConflictException(message = "Email address is already in use!")
         }
 

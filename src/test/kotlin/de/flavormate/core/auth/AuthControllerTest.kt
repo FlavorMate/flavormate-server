@@ -1,6 +1,7 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.core.auth
 
+import de.flavormate.features.account.repositories.AccountRepository
 import de.flavormate.testing.IsolatedEnvironmentResource.Companion.ADMIN_PASSWORD
 import de.flavormate.testing.IsolatedEnvironmentResource.Companion.ADMIN_USERNAME
 import de.flavormate.testing.TestAccounts
@@ -9,6 +10,7 @@ import de.flavormate.testing.givenToken
 import de.flavormate.testing.login
 import de.flavormate.testing.requestLogin
 import de.flavormate.testing.toTokens
+import io.quarkus.narayana.jta.QuarkusTransaction
 import io.quarkus.test.junit.QuarkusTest
 import io.restassured.RestAssured.given
 import jakarta.inject.Inject
@@ -19,6 +21,8 @@ import org.junit.jupiter.api.Test
 @QuarkusTest
 class AuthControllerTest {
   @Inject lateinit var accounts: TestAccounts
+
+  @Inject lateinit var accountRepository: AccountRepository
 
   // Login
 
@@ -45,6 +49,50 @@ class AuthControllerTest {
 
     requestLogin(account.username, "wrong").then().statusCode(401)
     requestLogin("unknown-user", account.password).then().statusCode(401)
+  }
+
+  @Test
+  fun `the case of the username does not matter`() {
+    val account = accounts.create()
+
+    requestLogin(account.username.uppercase(), account.password).then().statusCode(200)
+    requestLogin(account.username, account.password.uppercase()).then().statusCode(401)
+  }
+
+  @Test
+  fun `older accounts whose names differ only in their case have to be written exactly`() {
+    val first = accounts.create()
+    val second = accounts.create()
+    val name = first.username.replaceFirstChar { it.uppercase() }
+    QuarkusTransaction.requiringNew().run {
+      accountRepository.update("username = ?1 where id = ?2", name, second.id)
+    }
+
+    for ((username, id) in mapOf(first.username to first.id, name to second.id)) {
+      givenToken(login(username, first.password).access)
+        .get("/v3/accounts/self")
+        .then()
+        .body("id", equalTo(id))
+    }
+    requestLogin(name.uppercase(), first.password).then().statusCode(401)
+  }
+
+  @Test
+  fun `the first login ends with the first refresh or the next login`() {
+    fun isFirstLogin(tokens: TestTokens) =
+      givenToken(tokens.access)
+        .get("/v3/accounts/self")
+        .then()
+        .extract()
+        .path<Boolean>("firstLogin")
+
+    val refreshed = login(accounts.create())
+    assertThat(isFirstLogin(refreshed)).isTrue()
+    assertThat(isFirstLogin(refresh(refreshed))).isFalse()
+
+    val account = accounts.create()
+    assertThat(isFirstLogin(login(account))).isTrue()
+    assertThat(isFirstLogin(login(account))).isFalse()
   }
 
   @Test

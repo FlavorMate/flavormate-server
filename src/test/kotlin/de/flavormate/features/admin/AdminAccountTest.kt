@@ -103,7 +103,7 @@ class AdminAccountTest {
     createAccount(username, "password", "$username@example.org").then().statusCode(400)
     createAccount(username, NEW_PASSWORD, "").then().statusCode(400)
     createAccount(username, NEW_PASSWORD, "example.org").then().statusCode(400)
-    assertThat(accountRepository.existsByUsername(username)).isFalse()
+    assertThat(accountRepository.findByUsername(username)).isNull()
 
     val account = accounts.create()
     val tokens = login(account)

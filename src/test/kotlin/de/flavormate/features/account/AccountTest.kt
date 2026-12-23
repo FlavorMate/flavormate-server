@@ -74,11 +74,19 @@ class AccountTest {
       .put("/v3/accounts/${account.id}")
       .then()
       .statusCode(409)
-    // Sending the own address again is fine
-    givenJson(token, mapOf("email" to account.email))
+    givenJson(token, mapOf("email" to other.email.uppercase()))
       .put("/v3/accounts/${account.id}")
       .then()
-      .statusCode(204)
+      .statusCode(409)
+    // Sending the own address again is fine, also in a different case
+    for (email in listOf(account.email, account.email.uppercase())) {
+      givenJson(token, mapOf("email" to email))
+        .put("/v3/accounts/${account.id}")
+        .then()
+        .statusCode(204)
+    }
+    assertThat(getJson(token, "/v3/accounts/self").getString("email"))
+      .isEqualTo(account.email.uppercase())
   }
 
   @Test

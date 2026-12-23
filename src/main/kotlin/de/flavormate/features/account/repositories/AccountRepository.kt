@@ -44,25 +44,45 @@ class AccountRepository : PanacheRepositoryBase<AccountEntity, String> {
     )
   }
 
+  /**
+   * Ignores the case. Older versions allowed usernames that differ only in their case, these have
+   * to be written exactly.
+   */
   fun findByUsername(username: String): AccountEntity? {
     val params = mapOf("username" to username)
-    return find(query = "username = :username", params = params).firstResult()
+    val accounts = list(query = "lower(username) = lower(:username)", params = params)
+
+    return accounts.find { it.username == username } ?: accounts.singleOrNull()
   }
 
+  /** Ignores the case in the same way as [findByUsername] */
   fun findByEmail(email: String): AccountEntity? {
     val params = mapOf("email" to email)
-    return find(query = "email = :email", params = params).firstResult()
+    val accounts = list(query = "lower(email) = lower(:email)", params = params)
+
+    return accounts.find { it.email == email } ?: accounts.singleOrNull()
   }
 
-  fun existsByUsername(username: String): Boolean {
-    val params = mapOf("username" to username)
-    return count(query = "username = :username", params = params) > 0
+  /** All accounts that prevent a new one with these values. Ignores the case */
+  fun findAllByUsernameOrEmail(
+    username: String,
+    email: String,
+  ): List<AccountEntity> {
+    val params = mapOf("username" to username, "email" to email)
+    return list(
+      query = "lower(username) = lower(:username) or lower(email) = lower(:email)",
+      params = params,
+    )
   }
 
-  fun existsByEmail(email: String): Boolean {
-    val params = mapOf("email" to email)
+  /** Whether another account than [id] uses the address. Ignores the case */
+  fun existsByEmailExcept(
+    email: String,
+    id: String,
+  ): Boolean {
+    val params = mapOf("email" to email, "id" to id)
 
-    return count("email = :email", params) > 0
+    return count("lower(email) = lower(:email) and id != :id", params) > 0
   }
 
   fun findBySearch(
@@ -71,8 +91,7 @@ class AccountRepository : PanacheRepositoryBase<AccountEntity, String> {
   ): PanacheQuery<AccountEntity> {
     val params = mapOf("query" to query)
     return find(
-      query =
-        "select a from AccountEntity a where lower(a.displayName) like lower(concat('%', :query, '%'))",
+      query = "select a from AccountEntity a where locate(lower(:query), lower(a.displayName)) > 0",
       sort = sort,
       params = params,
     )

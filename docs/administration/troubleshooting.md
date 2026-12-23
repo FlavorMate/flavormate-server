@@ -20,7 +20,11 @@ remove it again afterwards.
 |-------------------------------------------------|----------------------------------------------------------------------------------|
 | `401`, `Account not enabled by an administrator yet` | An admin has to [enable the account](accounts.md#who-can-log-in)            |
 | `401`, `Account not validated`                  | The user has not opened the link in the registration email                       |
-| `401`, `Invalid username or password`           | One of them is wrong. Upper and lower case matter in both. The answer does not tell which one, so that nobody can find out usernames |
+| `401`, `Invalid username or password`           | One of them is wrong. Upper and lower case matter only in the password. The answer does not tell which one, so that nobody can find out usernames |
+
+**`Invalid username or password`, although both are right.** Before version 6.3.4, usernames could differ only in upper and
+lower case, for example `Anna` and `anna`. Such accounts keep working, but their users have to write the name exactly as in
+the account list. The same applies to email addresses for a password reset.
 
 **The verification link has expired.** It is valid for 5 minutes by default and cannot be sent again. The user can register
 again with the same username and email address, which replaces the old account. An admin can also create the account, which

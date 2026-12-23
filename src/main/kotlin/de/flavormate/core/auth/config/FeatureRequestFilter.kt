@@ -11,6 +11,7 @@ import de.flavormate.extensions.recovery.controllers.RecoveryController
 import de.flavormate.extensions.registration.controllers.RegistrationController
 import de.flavormate.extensions.share.controllers.ShareController
 import de.flavormate.features.story.controllers.StoryController
+import de.flavormate.features.storyDraft.controllers.StoryDraftController
 import de.flavormate.utils.URLUtils
 import jakarta.annotation.Priority
 import jakarta.enterprise.context.ApplicationScoped
@@ -47,6 +48,8 @@ class FeatureRequestFilter(
 
   private val storyEnabled = flavorMateProperties.features()[FeatureType.Story]!!.enabled()
   private val storyPath = StoryController::class.java.getAnnotation(Path::class.java).value
+  private val storyDraftPath =
+    StoryDraftController::class.java.getAnnotation(Path::class.java).value
 
   private val importEnabled = flavorMateProperties.features()[FeatureType.Import]!!.enabled()
   private val importPath = IEImportController::class.java.getAnnotation(Path::class.java).value
@@ -114,7 +117,7 @@ class FeatureRequestFilter(
   fun checkStoryFeature(ctx: ContainerRequestContext) {
     val requestedPath = getRequestedPath(ctx)
 
-    if (!requestedPath.startsWith(storyPath)) return
+    if (!requestedPath.startsWith(storyPath) && !requestedPath.startsWith(storyDraftPath)) return
 
     if (!storyEnabled) ctx.abortWith(Response.status(Response.Status.NOT_FOUND).build())
   }

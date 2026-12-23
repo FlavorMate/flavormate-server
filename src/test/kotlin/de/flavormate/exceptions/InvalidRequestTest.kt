@@ -2,11 +2,14 @@
 package de.flavormate.exceptions
 
 import de.flavormate.testing.TestAccounts
+import de.flavormate.testing.createDraft
 import de.flavormate.testing.givenToken
 import de.flavormate.testing.login
 import io.quarkus.test.junit.QuarkusTest
+import io.restassured.http.ContentType
 import jakarta.inject.Inject
 import org.hamcrest.Matchers.containsString
+import org.hamcrest.Matchers.equalTo
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
@@ -54,5 +57,34 @@ class InvalidRequestTest {
   )
   fun `unusual but valid parameters are accepted`(path: String) {
     givenToken(token).get(path).then().statusCode(200)
+  }
+
+  @ParameterizedTest
+  @CsvSource(
+    delimiter = '|',
+    quoteCharacter = '`',
+    value =
+      [
+        """{"diet": "Meaty"}                                 | 'diet' is missing or has an invalid value""",
+        """{"serving": {"amount": "many"}}                   | 'serving.amount' is missing or has an invalid value""",
+        """{"ingredientGroups": [{"id": "1", "index": "x"}]} | 'ingredientGroups[0].index' is missing or has an invalid value""",
+        """[]                                                | The request body has the wrong format""",
+      ],
+  )
+  fun `invalid values in a body are named`(
+    body: String,
+    message: String,
+  ) {
+    givenToken(token)
+      .contentType(ContentType.JSON)
+      .body(body)
+      .put("/v3/recipe-drafts/${createDraft(token)}")
+      .then()
+      .statusCode(400)
+      .contentType(ContentType.JSON)
+      .body("statusCode", equalTo(400))
+      .body("statusText", equalTo("BAD_REQUEST"))
+      .body("message", equalTo(message))
+      .body("request", containsString("/v3/recipe-drafts/"))
   }
 }

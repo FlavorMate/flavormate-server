@@ -132,6 +132,7 @@ only `An error occurred`. The cause is then in the server log, at debug level.
 | `404`  | The object does not exist, or the [feature](../configuration/features.md) is off             |
 | `409`  | Conflict, e.g. a username that is already taken                                              |
 
-Not every error has the body shown above. If the token is missing or lacks the required role, the body is empty. If a
-field in a JSON body has the wrong type or an unknown value, the answer is `400` with the name of the field in
-`attributeName`.
+If a field in a JSON body has the wrong type or an unknown value, `message` contains its path, for example
+`'ingredientGroups[0].index' is missing or has an invalid value`.
+
+Not every error has the body shown above. If the token is missing or lacks the required role, the body is empty.

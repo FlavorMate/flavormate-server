@@ -40,7 +40,10 @@ class FeaturesTest {
 
   @Test
   fun `disabled features are not available`() {
-    givenToken(login(accounts.create()).access).get("/v3/stories").then().statusCode(404)
+    val token = login(accounts.create()).access
+
+    givenToken(token).get("/v3/stories").then().statusCode(404)
+    givenToken(token).get("/v3/story-drafts").then().statusCode(404)
   }
 
   @Test

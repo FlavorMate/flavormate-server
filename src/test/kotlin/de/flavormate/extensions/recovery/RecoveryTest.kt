@@ -135,6 +135,17 @@ class RecoveryTest {
     assertThat(mailbox.getMailsSentTo(email)).isEmpty()
   }
 
+  @Test
+  fun `the mail is sent to the address of the account and not to the one of the request`() {
+    val account = accounts.create()
+    val requested = account.email.uppercase()
+
+    given().body(requested).put("/v3/recovery/password/reset").then().statusCode(200)
+
+    assertThat(mailbox.getMailsSentTo(account.email)).hasSize(1)
+    assertThat(mailbox.getMailsSentTo(requested)).isEmpty()
+  }
+
   /** Requests a mail and follows its short link to the actual page */
   private fun requestResetPath(account: TestAccount): String {
     given().body(account.email).put("/v3/recovery/password/reset").then().statusCode(200)

@@ -15,17 +15,23 @@ class TagRepository : PanacheRepositoryBase<TagEntity, String> {
 
   fun findByLabel(label: String): TagEntity? = find("label", label).firstResult()
 
-  fun findBySearch(sort: Sort, query: String): PanacheQuery<TagEntity> {
+  fun findBySearch(
+    sort: Sort,
+    query: String,
+  ): PanacheQuery<TagEntity> {
     val params = mapOf("query" to query)
 
     return find(
-      query = "select t from TagEntity t where lower(t.label) like lower(concat('%', :query, '%'))",
+      query = "select t from TagEntity t where locate(lower(:query), lower(t.label)) > 0",
       sort = sort,
       params = params,
     )
   }
 
-  fun findRecipesById(id: String, sort: Sort): PanacheQuery<RecipeEntity> {
+  fun findRecipesById(
+    id: String,
+    sort: Sort,
+  ): PanacheQuery<RecipeEntity> {
     val params = mapOf("id" to id)
     return find(
         "select r from TagEntity t join t.recipes r where t.id = :id",

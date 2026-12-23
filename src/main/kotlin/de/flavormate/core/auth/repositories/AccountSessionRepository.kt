@@ -18,6 +18,8 @@ class AccountSessionRepository : PanacheRepositoryBase<SessionEntity, String> {
     return find("tokenHash = :tokenHash and accountId = :accountId", params).firstResult()
   }
 
+  fun existsByAccountId(accountId: String): Boolean = count("accountId = ?1", accountId) > 0
+
   fun deleteAllExpired(): Long = delete("expiresAt < ?1", LocalDateTime.now())
 
   fun findAllByOwner(

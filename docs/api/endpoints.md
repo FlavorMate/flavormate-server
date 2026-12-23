@@ -153,8 +153,7 @@ These answer with `404` while their [feature](../configuration/features.md) is o
 | `POST /v3/registration`                       | Registration | Create an account. No token needed                        |
 | `PUT /v3/recovery/password/reset`             | Recovery     | Request a reset email. No token needed                    |
 
-Story drafts are the exception: `/v3/story-drafts` works like the recipe drafts, without files, and is available even
-while the feature is off.
+`/v3/story-drafts` also belongs to the Stories feature. It works like the recipe drafts, without files.
 
 ### Import and export
 
@@ -176,8 +175,9 @@ curl -X POST https://flavormate.example.com/v3/import-export/export/flavormate \
   -o recipes.zip
 ```
 
-An import returns a list with the IDs of the new drafts. An export returns the ZIP file and its name in the header
-`filename`. Both need the matching [role](../administration/accounts.md#roles).
+An import returns a list with the IDs of the new drafts. An export returns the ZIP file. Its name is in the header
+`Content-Disposition` and, without anything around it, in the header `filename`. Both need the matching
+[role](../administration/accounts.md#roles).
 
 ## Links
 

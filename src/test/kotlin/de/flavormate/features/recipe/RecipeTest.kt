@@ -125,6 +125,41 @@ class RecipeTest {
     assertThat(result.getInt("metadata.totalElements")).isEqualTo(3)
   }
 
+  @Test
+  fun `wildcards have no meaning in a search`() {
+    val marker = uniqueLabel("Search")
+    val id = createRecipe(token, label = "$marker 100%_\\ rye")
+    createRecipe(token, label = "$marker 100 g rye")
+
+    fun search(query: String) =
+      givenToken(token)
+        .queryParam("query", query)
+        .get("/v3/recipes/search")
+        .then()
+        .statusCode(200)
+        .extract()
+        .path<List<String>>("data.id")
+
+    for (query in listOf("$marker 100%", "$marker 100%_", "$marker 100%_\\")) {
+      assertThat(search(query)).describedAs(query).containsExactly(id)
+    }
+    assertThat(search("$marker%rye")).isEmpty()
+    assertThat(search("$marker 100____ rye")).isEmpty()
+  }
+
+  @Test
+  fun `images are only accessible through their own recipe`() {
+    val recipeId = createRecipeWithImage(token)
+    val otherId = createRecipe(token)
+    val path = getRecipe(token, recipeId).getString("files[0].path")
+
+    givenToken(token).get("$path?resolution=Original").then().statusCode(200)
+    givenToken(token)
+      .get("${path.replace(recipeId, otherId)}?resolution=Original")
+      .then()
+      .statusCode(404)
+  }
+
   @ParameterizedTest
   @CsvSource(
     "Vegan, Vegan",

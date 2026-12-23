@@ -7,6 +7,8 @@ import jakarta.ws.rs.WebApplicationException
 import jakarta.ws.rs.core.*
 import jakarta.ws.rs.ext.ExceptionMapper
 import jakarta.ws.rs.ext.Provider
+import tools.jackson.core.JacksonException
+import tools.jackson.databind.exc.MismatchedInputException
 
 @Provider
 class ExceptionHandler : ExceptionMapper<Throwable> {
@@ -67,4 +69,42 @@ class ValidationExceptionHandler : ExceptionMapper<ConstraintViolationException>
 
     return response
   }
+}
+
+/** Replaces the handler of Quarkus, whose answer differs from [ExceptionDto] */
+@Provider
+class JsonExceptionHandler : ExceptionMapper<MismatchedInputException> {
+  @Context private lateinit var uriInfo: UriInfo
+
+  override fun toResponse(exception: MismatchedInputException): Response {
+    val field = describePath(exception.path)
+
+    val message =
+      if (field.isEmpty()) {
+        "The request body has the wrong format"
+      } else {
+        "'$field' is missing or has an invalid value"
+      }
+
+    val status = Response.Status.BAD_REQUEST
+
+    val data =
+      ExceptionDto(
+        request = uriInfo.requestUri.toString(),
+        statusCode = status.statusCode,
+        statusText = status.name,
+        message = message,
+      )
+
+    return Response.status(status)
+      .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON)
+      .entity(data)
+      .build()
+  }
+
+  /** For example `ingredientGroups[0].label` */
+  private fun describePath(path: List<JacksonException.Reference>): String =
+    path
+      .joinToString("") { it.propertyName?.let { name -> ".$name" } ?: "[${it.index}]" }
+      .removePrefix(".")
 }

@@ -16,6 +16,9 @@ An account can log in when it is both
 Accounts created by an admin are both from the start. Accounts created through
 [registration](../configuration/features.md#registration) start with neither.
 
+Upper and lower case make no difference in usernames and email addresses. `Anna` can log in as `anna`, and nobody else can
+register with that name.
+
 ## What admins can do
 
 Admins can create and delete accounts, set passwords and enable or disable accounts. They can also edit other users'

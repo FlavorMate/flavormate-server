@@ -58,6 +58,7 @@ class AccountEntity : OwnedEntity() {
 
   lateinit var email: String
 
+  /** Until the tokens are renewed for the first time or the account logs in again */
   @Column(name = "first_login") var firstLogin = true
 
   //    @ManyToOne(cascade = [CascadeType.ALL], fetch = FetchType.LAZY)

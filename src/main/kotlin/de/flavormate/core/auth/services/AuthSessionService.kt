@@ -37,6 +37,8 @@ class AuthSessionService(
     get() = flavorMateProperties.auth().jwt()
 
   fun login(account: AccountEntity): TokenResponseDao {
+    if (accountSessionRepository.existsByAccountId(account.id)) account.firstLogin = false
+
     val refreshToken = createRefreshToken(account.id)
 
     val session =
@@ -74,6 +76,8 @@ class AuthSessionService(
     if (session.revoked || session.expiresAt.isBefore(LocalDateTime.now())) {
       throw FUnauthorizedException("Refresh token expired")
     }
+
+    account.firstLogin = false
 
     val refreshToken = createRefreshToken(account.id)
 

@@ -37,7 +37,10 @@ class RecipeQueryService(
     )
   }
 
-  fun streamCover(id: String, resolution: ImageResolution): StreamingOutput {
+  fun streamCover(
+    id: String,
+    resolution: ImageResolution,
+  ): StreamingOutput {
     val recipe =
       repository.findById(id = id) ?: throw FNotFoundException(message = "Recipe not found")
 
@@ -50,11 +53,16 @@ class RecipeQueryService(
     )
   }
 
-  fun streamFile(id: String, file: String, resolution: ImageResolution): StreamingOutput {
+  fun streamFile(
+    id: String,
+    file: String,
+    resolution: ImageResolution,
+  ): StreamingOutput {
     repository.findById(id = id) ?: throw FNotFoundException(message = "Recipe not found")
 
     val fileEntity =
-      fileRepository.findById(id = file) ?: throw FNotFoundException(message = "File not found")
+      fileRepository.findById(id = file)?.takeIf { it.recipe.id == id }
+        ?: throw FNotFoundException(message = "File not found")
 
     return fileService.streamFile(
       prefix = FilePath.Recipe,
@@ -63,7 +71,10 @@ class RecipeQueryService(
     )
   }
 
-  fun getRecipe(id: String, language: String): RecipeDtoFull {
+  fun getRecipe(
+    id: String,
+    language: String,
+  ): RecipeDtoFull {
     val recipe = repository.findById(id) ?: throw FNotFoundException(message = "Recipe not found")
     return RecipeDtoFullMapper.mapNotNullL10n(input = recipe, language = language)
   }
@@ -84,7 +95,10 @@ class RecipeQueryService(
     )
   }
 
-  fun getRecipesSearch(query: String, pagination: Pagination): PageableDto<RecipeDtoPreview> {
+  fun getRecipesSearch(
+    query: String,
+    pagination: Pagination,
+  ): PageableDto<RecipeDtoPreview> {
     val dataQuery =
       repository.findBySearch(query = query, sort = pagination.sortRequest(AllowedSorts.recipes))
 
@@ -95,7 +109,10 @@ class RecipeQueryService(
     )
   }
 
-  fun getRecipesFiles(id: String, pagination: Pagination): PageableDto<RecipeFileDtoPreview> {
+  fun getRecipesFiles(
+    id: String,
+    pagination: Pagination,
+  ): PageableDto<RecipeFileDtoPreview> {
     val dataQuery = repository.findFiles(id = id, sort = pagination.sortRequest(AllowedSorts.files))
 
     return PageableDto.fromQuery(
@@ -105,7 +122,10 @@ class RecipeQueryService(
     )
   }
 
-  fun getRecipesIdIsInBook(recipeId: String, bookId: String): Boolean {
+  fun getRecipesIdIsInBook(
+    recipeId: String,
+    bookId: String,
+  ): Boolean {
     val recipe =
       repository.findById(recipeId) ?: throw FNotFoundException(message = "Recipe not found")
 

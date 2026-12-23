@@ -31,12 +31,7 @@ class AccountCreateService(
     enabled: Boolean = false,
     verified: Boolean = false,
   ): AccountEntity {
-    val existing =
-      listOfNotNull(
-          accountRepository.findByEmail(email),
-          accountRepository.findByUsername(username),
-        )
-        .distinctBy { it.id }
+    val existing = accountRepository.findAllByUsernameOrEmail(username = username, email = email)
 
     if (!existing.all(::isExpiredRegistration)) {
       throw FConflictException(message = "Account already exists!")

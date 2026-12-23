@@ -172,20 +172,21 @@ is empty.
 
 Other accounts are returned in a short form with `id`, `displayName`, `username` and `avatar`.
 
-`GET /v3/accounts/self` and the list for admins add `email`, `diet`, `roles`, `enabled`, `verified`, `createdOn` and
-`lastActivity`.
+`GET /v3/accounts/self` and the list for admins add `email`, `diet`, `roles`, `enabled`, `verified`, `createdOn`,
+`lastActivity` and `firstLogin`. `firstLogin` is `true` after the first login of an account, until it renews its token or
+logs in again.
 
 `PUT /v3/accounts/{id}` takes any of these fields:
 
 | Field                        | Description                                                                             |
 |------------------------------|-----------------------------------------------------------------------------------------|
 | `diet`                       | Preferred diet                                                                          |
-| `email`                      | New address. `400` if it is not valid, `409` if another account uses it                 |
+| `email`                      | New address. `400` if it is not valid, `409` if another account uses it, regardless of upper and lower case |
 | `oldPassword`, `newPassword` | Change the password. Send both, a single one is ignored. `409` if the old one is wrong, `400` if the new one does not meet the [requirements](../administration/accounts.md#passwords-and-sessions). Ends all other sessions |
 
 `POST /v3/registration` takes `username`, `displayName`, `password` and `email` and returns `true`. It answers `409` if the
-username or email address is taken, also by a registration whose verification link is still valid. It answers `400` if the
-email address is not valid or the password does not meet the
+username or email address is taken, regardless of upper and lower case, also by a registration whose verification link is
+still valid. It answers `400` if the email address is not valid or the password does not meet the
 [requirements](../administration/accounts.md#passwords-and-sessions).
 
 `PUT /v3/recovery/password/reset` takes the email address as plain text, not as JSON. It always answers `true`, also if there

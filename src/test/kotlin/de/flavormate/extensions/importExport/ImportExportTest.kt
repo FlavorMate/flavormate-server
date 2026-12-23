@@ -130,6 +130,16 @@ class ImportExportTest {
   }
 
   @ParameterizedTest
+  @ValueSource(strings = ["flavormate", "ldJson", "nextcloud_cookbook"])
+  fun `browsers and the app get the name of an export`(plugin: String) {
+    val response = export(token, plugin, createRecipe(token)).then().statusCode(200).extract()
+
+    val name = response.header("filename")
+    assertThat(name).matches("Export \\d{4}-\\d{2}-\\d{2}_\\d{2}-\\d{2}-\\d{2}\\.zip")
+    assertThat(response.header("Content-Disposition")).isEqualTo("attachment; filename=\"$name\"")
+  }
+
+  @ParameterizedTest
   @ValueSource(strings = ["flavormate", "nextcloud_cookbook"])
   fun `images are exported and imported`(plugin: String) {
     val draft = importFile(plugin, exportFile(plugin, createRecipeWithImage(token))).single()

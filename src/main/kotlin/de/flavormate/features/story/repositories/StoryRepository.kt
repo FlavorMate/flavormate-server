@@ -12,12 +12,14 @@ class StoryRepository : PanacheRepositoryBase<StoryEntity, String> {
   override fun findAll(sort: Sort): PanacheQuery<StoryEntity> =
     find(query = "select s from StoryEntity s", sort = sort)
 
-  fun findBySearch(query: String, sort: Sort): PanacheQuery<StoryEntity> {
+  fun findBySearch(
+    query: String,
+    sort: Sort,
+  ): PanacheQuery<StoryEntity> {
     val params = mapOf("query" to query)
 
     return find(
-      query =
-        "select s from StoryEntity s where lower(s.label) like lower(concat('%', :query, '%'))",
+      query = "select s from StoryEntity s where locate(lower(:query), lower(s.label)) > 0",
       sort = sort,
       params = params,
     )
