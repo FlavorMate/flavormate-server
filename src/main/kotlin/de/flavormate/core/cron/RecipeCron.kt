@@ -5,6 +5,7 @@ import de.flavormate.features.recipe.daos.models.RecipeEntity
 import de.flavormate.features.recipe.repositories.RecipeNutritionRepository
 import de.flavormate.features.recipe.repositories.RecipeRepository
 import de.flavormate.features.recipe.repositories.RecipeServingRepository
+import de.flavormate.features.recipeDraft.repositories.RecipeDraftNutritionRepository
 import de.flavormate.features.recipeDraft.repositories.RecipeDraftServingRepository
 import de.flavormate.shared.extensions.trimToNull
 import de.flavormate.utils.URLUtils
@@ -18,6 +19,7 @@ import jakarta.transaction.Transactional
 class RecipeCron(
   private val repository: RecipeRepository,
   private val nutritionRepository: RecipeNutritionRepository,
+  private val draftNutritionRepository: RecipeDraftNutritionRepository,
   private val servingRepository: RecipeServingRepository,
   private val draftServingRepository: RecipeDraftServingRepository,
 ) {
@@ -79,7 +81,8 @@ class RecipeCron(
 
   @Transactional
   fun cleanOrphanNutrition() {
-    val deletedOrphans = nutritionRepository.deleteOrphan()
+    val deletedOrphans =
+      nutritionRepository.deleteOrphan() + draftNutritionRepository.deleteOrphan()
     Log.info("Deleted $deletedOrphans orphaned nutrition")
   }
 
