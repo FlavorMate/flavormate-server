@@ -2,6 +2,7 @@
 package de.flavormate.shared.services
 
 import de.flavormate.configuration.properties.FlavorMateProperties
+import de.flavormate.exceptions.ErrorCode
 import de.flavormate.exceptions.FBadRequestException
 import io.quarkus.info.BuildInfo
 import io.quarkus.logging.Log
@@ -70,7 +71,10 @@ class DownloadService(
     } catch (e: FileTooLargeException) {
       Log.error("Failed to download recipes $uriBuilder", e)
       val limit = FileUtils.byteCountToDisplaySize(maxFileSize.asLongValue())
-      throw FBadRequestException(message = "The file is too large! The limit is $limit")
+      throw FBadRequestException(
+        message = "The file is too large! The limit is $limit",
+        code = ErrorCode.FILE_TOO_LARGE,
+      )
     } catch (e: Exception) {
       Log.error("Failed to download recipes $uriBuilder", e)
       null

@@ -1,6 +1,7 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.utils
 
+import de.flavormate.exceptions.ErrorCode
 import de.flavormate.exceptions.FBadRequestException
 import java.net.URI
 import org.apache.hc.core5.net.URIBuilder
@@ -16,7 +17,7 @@ object URLUtils {
 
       return builder.optimize()
     } catch (_: Exception) {
-      throw FBadRequestException(message = "Invalid url")
+      throw FBadRequestException(message = "Invalid url", code = ErrorCode.URL_INVALID)
     }
   }
 
@@ -54,7 +55,7 @@ object URLUtils {
         !builder.scheme.matches(Regex("^https?$")) ||
         builder.host.isNullOrBlank()
     ) {
-      throw FBadRequestException(message = "Invalid url")
+      throw FBadRequestException(message = "Invalid url", code = ErrorCode.URL_INVALID)
     }
   }
 }

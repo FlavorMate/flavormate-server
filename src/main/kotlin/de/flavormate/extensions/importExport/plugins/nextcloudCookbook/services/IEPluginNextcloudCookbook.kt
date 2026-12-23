@@ -1,6 +1,7 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.extensions.importExport.plugins.nextcloudCookbook.services
 
+import de.flavormate.exceptions.ErrorCode
 import de.flavormate.exceptions.FBadRequestException
 import de.flavormate.exceptions.FInternalErrorException
 import de.flavormate.extensions.importExport.interfaces.IEPlugin
@@ -88,7 +89,10 @@ class IEPluginNextcloudCookbook(
 
           is UrlInputSource -> {
             downloader.download(input.name)
-              ?: throw FInternalErrorException("Download failed for ${input.name}")
+              ?: throw FInternalErrorException(
+                "Download failed for ${input.name}",
+                code = ErrorCode.DOWNLOAD_FAILED,
+              )
           }
         }
 
@@ -116,7 +120,11 @@ class IEPluginNextcloudCookbook(
         )
         .use { stream ->
           stream.asSequence().firstOrNull()?.parent?.parent
-        } ?: throw FBadRequestException("No recipes found in zip file")
+        }
+        ?: throw FBadRequestException(
+          "No recipes found in zip file",
+          code = ErrorCode.NO_RECIPES_FOUND,
+        )
 
     if (!rootDirectory.normalize().startsWith(zipContent.normalize())) {
       throw FBadRequestException("Invalid zip file structure: path traversal detected")

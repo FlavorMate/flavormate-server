@@ -1,6 +1,7 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.utils
 
+import de.flavormate.exceptions.ErrorCode
 import de.flavormate.exceptions.FBadRequestException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -21,7 +22,10 @@ object WebpUtils {
     val bytes = file.inputStream().use { it.readNBytes(HEADER_LENGTH) }
 
     if (bytes.size < HEADER_LENGTH || bytes.text(0) != "RIFF" || bytes.text(8) != "WEBP") {
-      throw FBadRequestException(message = "The file is not a WebP image!")
+      throw FBadRequestException(
+        message = "The file is not a WebP image!",
+        code = ErrorCode.IMAGE_UNSUPPORTED,
+      )
     }
 
     val header = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
@@ -50,7 +54,10 @@ object WebpUtils {
       }
 
       else -> {
-        throw FBadRequestException(message = "The file is not a WebP image!")
+        throw FBadRequestException(
+          message = "The file is not a WebP image!",
+          code = ErrorCode.IMAGE_UNSUPPORTED,
+        )
       }
     }
   }

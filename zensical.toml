@@ -49,6 +49,7 @@ nav = [
     "api/recipes.md",
     "api/endpoints.md",
     "api/models.md",
+    "api/errors.md",
     "api/live-updates.md",
     "api/identity-providers.md",
     "api/changelog.md",

@@ -1,6 +1,7 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.features.storyDraft.services
 
+import de.flavormate.exceptions.ErrorCode
 import de.flavormate.exceptions.FBadRequestException
 import de.flavormate.exceptions.FConflictException
 import de.flavormate.exceptions.FForbiddenException
@@ -108,6 +109,7 @@ class StoryDraftMutationService(
     if (missing.isNotEmpty()) {
       throw FBadRequestException(
         message = "Story draft is incomplete: ${missing.joinToString(", ")}",
+        code = ErrorCode.DRAFT_INCOMPLETE,
       )
     }
 
@@ -158,6 +160,7 @@ class StoryDraftMutationService(
     if (!force && originRevision != null && originRevision != story.revision) {
       throw FConflictException(
         message = "The story was changed by somebody else since this draft was created!",
+        code = ErrorCode.CHANGED_MEANWHILE,
       )
     }
     story.revision++

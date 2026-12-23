@@ -112,32 +112,17 @@ the result can be smaller than requested. Scale it to the space it should fill i
 
 ## Errors
 
-Errors raised by the server have this form:
+Errors contain a fixed `code` for the client and a `message` in English for developers:
 
 ```json
 {
   "request": "https://flavormate.example.com/v3/recipes/unknown?language=en",
   "statusCode": 404,
   "statusText": "NOT_FOUND",
+  "code": "NOT_FOUND",
   "message": "Recipe not found!",
   "id": ""
 }
 ```
 
-A change is saved completely or not at all. If one of several values is invalid, the others are not saved either.
-
-A missing or invalid value is answered with `400`, and `message` names the problem. For unexpected errors, `message` is
-only `An error occurred`. The cause is then in the server log, at debug level.
-
-| Status | Meaning                                                                                      |
-|--------|----------------------------------------------------------------------------------------------|
-| `400`  | A value is missing or invalid                                                                |
-| `401`  | The token is missing, expired or revoked, or the password is wrong                           |
-| `403`  | The account may not do this, or the token is of the wrong kind, e.g. a refresh token         |
-| `404`  | The object does not exist, or the [feature](../configuration/features.md) is off             |
-| `409`  | Conflict, e.g. a username that is already taken                                              |
-
-If a field in a JSON body has the wrong type or an unknown value, `message` contains its path, for example
-`'ingredientGroups[0].index' is missing or has an invalid value`.
-
-Not every error has the body shown above. If the token is missing or lacks the required role, the body is empty.
+[Errors](errors.md) lists all codes.

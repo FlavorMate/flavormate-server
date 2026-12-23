@@ -3,6 +3,7 @@ package de.flavormate.core.auth.services
 
 import de.flavormate.core.auth.models.LoginForm
 import de.flavormate.core.auth.models.TokenResponseDao
+import de.flavormate.exceptions.ErrorCode
 import de.flavormate.exceptions.FNotFoundException
 import de.flavormate.exceptions.FUnauthorizedException
 import de.flavormate.features.account.dao.models.AccountEntity
@@ -35,7 +36,10 @@ class AuthService(
       )
 
     if (account == null || !matches) {
-      throw FUnauthorizedException(message = "Invalid username or password")
+      throw FUnauthorizedException(
+        message = "Invalid username or password",
+        code = ErrorCode.CREDENTIALS_INVALID,
+      )
     }
 
     // Only for those who know the password, because it reveals that the account exists
@@ -79,10 +83,16 @@ class AuthService(
 
   private fun requireActive(account: AccountEntity) {
     if (!account.enabled) {
-      throw FUnauthorizedException(message = "Account not enabled by an administrator yet")
+      throw FUnauthorizedException(
+        message = "Account not enabled by an administrator yet",
+        code = ErrorCode.ACCOUNT_NOT_ENABLED,
+      )
     }
     if (!account.verified) {
-      throw FUnauthorizedException(message = "Account not validated. Please check your email")
+      throw FUnauthorizedException(
+        message = "Account not validated. Please check your email",
+        code = ErrorCode.ACCOUNT_NOT_VERIFIED,
+      )
     }
   }
 }

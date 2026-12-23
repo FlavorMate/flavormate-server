@@ -1,6 +1,7 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.shared.services
 
+import de.flavormate.exceptions.ErrorCode
 import de.flavormate.exceptions.FConflictException
 import de.flavormate.exceptions.FNotFoundException
 import de.flavormate.features.account.dao.models.AccountEntity
@@ -42,7 +43,7 @@ class AccountCreateService(
     val existing = accountRepository.findAllByUsernameOrEmail(username = username, email = email)
 
     if (!existing.all(::isExpiredRegistration)) {
-      throw FConflictException(message = "Account already exists!")
+      throw FConflictException(message = "Account already exists!", code = ErrorCode.ACCOUNT_EXISTS)
     }
 
     if (existing.isNotEmpty()) {

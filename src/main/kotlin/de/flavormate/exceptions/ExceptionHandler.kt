@@ -2,10 +2,15 @@
 package de.flavormate.exceptions
 
 import io.quarkus.logging.Log
+import io.quarkus.security.AuthenticationFailedException
+import io.quarkus.security.ForbiddenException
+import io.quarkus.security.UnauthorizedException
 import jakarta.validation.ConstraintViolationException
 import jakarta.ws.rs.NotFoundException
 import jakarta.ws.rs.WebApplicationException
-import jakarta.ws.rs.core.*
+import jakarta.ws.rs.core.Context
+import jakarta.ws.rs.core.Response
+import jakarta.ws.rs.core.UriInfo
 import jakarta.ws.rs.ext.ExceptionMapper
 import jakarta.ws.rs.ext.Provider
 import tools.jackson.core.JacksonException
@@ -16,29 +21,17 @@ class ExceptionHandler : ExceptionMapper<Throwable> {
   @Context private lateinit var uriInfo: UriInfo
 
   override fun toResponse(exception: Throwable): Response {
-    val status: Response.Status =
-      if (exception is WebApplicationException) {
-        Response.Status.fromStatusCode(exception.response.status)
-      } else {
-        Response.Status.INTERNAL_SERVER_ERROR
-      }
-
-    val data =
-      ExceptionDto(
-        request = uriInfo.requestUri.toString(),
-        statusCode = status.statusCode,
-        statusText = status.name,
-        message = "An error occurred",
-      )
-    val response =
-      Response.status(status)
-        .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON)
-        .entity(data)
-        .build()
-
     Log.debug("An error occurred: ", exception)
 
-    return response
+    return ExceptionDto.response(
+      uriInfo = uriInfo,
+      status =
+        if (exception is WebApplicationException) {
+          exception.response.statusInfo
+        } else {
+          Response.Status.INTERNAL_SERVER_ERROR
+        },
+    )
   }
 }
 
@@ -52,21 +45,9 @@ class ParameterExceptionHandler : ExceptionMapper<NotFoundException> {
   @Context private lateinit var uriInfo: UriInfo
 
   override fun toResponse(exception: NotFoundException): Response {
-    val cause = exception.cause
-    val status = if (cause == null) Response.Status.NOT_FOUND else Response.Status.BAD_REQUEST
+    val cause = exception.cause ?: return ExceptionDto.response(uriInfo, Response.Status.NOT_FOUND)
 
-    val data =
-      ExceptionDto(
-        request = uriInfo.requestUri.toString(),
-        statusCode = status.statusCode,
-        statusText = status.name,
-        message = if (cause == null) "An error occurred" else describe(cause),
-      )
-
-    return Response.status(status)
-      .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON)
-      .entity(data)
-      .build()
+    return ExceptionDto.response(uriInfo, Response.Status.BAD_REQUEST, message = describe(cause))
   }
 
   /** The cause contains the value, but not the name of the parameter */
@@ -96,23 +77,7 @@ class ValidationExceptionHandler : ExceptionMapper<ConstraintViolationException>
         "'${it.propertyPath.last().name}' ${it.message}"
       }
 
-    val status = Response.Status.BAD_REQUEST
-
-    val data =
-      ExceptionDto(
-        request = uriInfo.requestUri.toString(),
-        statusCode = status.statusCode,
-        statusText = status.name,
-        message = message,
-      )
-
-    val response =
-      Response.status(status)
-        .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON)
-        .entity(data)
-        .build()
-
-    return response
+    return ExceptionDto.response(uriInfo, Response.Status.BAD_REQUEST, message = message)
   }
 }
 
@@ -131,20 +96,7 @@ class JsonExceptionHandler : ExceptionMapper<MismatchedInputException> {
         "'$field' is missing or has an invalid value"
       }
 
-    val status = Response.Status.BAD_REQUEST
-
-    val data =
-      ExceptionDto(
-        request = uriInfo.requestUri.toString(),
-        statusCode = status.statusCode,
-        statusText = status.name,
-        message = message,
-      )
-
-    return Response.status(status)
-      .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON)
-      .entity(data)
-      .build()
+    return ExceptionDto.response(uriInfo, Response.Status.BAD_REQUEST, message = message)
   }
 
   /** For example `ingredientGroups[0].label` */
@@ -152,4 +104,42 @@ class JsonExceptionHandler : ExceptionMapper<MismatchedInputException> {
     path
       .joinToString("") { it.propertyName?.let { name -> ".$name" } ?: "[${it.index}]" }
       .removePrefix(".")
+}
+
+// The handlers of Quarkus send no body or a plain text
+
+@Provider
+class UnauthorizedExceptionHandler : ExceptionMapper<UnauthorizedException> {
+  @Context private lateinit var uriInfo: UriInfo
+
+  override fun toResponse(exception: UnauthorizedException): Response =
+    ExceptionDto.response(
+      uriInfo,
+      Response.Status.UNAUTHORIZED,
+      message = "A valid token is required",
+    )
+}
+
+@Provider
+class AuthenticationFailedExceptionHandler : ExceptionMapper<AuthenticationFailedException> {
+  @Context private lateinit var uriInfo: UriInfo
+
+  override fun toResponse(exception: AuthenticationFailedException): Response =
+    ExceptionDto.response(
+      uriInfo,
+      Response.Status.UNAUTHORIZED,
+      message = "A valid token is required",
+    )
+}
+
+@Provider
+class ForbiddenExceptionHandler : ExceptionMapper<ForbiddenException> {
+  @Context private lateinit var uriInfo: UriInfo
+
+  override fun toResponse(exception: ForbiddenException): Response =
+    ExceptionDto.response(
+      uriInfo,
+      Response.Status.FORBIDDEN,
+      message = "The token does not have the required role",
+    )
 }

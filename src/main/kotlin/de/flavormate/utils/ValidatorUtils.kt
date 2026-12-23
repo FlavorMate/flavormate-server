@@ -1,6 +1,7 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.utils
 
+import de.flavormate.exceptions.ErrorCode
 import de.flavormate.exceptions.FBadRequestException
 import java.time.Duration
 
@@ -37,6 +38,7 @@ object ValidatorUtils {
       throw FBadRequestException(
         message =
           "The password needs at least 8 characters, with a lowercase letter, an uppercase letter, a number and a special character!",
+        code = ErrorCode.PASSWORD_TOO_WEAK,
       )
     }
   }
@@ -46,7 +48,10 @@ object ValidatorUtils {
     val address = email.trim()
 
     if (address.length > 254 || !EMAIL.matches(address)) {
-      throw FBadRequestException(message = "The email address is not valid!")
+      throw FBadRequestException(
+        message = "The email address is not valid!",
+        code = ErrorCode.EMAIL_INVALID,
+      )
     }
 
     return address

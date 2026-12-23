@@ -1,6 +1,7 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.features.recipeDraft.services
 
+import de.flavormate.exceptions.ErrorCode
 import de.flavormate.exceptions.FBadRequestException
 import de.flavormate.exceptions.FConflictException
 import de.flavormate.exceptions.FForbiddenException
@@ -417,6 +418,7 @@ class RecipeDraftMutationService(
     if (!force && originRevision != null && originRevision != recipe.revision) {
       throw FConflictException(
         message = "The recipe was changed by somebody else since this draft was created!",
+        code = ErrorCode.CHANGED_MEANWHILE,
       )
     }
     recipe.revision++
@@ -453,6 +455,7 @@ class RecipeDraftMutationService(
     if (missing.isNotEmpty()) {
       throw FBadRequestException(
         message = "Recipe draft is incomplete: ${missing.joinToString(", ")}",
+        code = ErrorCode.DRAFT_INCOMPLETE,
       )
     }
   }

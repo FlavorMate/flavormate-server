@@ -2,6 +2,7 @@
 package de.flavormate.extensions.auth.oidc.client
 
 import de.flavormate.configuration.jackson.CustomObjectMapper
+import de.flavormate.exceptions.ErrorCode
 import de.flavormate.exceptions.FBadRequestException
 import de.flavormate.exceptions.FInternalErrorException
 import de.flavormate.extensions.auth.oidc.dao.models.OIDCProviderEntity
@@ -71,7 +72,10 @@ object OIDCClient {
         }
       } catch (e: Exception) {
         Log.error("Identity provider ${provider.issuer} did not answer correctly", e)
-        throw FInternalErrorException("The identity provider did not answer correctly")
+        throw FInternalErrorException(
+          "The identity provider did not answer correctly",
+          code = ErrorCode.PROVIDER_ERROR,
+        )
       }
 
     val error = response.path("error").asString("")
@@ -79,16 +83,25 @@ object OIDCClient {
 
     // The status differs between providers, but the name of the error is part of the standard
     if (error == "invalid_grant") {
-      throw FBadRequestException("The identity provider rejected the code: $description")
+      throw FBadRequestException(
+        "The identity provider rejected the code: $description",
+        code = ErrorCode.PROVIDER_ERROR,
+      )
     }
 
     if (status !in 200..299 || error.isNotEmpty() || !response.isObject) {
       Log.error("Identity provider ${provider.issuer} answered $status: $error $description")
-      throw FInternalErrorException("The identity provider did not answer correctly")
+      throw FInternalErrorException(
+        "The identity provider did not answer correctly",
+        code = ErrorCode.PROVIDER_ERROR,
+      )
     }
 
     return response.path("id_token").asString("").ifEmpty {
-      throw FBadRequestException("There is no ID token, the login needs the scope 'openid'")
+      throw FBadRequestException(
+        "There is no ID token, the login needs the scope 'openid'",
+        code = ErrorCode.PROVIDER_ERROR,
+      )
     }
   }
 }

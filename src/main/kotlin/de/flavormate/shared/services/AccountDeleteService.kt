@@ -2,6 +2,7 @@
 package de.flavormate.shared.services
 
 import de.flavormate.core.auth.repositories.AccountSessionRepository
+import de.flavormate.exceptions.ErrorCode
 import de.flavormate.exceptions.FConflictException
 import de.flavormate.exceptions.FNotFoundException
 import de.flavormate.features.account.dao.models.AccountEntity
@@ -42,6 +43,7 @@ class AccountDeleteService(
     if (!accountRepository.existsActiveAdminExcept(account.id)) {
       throw FConflictException(
         message = "The last admin cannot be disabled, deleted or lose this role!",
+        code = ErrorCode.LAST_ADMIN,
       )
     }
   }

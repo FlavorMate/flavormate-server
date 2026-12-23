@@ -1,6 +1,7 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.extensions.importExport.plugins.flavormate.services.importer
 
+import de.flavormate.exceptions.ErrorCode
 import de.flavormate.exceptions.FBadRequestException
 import de.flavormate.extensions.importExport.models.ieRecipeDraft.*
 import de.flavormate.extensions.importExport.plugins.flavormate.models.*
@@ -17,6 +18,7 @@ class IEPluginFlavorMateImporter {
     if (version > IEFlavorMateRecipe.VERSION) {
       throw FBadRequestException(
         message = "The file has the format version $version and needs a newer server!",
+        code = ErrorCode.FILE_VERSION_UNSUPPORTED,
       )
     }
 

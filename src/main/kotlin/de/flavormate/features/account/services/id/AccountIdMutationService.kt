@@ -4,6 +4,7 @@ package de.flavormate.features.account.services.id
 import de.flavormate.configuration.properties.FlavorMateProperties
 import de.flavormate.core.auth.services.AuthSessionService
 import de.flavormate.core.features.enums.FeatureType
+import de.flavormate.exceptions.ErrorCode
 import de.flavormate.exceptions.FBadRequestException
 import de.flavormate.exceptions.FConflictException
 import de.flavormate.exceptions.FForbiddenException
@@ -94,11 +95,17 @@ class AccountIdMutationService(
     password: String?,
   ) {
     if (password == null) {
-      throw FBadRequestException(message = "The old password is required!")
+      throw FBadRequestException(
+        message = "The old password is required!",
+        code = ErrorCode.PASSWORD_REQUIRED,
+      )
     }
 
     if (!BcryptUtil.matches(password.toCharArray(), account.password)) {
-      throw FConflictException(message = "Old password does not match!")
+      throw FConflictException(
+        message = "Old password does not match!",
+        code = ErrorCode.PASSWORD_WRONG,
+      )
     }
   }
 
@@ -111,7 +118,10 @@ class AccountIdMutationService(
 
     lockService.lock(email)
     if (accountRepository.existsByEmailExcept(email = email, id = account.id)) {
-      throw FConflictException(message = "Email address is already in use!")
+      throw FConflictException(
+        message = "Email address is already in use!",
+        code = ErrorCode.EMAIL_TAKEN,
+      )
     }
 
     val oldEmail = account.email

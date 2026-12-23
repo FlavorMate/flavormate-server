@@ -1,6 +1,7 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.utils
 
+import de.flavormate.exceptions.ErrorCode
 import de.flavormate.exceptions.FBadRequestException
 import de.flavormate.exceptions.FInternalErrorException
 import de.flavormate.shared.enums.ImageResolution
@@ -174,7 +175,10 @@ object ImageUtils {
       }
 
     if (process.waitFor() != 0) {
-      throw FBadRequestException(message = "The file is not a supported image!")
+      throw FBadRequestException(
+        message = "The file is not a supported image!",
+        code = ErrorCode.IMAGE_UNSUPPORTED,
+      )
     }
   }
 }

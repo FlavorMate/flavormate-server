@@ -40,6 +40,7 @@ A change to the server includes the matching change to these pages:
 | Environment variable               | [Environment variables](../configuration/environment.md), plus the README's tables and migration guide |
 | Optional feature                   | [Optional features](../configuration/features.md)                                     |
 | Endpoint, parameter or response    | [API](../api/index.md), [Endpoints](../api/endpoints.md) and [Requests and responses](../api/models.md) |
+| Error code                         | [Errors](../api/errors.md)                                                            |
 | Anything a client notices          | [Changelog](../api/changelog.md), in addition to the other pages                      |
 | WebSocket message                  | [Live updates](../api/live-updates.md)                                                |
 | Import or export plugin            | [Import and export](../usage/import-export.md), [Plugins](plugins.md)                 |

@@ -37,7 +37,7 @@ import and export models. [Adding fields and endpoints](extending.md) lists them
 ## Errors and transactions
 
 Errors for the client are thrown as one of the exceptions in `exceptions/FException.kt`, for example
-`FNotFoundException`. `ExceptionHandler` turns them into the [error response](../api/index.md#errors). Every other
+`FNotFoundException`. `ExceptionHandler` turns them into the [error response](../api/errors.md). Every other
 exception becomes a `500` with a generic message.
 
 !!! warning "Only throw unchecked exceptions"

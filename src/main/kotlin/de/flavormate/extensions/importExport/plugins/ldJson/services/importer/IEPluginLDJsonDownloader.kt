@@ -5,6 +5,7 @@ import com.fleeksoft.ksoup.Ksoup
 import com.fleeksoft.ksoup.nodes.Document
 import com.fleeksoft.ksoup.parseInputStream
 import com.fleeksoft.ksoup.select.Elements
+import de.flavormate.exceptions.ErrorCode
 import de.flavormate.exceptions.FNotFoundException
 import de.flavormate.extensions.importExport.models.IEPluginContext
 import de.flavormate.extensions.importExport.plugins.ldJson.models.LDJsonRecipe
@@ -37,7 +38,10 @@ class IEPluginLDJsonDownloader(
   private fun fetchHTML(uriBuilder: URIBuilder): Document {
     val file =
       downloadService.downloadPage(uriBuilder, context.maxImageSize)
-        ?: throw FNotFoundException(message = "Not Found")
+        ?: throw FNotFoundException(
+          message = "The page could not be loaded!",
+          code = ErrorCode.DOWNLOAD_FAILED,
+        )
 
     try {
       return file.inputStream().use {
@@ -79,7 +83,10 @@ class IEPluginLDJsonDownloader(
         }
       }
     }
-    throw FNotFoundException(message = "Not Found")
+    throw FNotFoundException(
+      message = "The page contains no recipe!",
+      code = ErrorCode.NO_RECIPES_FOUND,
+    )
   }
 
   private fun findRecipeNode(node: JsonNode): JsonNode? {

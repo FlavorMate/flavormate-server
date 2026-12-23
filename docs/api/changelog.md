@@ -49,7 +49,7 @@ These requests had an unexpected result before, often a `500`. Clients that send
   a missing `resolution`, and a missing `diet` for random recipes.
 - **`400` instead of `404` for unknown values** of parameters, for example in `orderBy`, `diet` or `resolution`. `message`
   contains the name of the parameter.
-- **`400` for wrong JSON:** the body has the [usual form](index.md#errors), and `message` contains the path of the field.
+- **`400` for wrong JSON:** the body has the [usual form](errors.md), and `message` contains the path of the field.
 - **`400` for empty names** of accounts and books, and for a story without a title or text. Spaces around names are removed.
 - **`400` for negative** amounts, servings and times in recipe drafts.
 - **`400` for unknown IDs** of categories and units in recipe drafts and of the recipe in story drafts. They were ignored
@@ -79,6 +79,8 @@ These requests had an unexpected result before, often a `500`. Clients that send
   group is not needed anymore. See [Partial updates](recipes.md#partial-updates).
 - **Recipes** contain all images instead of 8, in the order chosen by the user. Groups, ingredients and instructions are sorted
   by `index`, also in drafts.
+- **Error codes:** every error has a fixed `code`, so clients can show a text of their own. Errors that had no body before, such
+  as a missing token or a disabled feature, have the usual one now. See [Errors](errors.md).
 - **Own account:** `displayName` can be changed with `PUT /v3/accounts/{id}`, and `POST /v3/accounts/self/delete` deletes the own
   account. See [Account](models.md#account).
 - **Roles:** admins can give and take away `Admin`, `Import` and `Export` with `PUT` and

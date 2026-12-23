@@ -66,7 +66,7 @@ Under `src/main/kotlin/de/flavormate/`:
 - Entities extend `CoreEntity` (string UUID id) → `TracedEntity` (version, timestamps) → `OwnedEntity` (`ownedBy`). They are created through `create(...)` companion functions.
 - Mapping is hand-written in `object`s extending `BasicMapper`, `OwnedMapper` or `L10nMapper` (`shared/interfaces/Mapper.kt`). Use `L10nMapper` when output depends on the request's `language`, as with categories.
 - List endpoints take a `Pagination` bean and return `PageableDto.fromQuery(...)`. Sortable columns must be whitelisted in `shared/constants/AllowedSorts.kt`.
-- Errors are thrown as `F*Exception` (`exceptions/FException.kt`) and converted to `ExceptionDto`. Any other exception reaches the client only as a generic message and is logged at debug level.
+- Errors are thrown as `F*Exception` (`exceptions/FException.kt`) and converted to `ExceptionDto`. Pass a `code` from `ErrorCode` if a client could react to it, and list new ones in `docs/api/errors.md`. Any other exception reaches the client only as a generic message and is logged at debug level.
 - Role checks use `@RolesAllowed(RoleTypes.X_VALUE)` on controllers. Ownership is checked by hand in mutation services with `AuthorizationDetails.isAdminOrOwner(entity)`.
 - Times are `Instant`, so the API sends them in UTC. `LocalDateTime` has no time zone and must not be used in entities or DTOs.
 - Requests at the same time must not fail or bypass a check: load the entity with `findByIdForUpdate`, or use `LockService` if there is no row to lock yet.

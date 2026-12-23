@@ -5,6 +5,7 @@ import de.flavormate.configuration.properties.FlavorMateProperties
 import de.flavormate.core.auth.models.LoginForm
 import de.flavormate.core.auth.models.TokenResponseDao
 import de.flavormate.core.auth.services.AuthService
+import de.flavormate.exceptions.ErrorCode
 import de.flavormate.exceptions.FConflictException
 import de.flavormate.exceptions.FForbiddenException
 import de.flavormate.exceptions.FNotFoundException
@@ -35,7 +36,10 @@ class OIDCMutationService(
 
     val mapping =
       oidcMappingRepository.findByIssuerAndAudiencesAndSubject(issuer, audiences, subject)
-        ?: throw FNotFoundException("No mapping found for issuer '$issuer' and subject '$subject'")
+        ?: throw FNotFoundException(
+          "No mapping found for issuer '$issuer' and subject '$subject'",
+          code = ErrorCode.LOGIN_NOT_LINKED,
+        )
 
     mapping.name = authorizationDetails.name
     mapping.email = authorizationDetails.email
@@ -67,7 +71,10 @@ class OIDCMutationService(
     if (existing != null) {
       if (existing.accountId == account.id) return token
 
-      throw FConflictException(message = "This login is already linked to another account")
+      throw FConflictException(
+        message = "This login is already linked to another account",
+        code = ErrorCode.LOGIN_ALREADY_LINKED,
+      )
     }
 
     OIDCMappingEntity.create(

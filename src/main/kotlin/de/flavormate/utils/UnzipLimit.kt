@@ -1,6 +1,7 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.utils
 
+import de.flavormate.exceptions.ErrorCode
 import de.flavormate.exceptions.FBadRequestException
 
 /**
@@ -14,7 +15,12 @@ class UnzipLimit(
 ) {
   /** Call it before writing [bytes] to the disk. */
   fun use(bytes: Long) {
-    if (bytes > remaining) throw FBadRequestException("The ZIP file is too large when unpacked")
+    if (bytes > remaining) {
+      throw FBadRequestException(
+        "The ZIP file is too large when unpacked",
+        code = ErrorCode.FILE_TOO_LARGE,
+      )
+    }
 
     remaining -= bytes
   }
