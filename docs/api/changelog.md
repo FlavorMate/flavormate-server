@@ -11,7 +11,8 @@ listed under [Releases](https://github.com/FlavorMate/flavormate-server/releases
 
 ## 7.0.0
 
-Compared with 6.3.3. All paths still start with `/v3`. One was removed: `GET /v3/recipes/{recipeId}/book/{bookId}`.
+Compared with 6.3.3. All paths still start with `/v3`. Two were removed: `GET /v3/recipes/{recipeId}/book/{bookId}` and
+`GET /v3/search/{searchTerm}`.
 
 The app compares its major version with the one of the server and refuses to connect if they differ. A client that does the
 same has to accept 7 once it has made the required changes.
@@ -36,6 +37,7 @@ same has to accept 7 once it has made the required changes.
 | [Shared recipes](models.md#share-links-and-tokens) | `GET /v3/share/{token}/{id}/in-app` contained the owner like any other recipe | `ownedBy` contains only `displayName` | Do not require `id` and `username` there |
 | [Publishing](recipes.md#somebody-else-changed-it) | `POST /v3/recipe-drafts/{id}` and `POST /v3/story-drafts/{id}` replaced changes that somebody else had published since the draft was created | `409`, and the draft is kept. `?force=true` publishes anyway | Ask whether to publish anyway or to delete the draft |
 | Recipes in books | `GET /v3/recipes/{recipeId}/book/{bookId}` | Removed, because it also answered for private books | Use `GET /v3/books/{bookId}/recipes/{recipeId}` |
+| [Global search](endpoints.md#search) | `GET /v3/search/{searchTerm}` | `GET /v3/search?query=...`. The old path answers `404` | Send the text as `query`. It can now contain any character, also `.` and `\` |
 | Ratings | Any number was accepted, and reading needed no login | A whole number from 1 to 5, otherwise `400`. Everything needs an access token | Do not send half stars |
 
 ### Stricter answers
@@ -44,6 +46,8 @@ These requests had an unexpected result before, often a `500`. Clients that send
 
 - **`400` for missing or invalid parameters:** an unsupported `language`, a negative `page`, an empty `query` or `filter`,
   a missing `resolution`, and a missing `diet` for random recipes.
+- **`400` instead of `404` for unknown values** of parameters, for example in `orderBy`, `diet` or `resolution`. `message`
+  contains the name of the parameter.
 - **`400` for wrong JSON:** the body has the [usual form](index.md#errors), and `message` contains the path of the field.
 - **`400` for empty names** of accounts and books, and for a story without a title or text. Spaces around names are removed.
 - **`400` for negative** amounts, servings and times in recipe drafts.
@@ -76,8 +80,6 @@ These requests had an unexpected result before, often a `500`. Clients that send
   by `index`, also in drafts.
 - **Books:** `Updated` is also sent when a book is renamed, shown, hidden or deleted, and everyone who can see a book can
   connect to it. The owner can list the subscribers of a private book, too.
-- **Global search:** `GET /v3/search?query=...` finds every text. The old address `GET /v3/search/{searchTerm}` still works,
-  but answers with an error for `.`, `..` and `\`.
 - **Sorting** works for the results of the recipe search and for category groups.
 - **Exports** have their name in the usual header `Content-Disposition`. The header `filename` stays.
 

@@ -5,7 +5,6 @@ import de.flavormate.testing.TestAccounts
 import de.flavormate.testing.createBook
 import de.flavormate.testing.createRecipe
 import de.flavormate.testing.createRecipeWithImage
-import de.flavormate.testing.getJson
 import de.flavormate.testing.givenToken
 import de.flavormate.testing.login
 import de.flavormate.testing.uniqueLabel
@@ -147,12 +146,7 @@ class SearchTest {
   }
 
   @Test
-  fun `the term can still be part of the path`() {
-    val label = uniqueLabel("Path")
-    val recipeId = createRecipe(token, label = label)
-
-    val result = getJson(token, "/v3/search/$label?language=en&filter=Recipe")
-
-    assertThat(result.getList<String>("data.id")).containsExactly(recipeId)
+  fun `the term is not part of the path anymore`() {
+    givenToken(token).get("/v3/search/soup?language=en&filter=Recipe").then().statusCode(404)
   }
 }

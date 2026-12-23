@@ -193,9 +193,7 @@ class RecipeTest {
   @ParameterizedTest
   @ValueSource(strings = ["", "?diet=Unknown"])
   fun `random recipes need valid parameters`(parameters: String) {
-    val status = if ("Unknown" in parameters) 404 else 400
-
-    givenToken(token).get("/v3/recipes/random$parameters").then().statusCode(status)
+    givenToken(token).get("/v3/recipes/random$parameters").then().statusCode(400)
   }
 
   @ParameterizedTest

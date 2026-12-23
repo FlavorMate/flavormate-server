@@ -11,6 +11,7 @@ import jakarta.inject.Inject
 import org.hamcrest.Matchers.containsString
 import org.hamcrest.Matchers.equalTo
 import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
@@ -31,20 +32,35 @@ class InvalidRequestTest {
   @CsvSource(
     "page,       /v3/recipes?page=-1",
     "page,       /v3/recipes?page=2147483647&pageSize=100",
-    "page,       /v3/search/soup?language=en&filter=Recipe&page=-1",
+    "page,       /v3/search?query=soup&language=en&filter=Recipe&page=-1",
     "query,      /v3/recipes/search",
     "query,      /v3/recipes/search?query=",
     "resolution, /v3/recipes/unknown/cover",
     "resolution, /v3/recipes/unknown/files/unknown",
-    "language,   /v3/search/soup?filter=Recipe",
-    "filter,     /v3/search/soup?language=en",
-    "filter,     /v3/search/soup?language=en&filter=",
+    "language,   /v3/search?query=soup&filter=Recipe",
+    "filter,     /v3/search?query=soup&language=en",
+    "filter,     /v3/search?query=soup&language=en&filter=",
+    "filter,     /v3/search?query=soup&language=en&filter=Nothing",
+    "orderBy,    /v3/recipes?orderBy=Nothing",
+    "orderDirection, /v3/recipes?orderBy=Label&orderDirection=Up",
+    "pageSize,   /v3/recipes?page=1&pageSize=many",
+    "diet,       /v3/highlights?diet=Meaty",
+    "resolution, /v3/recipes/unknown/cover?resolution=W1",
   )
   fun `invalid parameters are named`(
     name: String,
     path: String,
   ) {
     givenToken(token).get(path).then().statusCode(400).body("message", containsString("'$name'"))
+  }
+
+  @Test
+  fun `unknown paths are not found`() {
+    givenToken(token)
+      .get("/v3/unknown?orderBy=Nothing")
+      .then()
+      .statusCode(404)
+      .body("statusCode", equalTo(404))
   }
 
   @ParameterizedTest
