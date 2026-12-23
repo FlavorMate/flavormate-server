@@ -62,6 +62,9 @@ python live.py "$TOKEN"
 
 Whoever makes the change receives the message, too.
 
+**A new connection is silent.** The server sends nothing until one of these things happens, so a client must not wait for a
+first message. It ignores texts from the client. WebSocket pings are answered and show whether the connection still works.
+
 Other changes send nothing.
 
 ## What a client has to handle
@@ -80,4 +83,5 @@ Other changes send nothing.
     Up to version 6.3.3, connections stay open after the token has expired. Only the owner and subscribers of a book can
     connect to it. For everyone else, the connection is opened and closed at once with code `1011`.
 
-A [reverse proxy](../installation/reverse-proxy.md) has to forward WebSockets.
+A [reverse proxy](../installation/reverse-proxy.md) has to forward WebSockets. If only the WebSockets are answered with `400` while
+all other requests work, its WebSocket settings are missing.
