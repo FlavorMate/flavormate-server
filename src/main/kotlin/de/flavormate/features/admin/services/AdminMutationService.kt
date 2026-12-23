@@ -9,6 +9,7 @@ import de.flavormate.exceptions.FNotFoundException
 import de.flavormate.features.account.dao.models.AccountEntity
 import de.flavormate.features.account.repositories.AccountRepository
 import de.flavormate.features.role.enums.RoleTypes
+import de.flavormate.shared.extensions.findByIdForUpdate
 import de.flavormate.shared.services.AccountCreateService
 import de.flavormate.shared.services.AuthorizationDetails
 import de.flavormate.shared.services.CoverService
@@ -16,7 +17,6 @@ import de.flavormate.shared.services.LockService
 import de.flavormate.utils.ValidatorUtils
 import io.quarkus.elytron.security.common.BcryptUtil
 import jakarta.enterprise.context.RequestScoped
-import jakarta.persistence.LockModeType
 
 @RequestScoped
 class AdminMutationService(
@@ -82,7 +82,7 @@ class AdminMutationService(
 
   /** Several requests at the same time have to wait for each other instead of failing. */
   private fun findAccountForUpdate(id: String): AccountEntity =
-    accountRepository.findById(id, LockModeType.PESSIMISTIC_WRITE)
+    accountRepository.findByIdForUpdate(id)
       ?: throw FNotFoundException(message = "Account not found!")
 
   /** The server creates an admin only if there are no accounts, so one has to remain. */

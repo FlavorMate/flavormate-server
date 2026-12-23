@@ -29,7 +29,7 @@ The last admin who can log in cannot be disabled or deleted. The server would no
 only without any accounts.
 
 A disabled account cannot log in or renew its session. An access token that was already issued stays valid until it
-expires, 5 minutes by default.
+expires, 5 minutes by default. Links the account has shared do not work until it is enabled again.
 
 ## Passwords and sessions
 

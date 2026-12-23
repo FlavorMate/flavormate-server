@@ -86,6 +86,9 @@ class RecipeDraftEntity : OwnedEntity() {
 
   @Column(name = "origin_id") var originId: String? = null
 
+  /** Revision of the origin when the draft was created. `null` in drafts of older versions. */
+  @Column(name = "origin_revision") var originRevision: Long? = null
+
   /**
    * Companion object for the `RecipeDraftEntity` class.
    *

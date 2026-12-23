@@ -75,17 +75,13 @@ class RecipeEntity : OwnedEntity() {
 
   var url: String? = null
 
+  /** How often a draft was published. Unlike [version], it ignores changes such as transfers. */
+  var revision: Long = 0
+
   fun translate(language: String) {
     for (category in categories) {
       val l10n = category.localizations.first { c -> c.id.language == language }
       category.label = (l10n.value)
-    }
-  }
-
-  fun toggleBook(book: BookEntity) {
-    val bookFound = books.removeIf { it.id == book.id }
-    if (!bookFound) {
-      books.add(book)
     }
   }
 

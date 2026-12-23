@@ -26,35 +26,47 @@ class RecipeDraftController(
   private val fileService: RecipeDraftFileService,
 ) {
   @GET
-  fun getRecipeDrafts(@BeanParam pagination: Pagination) =
-    service.getRecipeDrafts(pagination = pagination)
+  fun getRecipeDrafts(
+    @BeanParam pagination: Pagination,
+  ) = service.getRecipeDrafts(pagination = pagination)
 
   @POST fun postRecipeDrafts() = service.postRecipeDrafts()
 
   @GET
   @Path("/{id}")
-  fun getRecipeDraft(@RestPath @NotBlank id: String, @RestQuery @NotBlank language: String) =
-    service.getRecipeDraftsId(id = id, language = language)
+  fun getRecipeDraft(
+    @RestPath @NotBlank id: String,
+    @RestQuery @NotBlank language: String,
+  ) = service.getRecipeDraftsId(id = id, language = language)
 
   @DELETE
   @Path("/{id}")
-  fun deleteRecipeDraft(@RestPath id: String) = service.deleteRecipeDraftsId(id = id)
+  fun deleteRecipeDraft(
+    @RestPath id: String,
+  ) = service.deleteRecipeDraftsId(id = id)
 
   @PUT
   @Path("/{id}")
-  fun putRecipeDraftsId(@RestPath @NotBlank id: String, @NotNull form: RecipeDraftUpdateDto) =
-    service.putRecipeDraftsId(id = id, form = form)
+  fun putRecipeDraftsId(
+    @RestPath @NotBlank id: String,
+    @NotNull form: RecipeDraftUpdateDto,
+  ) = service.putRecipeDraftsId(id = id, form = form)
 
   // Turns a draft into a recipe
   @POST
   @Path("/{id}")
-  fun postRecipeDraftsId(@RestPath @NotBlank id: String) = service.postRecipeDraftsId(id = id)
+  fun postRecipeDraftsId(
+    @RestPath @NotBlank id: String,
+    @RestQuery @DefaultValue("false") force: Boolean,
+  ) = service.postRecipeDraftsId(id = id, force = force)
 
   // ID - File
   @GET
   @Path("/{id}/files")
-  fun getRecipeDraftsIdFiles(@RestPath @NotBlank id: String, @BeanParam pagination: Pagination) =
-    fileService.getRecipeDraftsIdFiles(id = id, pagination = pagination)
+  fun getRecipeDraftsIdFiles(
+    @RestPath @NotBlank id: String,
+    @BeanParam pagination: Pagination,
+  ) = fileService.getRecipeDraftsIdFiles(id = id, pagination = pagination)
 
   @GET
   @Produces(MimeTypes.WEBP_MIME)
@@ -74,6 +86,8 @@ class RecipeDraftController(
 
   @POST
   @Path("/{id}/files")
-  fun createRecipeDraftsIdFilesFile(@RestPath @NotBlank id: String, @RestForm @NotNull file: File) =
-    fileService.createRecipeDraftsIdFilesFile(id = id, file = file)
+  fun createRecipeDraftsIdFilesFile(
+    @RestPath @NotBlank id: String,
+    @RestForm @NotNull file: File,
+  ) = fileService.createRecipeDraftsIdFilesFile(id = id, file = file)
 }

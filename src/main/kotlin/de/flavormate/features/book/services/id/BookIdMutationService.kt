@@ -10,12 +10,12 @@ import de.flavormate.features.book.repositories.BookRepository
 import de.flavormate.features.recipe.daos.models.RecipeEntity
 import de.flavormate.features.recipe.repositories.RecipeRepository
 import de.flavormate.features.websocket.services.BookWebSocketService
+import de.flavormate.shared.extensions.findByIdForUpdate
 import de.flavormate.shared.services.AuthorizationDetails
 import de.flavormate.shared.services.CoverService
 import de.flavormate.shared.services.TransactionService
 import de.flavormate.utils.ValidatorUtils
 import jakarta.enterprise.context.RequestScoped
-import jakarta.persistence.LockModeType
 
 @RequestScoped
 class BookIdMutationService(
@@ -94,8 +94,7 @@ class BookIdMutationService(
 
   /** Several requests at the same time have to wait for each other instead of failing. */
   private fun findBookForUpdate(id: String): BookEntity =
-    bookRepository.findById(id, LockModeType.PESSIMISTIC_WRITE)
-      ?: throw FNotFoundException(message = "Book not found!")
+    bookRepository.findByIdForUpdate(id) ?: throw FNotFoundException(message = "Book not found!")
 
   fun deleteBooksId(id: String) {
     transactionService.initialize()

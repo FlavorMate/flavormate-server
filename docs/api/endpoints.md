@@ -57,7 +57,7 @@ See [Creating and editing recipes](recipes.md).
 | `POST /v3/recipe-drafts`                     | Create an empty draft             |
 | `GET /v3/recipe-drafts/{id}`                 | One draft. Takes `language`       |
 | `PUT /v3/recipe-drafts/{id}`                 | Change a draft                    |
-| `POST /v3/recipe-drafts/{id}`                | Publish a draft                   |
+| `POST /v3/recipe-drafts/{id}`                | Publish a draft. Takes `force`, see [Somebody else changed it](recipes.md#somebody-else-changed-it) |
 | `DELETE /v3/recipe-drafts/{id}`              | Delete a draft                    |
 | `GET /v3/recipe-drafts/{id}/files`           | List images                       |
 | `POST /v3/recipe-drafts/{id}/files`          | Upload an image, form field `file` |
@@ -101,8 +101,13 @@ See [Creating and editing recipes](recipes.md).
 
 ## Search
 
-`GET /v3/search/{searchTerm}` searches everything at once. It takes `language` and `filter`, a comma-separated list of
-`Account`, `Book`, `Category`, `Recipe`, `Story` and `Tag`. Both are required.
+`GET /v3/search` searches everything at once. It takes `query`, `language` and `filter`, a comma-separated list of `Account`,
+`Book`, `Category`, `Recipe`, `Story` and `Tag`. All three are required.
+
+!!! note "Older servers"
+
+    Up to version 6.3.3, the text is part of the path: `GET /v3/search/{searchTerm}`. This still works, but not for `.`,
+    `..` and `\`.
 
 ## Accounts
 

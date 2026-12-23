@@ -20,12 +20,20 @@ flowchart LR
 4. **Publish.** `POST /v3/recipe-drafts/{id}` creates or updates the recipe, deletes the draft and returns the ID of the
    recipe. A new recipe belongs to the owner of the draft, even if an admin publishes it.
 
-!!! warning "Publishing replaces the whole recipe"
-
-    If the owner and an admin edit the same recipe at the same time, the draft published last wins. Changes and images
-    that are missing in it are lost.
-
 Publishing changes to a recipe answers `403` if the recipe was transferred to somebody else in the meantime.
+
+## Somebody else changed it
+
+The owner and an admin can edit the same recipe at the same time, each in their own draft. If one of them has published
+since the other draft was created, publishing the other one answers `409`. The recipe stays as it is, and the draft is kept.
+
+Let the user choose:
+
+- **Publish anyway** with `POST /v3/recipe-drafts/{id}?force=true`. This replaces the whole recipe. Changes and images that
+  are missing in the draft are lost.
+- **Start again** with `DELETE /v3/recipe-drafts/{id}` and a new draft from `POST /v3/recipes/{id}`.
+
+Drafts that were created before the update to 7.0.0 are published without this check.
 
 ## Required fields
 
@@ -121,4 +129,4 @@ newest. All fields are listed under [Recipe](models.md#recipe).
 ## Stories
 
 Stories work the same way, using `/v3/story-drafts` and `/v3/stories`. They have no files of their own. Publishing a
-story needs `label`, `content` and `recipe`.
+story needs `label`, `content` and `recipe`, and also answers `409` if [somebody else changed it](#somebody-else-changed-it).

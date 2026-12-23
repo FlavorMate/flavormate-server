@@ -239,7 +239,7 @@ class RegistrationTest {
       .follow(false)
       .get(mailbox.linkSentTo(email))
       .then()
-      .statusCode(308)
+      .statusCode(307)
       .extract()
       .header("Location")
       .removePrefix(SERVER_URL)

@@ -11,14 +11,17 @@ import java.net.URI
 
 @RequestScoped
 @Path("/s")
-class ShortenerController(val shortenerService: ShortenerService) {
+class ShortenerController(
+  val shortenerService: ShortenerService,
+) {
   @GET
   @Path("/{shortPath}")
-  fun redirectToOriginalUrl(@PathParam("shortPath") shortPath: String): Response {
+  fun redirectToOriginalUrl(
+    @PathParam("shortPath") shortPath: String,
+  ): Response {
     val newLocation = shortenerService.findByShortPath(shortPath)
 
-    return Response.status(Response.Status.PERMANENT_REDIRECT)
-      .location(URI.create(newLocation))
-      .build()
+    // Not permanent, because browsers would remember the target of a deleted link
+    return Response.temporaryRedirect(URI.create(newLocation)).build()
   }
 }

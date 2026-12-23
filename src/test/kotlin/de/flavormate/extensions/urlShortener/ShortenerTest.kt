@@ -42,7 +42,7 @@ class ShortenerTest {
     val recipeId = createRecipe(token)
     val link = share(recipeId)
 
-    val location = follow(link).statusCode(308).extract().header("Location")
+    val location = follow(link).statusCode(307).extract().header("Location")
 
     assertThat(location).startsWith("$SERVER_URL/v3/share/").endsWith("/$recipeId/web")
     given().get(location.removePrefix(SERVER_URL)).then().statusCode(200)
@@ -96,7 +96,7 @@ class ShortenerTest {
     tokenCron.run()
 
     follow(expired).statusCode(404)
-    follow(valid).statusCode(308)
+    follow(valid).statusCode(307)
   }
 
   private fun share(recipeId: String): String =

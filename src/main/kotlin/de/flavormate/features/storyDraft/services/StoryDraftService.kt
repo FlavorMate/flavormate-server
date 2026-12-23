@@ -22,8 +22,14 @@ class StoryDraftService(
   @Transactional fun deleteStoryDraftsId(id: String) = mutationService.deleteStoryDraftsId(id = id)
 
   @Transactional
-  fun putStoryDraftsId(id: String, form: StoryDraftUpdateDto) =
-    mutationService.putStoryDraftsId(id = id, form = form)
+  fun putStoryDraftsId(
+    id: String,
+    form: StoryDraftUpdateDto,
+  ) = mutationService.putStoryDraftsId(id = id, form = form)
 
-  @Transactional fun postStoryDraftsId(id: String) = mutationService.postStoryDraftsId(id = id)
+  @Transactional
+  fun postStoryDraftsId(
+    id: String,
+    force: Boolean,
+  ) = mutationService.postStoryDraftsId(id = id, force = force)
 }

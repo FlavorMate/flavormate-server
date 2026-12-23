@@ -2,6 +2,7 @@
 package de.flavormate.features.recipeDraft.services
 
 import de.flavormate.exceptions.FBadRequestException
+import de.flavormate.exceptions.FConflictException
 import de.flavormate.exceptions.FForbiddenException
 import de.flavormate.exceptions.FNotFoundException
 import de.flavormate.extensions.openFoodFacts.dao.models.OFFProductEntity
@@ -29,6 +30,7 @@ import de.flavormate.features.unit.repositories.UnitLocalizedRepository
 import de.flavormate.features.websocket.enums.CommonWebSocketType
 import de.flavormate.features.websocket.services.CommonWebSocketService
 import de.flavormate.shared.enums.FilePath
+import de.flavormate.shared.extensions.findByIdForUpdate
 import de.flavormate.shared.extensions.mapToSet
 import de.flavormate.shared.extensions.toKebabCase
 import de.flavormate.shared.extensions.trimToNull
@@ -348,12 +350,20 @@ class RecipeDraftMutationService(
       form.label?.let { instruction.label = it.getOrNull()?.trimToNull() }
     }
 
-  // returns the created recipe id
-  fun createOrUpdateRecipe(id: String): String {
+  /**
+   * Returns the id of the recipe.
+   *
+   * @param force Replaces the recipe even if somebody else changed it since the draft was created
+   */
+  fun createOrUpdateRecipe(
+    id: String,
+    force: Boolean,
+  ): String {
     transactionService.initialize()
 
+    // Locked, so that sending the request twice does not create two recipes
     val draftEntity =
-      recipeDraftRepository.findById(id)
+      recipeDraftRepository.findByIdForUpdate(id)
         ?: throw FNotFoundException(message = "Recipe draft not found!")
 
     if (!authorizationDetails.isAdminOrOwner(draftEntity)) {
@@ -366,7 +376,7 @@ class RecipeDraftMutationService(
       if (draftEntity.originId == null) {
         RecipeEntity.create(draftEntity.ownedBy)
       } else {
-        recipeRepository.findById(draftEntity.originId!!)
+        recipeRepository.findByIdForUpdate(draftEntity.originId!!)
           ?: throw FNotFoundException(message = "Recipe not found!")
       }
 
@@ -374,6 +384,14 @@ class RecipeDraftMutationService(
     if (!authorizationDetails.isAdminOrOwner(recipe)) {
       throw FForbiddenException(message = "You are not allowed to update this recipe!")
     }
+
+    val originRevision = draftEntity.originRevision
+    if (!force && originRevision != null && originRevision != recipe.revision) {
+      throw FConflictException(
+        message = "The recipe was changed by somebody else since this draft was created!",
+      )
+    }
+    recipe.revision++
 
     saveRecipe(draftEntity, recipe, transactionService.pendingOperations)
 

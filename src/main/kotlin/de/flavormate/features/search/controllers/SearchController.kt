@@ -11,12 +11,13 @@ import de.flavormate.shared.models.api.Pagination
 import de.flavormate.shared.services.AuthorizationDetails
 import jakarta.annotation.security.RolesAllowed
 import jakarta.enterprise.context.RequestScoped
+import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotEmpty
 import jakarta.validation.constraints.NotNull
 import jakarta.ws.rs.BeanParam
 import jakarta.ws.rs.GET
 import jakarta.ws.rs.Path
-import jakarta.ws.rs.PathParam
+import org.jboss.resteasy.reactive.RestPath
 import org.jboss.resteasy.reactive.RestQuery
 import org.jboss.resteasy.reactive.Separator
 
@@ -27,17 +28,29 @@ class SearchController(
   private val searchRepository: SearchRepository,
   private val authorizationDetails: AuthorizationDetails,
 ) {
+  /**
+   * The old address of [search], kept for existing clients. It can't find `.`, `..` and `\`,
+   * because they have a meaning in a path.
+   */
   @GET
   @Path("/{searchTerm}")
+  fun searchByPath(
+    @RestPath searchTerm: String,
+    @RestQuery @NotNull language: String,
+    @RestQuery @NotEmpty @Separator(",") filter: List<SearchFilter>,
+    @BeanParam pagination: Pagination,
+  ) = search(searchTerm, language, filter, pagination)
+
+  @GET
   fun search(
-    @PathParam("searchTerm") searchTerm: String,
+    @RestQuery @NotBlank query: String,
     @RestQuery @NotNull language: String,
     @RestQuery @NotEmpty @Separator(",") filter: List<SearchFilter>,
     @BeanParam pagination: Pagination,
   ): PageableDto<SearchDto> {
     val dataQuery =
       searchRepository.findByQuery(
-        q = searchTerm,
+        q = query,
         ownerId = authorizationDetails.accountRequired.id,
         language = language,
         filter = filter,

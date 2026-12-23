@@ -63,7 +63,8 @@ Flyway keeps its own history in `v3_flyway_schema_history`.
 | `TracedEntity` | `version`, `createdOn`, `lastModifiedOn`              | Sessions, tags, short links      |
 | `OwnedEntity`  | `ownedBy`                                             | Accounts, recipes, books, stories, drafts, images |
 
-`version` is used for optimistic locking.
+`version` is used for optimistic locking. Recipes and stories also have a `revision`, which only rises when a draft is
+published. A draft remembers it as `origin_revision` to notice changes of somebody else.
 
 An image has to belong to the owner of its recipe or draft, not to the account that uploads it. Otherwise, it is deleted
 with the wrong account.

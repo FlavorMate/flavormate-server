@@ -183,7 +183,7 @@ class RecoveryTest {
         .follow(false)
         .get(mailbox.linkSentTo(account.email))
         .then()
-        .statusCode(308)
+        .statusCode(307)
         .extract()
         .header("Location")
 

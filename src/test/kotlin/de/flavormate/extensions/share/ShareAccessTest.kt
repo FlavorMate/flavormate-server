@@ -5,9 +5,12 @@ import de.flavormate.core.auth.services.AuthTokenService
 import de.flavormate.features.account.repositories.AccountRepository
 import de.flavormate.features.recipe.daos.models.RecipeEntity
 import de.flavormate.features.role.enums.RoleTypes
+import de.flavormate.testing.IsolatedEnvironmentResource.Companion.ADMIN_PASSWORD
+import de.flavormate.testing.IsolatedEnvironmentResource.Companion.ADMIN_USERNAME
 import de.flavormate.testing.IsolatedEnvironmentResource.Companion.SERVER_URL
 import de.flavormate.testing.TestAccounts
 import de.flavormate.testing.createRecipe
+import de.flavormate.testing.givenJson
 import de.flavormate.testing.givenToken
 import de.flavormate.testing.login
 import de.flavormate.utils.JwtUtils
@@ -115,5 +118,53 @@ class ShareAccessTest {
     assertThat(answer.jsonPath().getMap<String, Any>("ownedBy"))
       .isEqualTo(mapOf("displayName" to "Anna"))
     assertThat(answer.asString()).doesNotContain(account.username)
+  }
+
+  @Test
+  fun `links of disabled accounts do not work until the account is enabled again`() {
+    val account = accounts.create()
+    val accessToken = login(account).access
+    val recipeId = createRecipe(accessToken)
+    // A share link is a short link, whose target contains the token
+    val page =
+      given()
+        .redirects()
+        .follow(false)
+        .get(pathOf(accessToken, "share", recipeId))
+        .header("Location")
+        .removePrefix(SERVER_URL)
+    val links = listOf(page, pathOf(accessToken, "bring", recipeId))
+
+    fun statuses() = links.map { given().get(it).statusCode }
+    assertThat(statuses()).containsOnly(200)
+
+    setEnabled(account.id, false)
+    assertThat(statuses()).containsOnly(401)
+
+    setEnabled(account.id, true)
+    assertThat(statuses()).containsOnly(200)
+  }
+
+  private fun pathOf(
+    accessToken: String,
+    type: String,
+    recipeId: String,
+  ): String =
+    givenToken(accessToken)
+      .post("/v3/$type/$recipeId")
+      .then()
+      .statusCode(200)
+      .extract()
+      .asString()
+      .removePrefix(SERVER_URL)
+
+  private fun setEnabled(
+    accountId: String,
+    enabled: Boolean,
+  ) {
+    givenJson(login(ADMIN_USERNAME, ADMIN_PASSWORD).access, mapOf("enabled" to enabled))
+      .put("/v3/admin/account/$accountId/activeState")
+      .then()
+      .statusCode(204)
   }
 }

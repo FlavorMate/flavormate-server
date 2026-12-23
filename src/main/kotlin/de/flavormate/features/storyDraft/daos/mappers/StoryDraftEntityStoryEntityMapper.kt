@@ -7,11 +7,15 @@ import de.flavormate.features.storyDraft.daos.models.StoryDraftEntity
 import de.flavormate.shared.interfaces.OwnedMapper
 
 object StoryDraftEntityStoryEntityMapper : OwnedMapper<StoryEntity, StoryDraftEntity>() {
-  override fun mapNotNullOwned(input: StoryEntity, account: AccountEntity): StoryDraftEntity =
+  override fun mapNotNullOwned(
+    input: StoryEntity,
+    account: AccountEntity,
+  ): StoryDraftEntity =
     StoryDraftEntity().apply {
       this.ownedBy = account.ownedBy
       this.ownedById = account.ownedById
       this.originId = input.id
+      this.originRevision = input.revision
       this.label = input.label
       this.content = input.content
       this.recipe = input.recipe

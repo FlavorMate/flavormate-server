@@ -7,7 +7,10 @@ import de.flavormate.features.recipeDraft.daos.models.RecipeDraftEntity
 import de.flavormate.shared.interfaces.OwnedMapper
 
 object RecipeDraftEntityRecipeEntityMapper : OwnedMapper<RecipeEntity, RecipeDraftEntity>() {
-  override fun mapNotNullOwned(input: RecipeEntity, account: AccountEntity): RecipeDraftEntity =
+  override fun mapNotNullOwned(
+    input: RecipeEntity,
+    account: AccountEntity,
+  ): RecipeDraftEntity =
     RecipeDraftEntity.create(account).apply {
       this.label = input.label
       this.description = input.description
@@ -32,5 +35,6 @@ object RecipeDraftEntityRecipeEntityMapper : OwnedMapper<RecipeEntity, RecipeDra
       this.diet = input.diet
       this.url = input.url
       this.originId = input.id
+      this.originRevision = input.revision
     }
 }

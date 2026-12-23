@@ -110,7 +110,8 @@ To publish a story:
 2. `PUT /v3/story-drafts/{id}` fills it, for example with
    `{"label": "Sunday lunch", "content": "...", "recipe": "<recipe id>"}`.
 3. `POST /v3/story-drafts/{id}` publishes it and returns the ID of the story. It answers `400` with the names of the missing
-   fields if one of the three is not set.
+   fields if one of the three is not set, and `409` if [somebody else changed the
+   story](recipes.md#somebody-else-changed-it) in the meantime.
 
 ## Categories, tags and units
 
@@ -154,7 +155,7 @@ rate it, send `{"rating": 4}` with `PUT`.
 
 ## Search result
 
-`GET /v3/search/{searchTerm}?language=en&filter=Recipe,Book` returns entries with `id`, `label`, `source` and `cover`:
+`GET /v3/search?query=pan&language=en&filter=Recipe,Book` returns entries with `id`, `label`, `source` and `cover`:
 
 ```json
 {
@@ -165,8 +166,8 @@ rate it, send `{"rating": 4}` with `PUT`.
 }
 ```
 
-`source` is one of the values of `filter`. Unlike in other objects, `cover` is only the path. Without `filter`, the result
-is empty.
+`source` is one of the values of `filter`. Unlike in other objects, `cover` is only the path. Without `filter`, the
+answer is `400`.
 
 ## Account
 
@@ -232,4 +233,5 @@ With that token, a client can load the recipe without an account from
 | `createdAt`, `expiresAt` | Dates                                               |
 | `revoked`                | Whether it was revoked                              |
 
-After a token was deleted or has expired, its short link answers `404` and the address behind it `401`.
+After a token was deleted or has expired, its short link answers `404` and the address behind it `401`. While the account that
+created a link is disabled, the address answers `401`, too.

@@ -69,7 +69,7 @@ Under `src/main/kotlin/de/flavormate/`:
 - Errors are thrown as `F*Exception` (`exceptions/FException.kt`) and converted to `ExceptionDto`. Any other exception reaches the client only as a generic message and is logged at debug level.
 - Role checks use `@RolesAllowed(RoleTypes.X_VALUE)` on controllers. Ownership is checked by hand in mutation services with `AuthorizationDetails.isAdminOrOwner(entity)`.
 - Times are `Instant`, so the API sends them in UTC. `LocalDateTime` has no time zone and must not be used in entities or DTOs.
-- Requests at the same time must not fail or bypass a check: load the entity with `LockModeType.PESSIMISTIC_WRITE`, or use `LockService` if there is no row to lock yet.
+- Requests at the same time must not fail or bypass a check: load the entity with `findByIdForUpdate`, or use `LockService` if there is no row to lock yet.
 - `PUT` sets and `DELETE` removes, never toggle. A successful `DELETE` answers `204`, an unknown object `404`.
 - Jackson 3 is used: databind classes come from `tools.jackson.*`, annotations still from `com.fasterxml.jackson.annotation`. `CustomObjectMapper` replaces the Quarkus default mapper.
 

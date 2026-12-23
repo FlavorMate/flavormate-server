@@ -107,9 +107,52 @@ class SearchTest {
     language: String = "en",
     filter: String = "Account,Book,Category,Recipe,Story,Tag",
   ): List<Map<String, String>> =
-    getJson(token, "/v3/search/$term?language=$language&filter=$filter").getList("data")
+    givenToken(token)
+      .queryParam("query", term)
+      .queryParam("language", language)
+      .queryParam("filter", filter)
+      .get("/v3/search")
+      .then()
+      .statusCode(200)
+      .extract()
+      .jsonPath()
+      .getList("data")
 
   private fun List<Map<String, String>>.ids() = map { it["id"] }
 
   private fun List<Map<String, String>>.sources() = map { it["source"] }
+
+  /** They have a meaning in a path, so they only work as a parameter */
+  @ParameterizedTest
+  @ValueSource(strings = [".", "..", "\\", "/", "100 %", "a+b", "?&#"])
+  fun `special characters can be searched`(text: String) {
+    val label = "${uniqueLabel("Special")} $text"
+    val recipeId = createRecipe(token, label = label)
+
+    assertThat(search(token, label).ids()).containsExactly(recipeId)
+    assertThat(search(token, text, filter = "Recipe").map { it["label"]!! }).isNotEmpty().allMatch {
+      text in it
+    }
+  }
+
+  @Test
+  fun `a search needs a term`() {
+    for (query in listOf("", "&query=", "&query=%20")) {
+      givenToken(token)
+        .urlEncodingEnabled(false)
+        .get("/v3/search?language=en&filter=Recipe$query")
+        .then()
+        .statusCode(400)
+    }
+  }
+
+  @Test
+  fun `the term can still be part of the path`() {
+    val label = uniqueLabel("Path")
+    val recipeId = createRecipe(token, label = label)
+
+    val result = getJson(token, "/v3/search/$label?language=en&filter=Recipe")
+
+    assertThat(result.getList<String>("data.id")).containsExactly(recipeId)
+  }
 }

@@ -2,6 +2,7 @@
 package de.flavormate.features.storyDraft.services
 
 import de.flavormate.exceptions.FBadRequestException
+import de.flavormate.exceptions.FConflictException
 import de.flavormate.exceptions.FForbiddenException
 import de.flavormate.exceptions.FNotFoundException
 import de.flavormate.features.recipe.repositories.RecipeRepository
@@ -12,6 +13,7 @@ import de.flavormate.features.storyDraft.dtos.models.StoryDraftUpdateDto
 import de.flavormate.features.storyDraft.repositories.StoryDraftRepository
 import de.flavormate.features.websocket.enums.CommonWebSocketType
 import de.flavormate.features.websocket.services.CommonWebSocketService
+import de.flavormate.shared.extensions.findByIdForUpdate
 import de.flavormate.shared.extensions.trimToNull
 import de.flavormate.shared.services.AuthorizationDetails
 import de.flavormate.shared.services.TransactionService
@@ -75,11 +77,20 @@ class StoryDraftMutationService(
     storyDraftRepository.persist(entity)
   }
 
-  fun postStoryDraftsId(id: String): String {
+  /**
+   * Returns the id of the story.
+   *
+   * @param force Replaces the story even if somebody else changed it since the draft was created
+   */
+  fun postStoryDraftsId(
+    id: String,
+    force: Boolean,
+  ): String {
     transactionService.initialize()
 
+    // Locked, so that sending the request twice does not create two stories
     val draftEntity =
-      storyDraftRepository.findById(id)
+      storyDraftRepository.findByIdForUpdate(id)
         ?: throw FNotFoundException(message = "Story draft not found!")
 
     if (!authorizationDetails.isAdminOrOwner(draftEntity)) {
@@ -102,7 +113,7 @@ class StoryDraftMutationService(
       if (draftEntity.originId == null) {
         createStory(draftEntity)
       } else {
-        updateStory(draftEntity)
+        updateStory(draftEntity, force)
       }
 
     storyDraftRepository.deleteById(id)
@@ -129,14 +140,25 @@ class StoryDraftMutationService(
       .also { storyRepository.persist(it) }
   }
 
-  private fun updateStory(draftEntity: StoryDraftEntity): StoryEntity {
+  private fun updateStory(
+    draftEntity: StoryDraftEntity,
+    force: Boolean,
+  ): StoryEntity {
     val story =
-      storyRepository.findById(draftEntity.originId!!)
+      storyRepository.findByIdForUpdate(draftEntity.originId!!)
         ?: throw FNotFoundException(message = "Story not found!")
 
     if (!authorizationDetails.isAdminOrOwner(story)) {
       throw FForbiddenException(message = "You are not allowed to update this story!")
     }
+
+    val originRevision = draftEntity.originRevision
+    if (!force && originRevision != null && originRevision != story.revision) {
+      throw FConflictException(
+        message = "The story was changed by somebody else since this draft was created!",
+      )
+    }
+    story.revision++
 
     val recipe =
       recipeRepository.findById(draftEntity.recipe!!.id)

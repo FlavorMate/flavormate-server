@@ -15,6 +15,8 @@ import io.quarkus.test.junit.QuarkusTest
 import io.quarkus.test.junit.QuarkusTestProfile
 import io.quarkus.test.junit.TestProfile
 import jakarta.inject.Inject
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -240,5 +242,47 @@ class StoryTest {
     updateDraft(draftId, "label" to " ", "content" to "", "recipe" to createRecipe(token))
 
     givenToken(token).post("/v3/story-drafts/$draftId").then().statusCode(400)
+  }
+
+  @Test
+  fun `changes of somebody else are not overwritten by accident`() {
+    val storyId = createStory()
+    val draftId = edit(storyId)
+    updateDraft(draftId, "label" to "Changed by the owner")
+    publish(edit(storyId, adminToken()), adminToken())
+
+    givenToken(token).post("/v3/story-drafts/$draftId").then().statusCode(409)
+    assertThat(getJson(token, "/v3/stories/$storyId").getString("label")).isEqualTo("Label")
+
+    givenToken(token).post("/v3/story-drafts/$draftId?force=true").then().statusCode(200)
+    assertThat(getJson(token, "/v3/stories/$storyId").getString("label"))
+      .isEqualTo("Changed by the owner")
+  }
+
+  @Test
+  fun `of two different drafts published at the same time only one wins`() {
+    val storyId = createStory()
+    val adminToken = adminToken()
+    val drafts = listOf(token to edit(storyId), adminToken to edit(storyId, adminToken))
+    // The stories get another recipe, too
+    for ((token, draftId) in drafts) {
+      givenJson(token, mapOf("recipe" to createRecipe(token)))
+        .put("/v3/story-drafts/$draftId")
+        .then()
+        .statusCode(204)
+    }
+
+    val statuses =
+      Executors.newFixedThreadPool(2).use { executor ->
+        drafts
+          .map { (token, draftId) ->
+            executor.submit(
+              Callable { givenToken(token).post("/v3/story-drafts/$draftId").statusCode },
+            )
+          }
+          .map { it.get() }
+      }
+
+    assertThat(statuses).containsExactlyInAnyOrder(200, 409)
   }
 }

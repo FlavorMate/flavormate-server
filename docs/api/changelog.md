@@ -34,6 +34,7 @@ same has to accept 7 once it has made the required changes.
 | [Password reset](models.md#account) | `PUT /v3/recovery/password/reset` took the address as plain text | Takes `{"email": "..."}`. `415` for plain text | Send JSON |
 | [Deleting](models.md#conventions) | `200` with `true`, or `false` if there was nothing to delete | `204` without content, or `404` | Do not read the body. Applies to recipes, books, stories, drafts, their images, avatars, sessions, tokens and links to identity providers. `POST /v3/auth/logout` and `/logout/all` still answer `true` or `false` |
 | [Shared recipes](models.md#share-links-and-tokens) | `GET /v3/share/{token}/{id}/in-app` contained the owner like any other recipe | `ownedBy` contains only `displayName` | Do not require `id` and `username` there |
+| [Publishing](recipes.md#somebody-else-changed-it) | `POST /v3/recipe-drafts/{id}` and `POST /v3/story-drafts/{id}` replaced changes that somebody else had published since the draft was created | `409`, and the draft is kept. `?force=true` publishes anyway | Ask whether to publish anyway or to delete the draft |
 | Recipes in books | `GET /v3/recipes/{recipeId}/book/{bookId}` | Removed, because it also answered for private books | Use `GET /v3/books/{bookId}/recipes/{recipeId}` |
 | Ratings | Any number was accepted, and reading needed no login | A whole number from 1 to 5, otherwise `400`. Everything needs an access token | Do not send half stars |
 
@@ -71,6 +72,8 @@ These requests had an unexpected result before, often a `500`. Clients that send
   by `index`, also in drafts.
 - **Books:** `Updated` is also sent when a book is renamed, shown, hidden or deleted, and everyone who can see a book can
   connect to it. The owner can list the subscribers of a private book, too.
+- **Global search:** `GET /v3/search?query=...` finds every text. The old address `GET /v3/search/{searchTerm}` still works,
+  but answers with an error for `.`, `..` and `\`.
 - **Sorting** works for the results of the recipe search and for category groups.
 - **Exports** have their name in the usual header `Content-Disposition`. The header `filename` stays.
 
@@ -81,6 +84,8 @@ Nothing to do, but good to know:
 - **Live updates arrive after the change was saved.** A client can load the content at once and does not have to wait.
 - **Every account has its own draft** of a recipe or story. Before, an admin and the owner shared one. A new recipe belongs to
   the owner of the draft, even if an admin publishes it.
+- **Links of a disabled account** to recipes and for Bring! answer `401` until the account is enabled again.
+- **Short links** redirect with `307` instead of `308`, so that browsers do not remember links that were deleted.
 - **Upper and lower case do not matter** in usernames and email addresses.
 - **`firstLogin`** becomes `false` when the token is renewed or the account logs in again. Before, it was always `true`.
 - **Searches** take `%` and `_` literally.

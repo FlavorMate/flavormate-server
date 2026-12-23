@@ -21,12 +21,15 @@ import de.flavormate.testing.givenToken
 import de.flavormate.testing.login
 import de.flavormate.testing.newId
 import de.flavormate.testing.publishDraft
+import de.flavormate.testing.uniqueLabel
 import de.flavormate.testing.updateDraft
 import io.quarkus.narayana.jta.QuarkusTransaction
 import io.quarkus.test.junit.QuarkusTest
 import io.restassured.path.json.JsonPath
 import jakarta.inject.Inject
 import java.time.Duration
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
 import org.assertj.core.api.Assertions.assertThat
 import org.hamcrest.Matchers.containsString
 import org.junit.jupiter.api.BeforeEach
@@ -628,4 +631,108 @@ class RecipeDraftTest {
     }
     updateDraft(token, id, "prepTime" to "PT0S", "serving" to mapOf("amount" to 0))
   }
+
+  @Test
+  fun `changes of somebody else are not overwritten by accident`() {
+    val recipeId = createRecipe(token, label = "Original")
+    val draftId = editRecipe(token, recipeId)
+    updateDraft(token, draftId, "label" to "Changed by the owner")
+    val adminToken = adminToken()
+    val adminDraftId = editRecipe(adminToken, recipeId)
+    updateDraft(adminToken, adminDraftId, "description" to "Changed by the admin")
+    publishDraft(adminToken, adminDraftId)
+
+    givenToken(token).post("/v3/recipe-drafts/$draftId").then().statusCode(409)
+
+    assertThat(getRecipe(token, recipeId).getString("label")).isEqualTo("Original")
+    assertThat(getDraft(token, draftId).getString("label")).isEqualTo("Changed by the owner")
+
+    givenToken(token).post("/v3/recipe-drafts/$draftId?force=true").then().statusCode(200)
+
+    val recipe = getRecipe(token, recipeId)
+    assertThat(recipe.getString("label")).isEqualTo("Changed by the owner")
+    assertThat(recipe.getString("description")).isNull()
+  }
+
+  @Test
+  fun `changing only the ingredients is a change, too`() {
+    val recipeId = createRecipe(token)
+    val draftId = editRecipe(token, recipeId)
+    val adminToken = adminToken()
+    val adminDraftId = editRecipe(adminToken, recipeId)
+    val group = mapOf("id" to newId(), "ingredients" to listOf(ingredient("Pepper")))
+    updateDraft(adminToken, adminDraftId, "ingredientGroups" to listOf(group))
+    publishDraft(adminToken, adminDraftId)
+
+    givenToken(token).post("/v3/recipe-drafts/$draftId").then().statusCode(409)
+  }
+
+  @Test
+  fun `a transfer does not count as a change of the recipe`() {
+    val recipeId = createRecipe(token)
+    val adminToken = adminToken()
+    val adminDraftId = editRecipe(adminToken, recipeId)
+    givenJson(adminToken, mapOf("newOwner" to accounts.create().id))
+      .put("/v3/recipes/$recipeId/transfer")
+      .then()
+      .statusCode(204)
+
+    assertThat(publishDraft(adminToken, adminDraftId)).isEqualTo(recipeId)
+  }
+
+  @Test
+  fun `drafts of older versions can be published`() {
+    val recipeId = createRecipe(token)
+    val draftId = editRecipe(token, recipeId)
+    val adminToken = adminToken()
+    publishDraft(adminToken, editRecipe(adminToken, recipeId))
+    QuarkusTransaction.requiringNew().run {
+      draftRepository.findById(draftId)!!.originRevision = null
+    }
+
+    assertThat(publishDraft(token, draftId)).isEqualTo(recipeId)
+  }
+
+  @Test
+  fun `publishing twice at the same time creates one recipe`() {
+    val label = uniqueLabel("Twice")
+    val draftId = createDraft(token)
+    fillDraft(token, draftId, label = label)
+
+    val statuses =
+      Executors.newFixedThreadPool(4).use { executor ->
+        List(4) {
+            executor.submit(
+              Callable { givenToken(token).post("/v3/recipe-drafts/$draftId").statusCode },
+            )
+          }
+          .map { it.get() }
+      }
+
+    assertThat(statuses).containsExactlyInAnyOrder(200, 404, 404, 404)
+    assertThat(getJson(token, "/v3/recipes/search?query=$label").getList<Any>("data")).hasSize(1)
+  }
+
+  @Test
+  fun `of two different drafts published at the same time only one wins`() {
+    val recipeId = createRecipe(token)
+    val adminToken = adminToken()
+    val drafts =
+      listOf(token to editRecipe(token, recipeId), adminToken to editRecipe(adminToken, recipeId))
+
+    val statuses =
+      Executors.newFixedThreadPool(2).use { executor ->
+        drafts
+          .map { (token, draftId) ->
+            executor.submit(
+              Callable { givenToken(token).post("/v3/recipe-drafts/$draftId").statusCode },
+            )
+          }
+          .map { it.get() }
+      }
+
+    assertThat(statuses).containsExactlyInAnyOrder(200, 409)
+  }
+
+  private fun ingredient(label: String) = mapOf("id" to newId(), "label" to label)
 }
