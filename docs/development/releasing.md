@@ -12,7 +12,7 @@ GitHub Actions builds and publishes a release when a tag that starts with `v` is
    [Environment variables](../configuration/environment.md). [Upgrading](../administration/upgrading.md) sends admins to the
    migration guide.
 4. Check that the [changelog](../api/changelog.md) has a section for the version, with everything clients have to change.
-5. Check that the tests of the last push to `dev` have passed.
+5. Check that the tests of the last push to `dev` have passed, and try the image with the tag `dev`.
 6. Merge `dev` into `main` with a pull request. This also publishes the documentation if it changed.
 
 !!! warning "The release does not run the tests"
@@ -42,9 +42,11 @@ they do not start anymore until their admin sets it. Avoid that within a major v
 
 | File                    | Runs on                                       | Does                                              |
 |-------------------------|-----------------------------------------------|---------------------------------------------------|
-| `test-workflow.yaml`    | Push to any branch except `main`              | Runs the tests and builds the JAR                 |
+| `test-workflow.yaml`    | Push to any branch except `main`              | Runs the tests and builds the JAR. For `dev`, it then publishes the Docker image with the tag `dev` |
 | `docs-workflow.yaml`    | Push to `main` that changes the documentation, or by hand | Publishes this documentation          |
 | `release-workflow.yaml` | Tag that starts with `v`                      | Publishes the JAR and the Docker image            |
 | `clean-workflow.yaml`   | By hand                                       | Deletes Docker images without a tag               |
+
+A new push to a branch cancels a test run of the same branch that has not finished yet.
 
 Dependabot suggests updates of libraries and GitHub Actions every week as pull requests to `dev`.

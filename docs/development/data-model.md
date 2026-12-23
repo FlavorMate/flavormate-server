@@ -76,7 +76,8 @@ Add a file to `src/main/resources/db/migration` with the next app version and a 
 
 - **Use SQL whenever possible.** If a migration needs the encryption key, write it in Kotlin like
   `V7_0_0_005__protect_short_links` in `src/main/kotlin/db/migration`. `MigrationTest` runs migrations on old data.
-- **Never change a migration that was released.** Flyway compares checksums and refuses to start.
+- **Never change a migration that was pushed to `dev`.** The Docker image with the tag `dev` has already applied it on test
+  servers. Flyway compares checksums and refuses to start. Correct it with a new migration.
 - Update the entity in the same commit. Hibernate does not create or change tables.
 - Test it with a copy of real data, not only with an empty database.
 

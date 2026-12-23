@@ -48,7 +48,7 @@ Write for people running a server or using the API, and check statements against
 
 ### Branches and releases
 
-Work happens on `dev` and is merged to `main` by PR. The version is set in `build.gradle.kts`. Pushing a `v*` tag builds and publishes the jar and the multi-arch GHCR image. New or changed environment variables get an entry in the README's migration guide and configuration tables.
+Work happens on `dev` and is merged to `main` by PR. The version is set in `build.gradle.kts`. Pushing a `v*` tag builds and publishes the jar and the multi-arch GHCR image. Every push to `dev` that passes the tests publishes the image with the tag `dev`, so never change a migration that was pushed to `dev`, add a new one instead. New or changed environment variables get an entry in the README's migration guide and configuration tables.
 
 ## Architecture
 
