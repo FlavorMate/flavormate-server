@@ -57,7 +57,7 @@ Endpoints that return lists accept these query parameters:
 | `orderBy`        | -       | Column to sort by, e.g. `Label` or `CreatedOn`                 |
 | `orderDirection` | -       | `Ascending` or `Descending`, ascending if only `orderBy` is set |
 
-Each list supports only some columns. Any other column is ignored.
+Each list supports only some columns. The other ones are ignored, and an unknown name is answered with `400`.
 
 | List                                       | Columns                                              |
 |--------------------------------------------|------------------------------------------------------|

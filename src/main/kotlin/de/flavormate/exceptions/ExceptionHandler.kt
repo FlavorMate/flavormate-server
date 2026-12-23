@@ -3,6 +3,7 @@ package de.flavormate.exceptions
 
 import io.quarkus.logging.Log
 import jakarta.validation.ConstraintViolationException
+import jakarta.ws.rs.NotFoundException
 import jakarta.ws.rs.WebApplicationException
 import jakarta.ws.rs.core.*
 import jakarta.ws.rs.ext.ExceptionMapper
@@ -39,6 +40,50 @@ class ExceptionHandler : ExceptionMapper<Throwable> {
 
     return response
   }
+}
+
+/**
+ * Quarkus answers with `404` if the value of a query parameter cannot be converted, for example an
+ * unknown enum entry or a text instead of a number. Unlike for unknown paths, there is a cause
+ * then.
+ */
+@Provider
+class ParameterExceptionHandler : ExceptionMapper<NotFoundException> {
+  @Context private lateinit var uriInfo: UriInfo
+
+  override fun toResponse(exception: NotFoundException): Response {
+    val cause = exception.cause
+    val status = if (cause == null) Response.Status.NOT_FOUND else Response.Status.BAD_REQUEST
+
+    val data =
+      ExceptionDto(
+        request = uriInfo.requestUri.toString(),
+        statusCode = status.statusCode,
+        statusText = status.name,
+        message = if (cause == null) "An error occurred" else describe(cause),
+      )
+
+    return Response.status(status)
+      .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON)
+      .entity(data)
+      .build()
+  }
+
+  /** The cause contains the value, but not the name of the parameter */
+  private fun describe(cause: Throwable): String {
+    val text = cause.message.orEmpty()
+    val name =
+      uriInfo.queryParameters.entries
+        .firstOrNull { (_, values) ->
+          values.any { value -> value.split(",").any { it.isNotEmpty() && text.namesValue(it) } }
+        }
+        ?.key
+
+    return if (name == null) "A parameter has an invalid value" else "'$name' has an invalid value"
+  }
+
+  /** `No enum constant de.flavormate.Diet.Meaty` or `For input string: "many"` */
+  private fun String.namesValue(value: String) = endsWith(".$value") || contains("\"$value\"")
 }
 
 @Provider

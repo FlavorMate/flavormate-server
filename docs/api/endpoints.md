@@ -106,8 +106,7 @@ See [Creating and editing recipes](recipes.md).
 
 !!! note "Older servers"
 
-    Up to version 6.3.3, the text is part of the path: `GET /v3/search/{searchTerm}`. This still works, but not for `.`,
-    `..` and `\`.
+    Up to version 6.3.3, the text is part of the path: `GET /v3/search/{searchTerm}`.
 
 ## Accounts
 
