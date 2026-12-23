@@ -35,6 +35,9 @@ class RecipeEntity : OwnedEntity() {
   @JoinColumn(name = "cover_file", referencedColumnName = "id")
   var coverFile: RecipeFileEntity? = null
 
+  /** Whether the user chose [coverFile]. Otherwise, it is the newest image. */
+  @Column(name = "cover_chosen") var coverChosen: Boolean = false
+
   var description: String? = null
 
   @OneToMany(cascade = [CascadeType.ALL], mappedBy = "recipe", fetch = FetchType.LAZY)
@@ -104,7 +107,17 @@ class RecipeEntity : OwnedEntity() {
       }
   }
 
-  fun setCoverFile() {
-    coverFile = files.maxByOrNull { it.createdOn }
+  /** The images in the order chosen by the user */
+  val sortedFiles
+    get() = files.sortedWith(compareBy({ it.index }, { it.createdOn }))
+
+  /** For everything that shows only the first image */
+  val filesStartingWithCover
+    get() = sortedFiles.sortedByDescending { it.id == coverFile?.id }
+
+  /** @param chosen `null` selects the newest image */
+  fun selectCover(chosen: RecipeFileEntity?) {
+    coverFile = chosen ?: files.maxByOrNull { it.createdOn }
+    coverChosen = chosen != null
   }
 }

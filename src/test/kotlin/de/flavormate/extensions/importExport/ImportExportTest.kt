@@ -23,6 +23,7 @@ import de.flavormate.testing.givenToken
 import de.flavormate.testing.login
 import de.flavormate.testing.publishDraft
 import de.flavormate.testing.updateDraft
+import de.flavormate.testing.uploadDraftImage
 import io.quarkus.narayana.jta.QuarkusTransaction
 import io.quarkus.test.junit.QuarkusTest
 import io.restassured.path.json.JsonPath
@@ -38,6 +39,7 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
+import kotlin.random.Random
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -260,6 +262,50 @@ class ImportExportTest {
 
     val file = draft.getString("files[0].path")
     givenToken(token).get("$file?resolution=Original").then().statusCode(200)
+  }
+
+  @Test
+  fun `flavormate exports keep the cover and the order of images`() {
+    val draftId = createDraft(token)
+    fillDraft(token, draftId)
+    // Different sizes, to recognize the images
+    val sizes = (1..11).associateBy { uploadDraftImage(token, draftId, width = 60 + it) }
+    val order = sizes.keys.shuffled(Random(1))
+    updateDraft(token, draftId, "files" to order, "cover" to order[4])
+
+    val file = exportFile("flavormate", publishDraft(token, draftId))
+    val draft = importFile("flavormate", file).single()
+
+    val widths = draft.getList<String>("files.path").map(::widthOf)
+    assertThat(widths).isEqualTo(order.map { 60 + sizes.getValue(it) })
+    assertThat(draft.getString("cover.id")).isEqualTo(draft.getString("files[4].id"))
+  }
+
+  @Test
+  fun `nextcloud exports contain the cover`() {
+    val draftId = createDraft(token)
+    fillDraft(token, draftId)
+    val images = List(3) { uploadDraftImage(token, draftId, width = 60 + it) }
+    updateDraft(token, draftId, "cover" to images[1])
+
+    val file = exportFile("nextcloud_cookbook", publishDraft(token, draftId))
+    val draft = importFile("nextcloud_cookbook", file).single()
+
+    assertThat(widthOf(draft.getString("files[0].path"))).isEqualTo(61)
+  }
+
+  private fun widthOf(path: String): Int {
+    val image = File.createTempFile("image", ".webp").apply { deleteOnExit() }
+    image.writeBytes(
+      givenToken(token)
+        .get("$path?resolution=Original")
+        .then()
+        .statusCode(200)
+        .extract()
+        .asByteArray(),
+    )
+    val process = ProcessBuilder("magick", "identify", "-format", "%w", image.path).start()
+    return process.inputStream.bufferedReader().readText().toInt()
   }
 
   @ParameterizedTest

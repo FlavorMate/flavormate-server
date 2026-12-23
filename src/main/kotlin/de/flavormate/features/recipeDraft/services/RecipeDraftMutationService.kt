@@ -174,7 +174,34 @@ class RecipeDraftMutationService(
       entity.url = form.url.getOrNull()?.trimToNull()?.let { URLUtils.cleanURL(it).toString() }
     }
 
+    if (form.files != null) {
+      sortFiles(entity, form.files)
+    }
+
+    if (form.cover != null) {
+      val id = form.cover.getOrNull()
+      if (id != null && entity.files.none { it.id == id }) {
+        throw FBadRequestException(message = "Unknown image: $id")
+      }
+      entity.coverFileId = id
+    }
+
     recipeDraftRepository.persist(entity)
+  }
+
+  /** Images that are missing in [ids] follow at the end, as they might have just been uploaded. */
+  private fun sortFiles(
+    entity: RecipeDraftEntity,
+    ids: List<String>,
+  ) {
+    val unknownIds = ids - entity.files.map { it.id }.toSet()
+    if (unknownIds.isNotEmpty()) {
+      throw FBadRequestException(message = "Unknown images: ${unknownIds.joinToString(", ")}")
+    }
+
+    entity.sortedFiles
+      .sortedBy { file -> ids.indexOf(file.id).takeIf { it >= 0 } ?: ids.size }
+      .forEachIndexed { index, file -> file.index = index }
   }
 
   private fun updateServing(
@@ -495,13 +522,15 @@ class RecipeDraftMutationService(
       fileOperations.add { fileService.deleteFolder(FilePath.Recipe, file.id) }
     }
 
-    // add new files in the order of their upload, the last one becomes the cover
+    // add new files in the order of their upload, so that the last one becomes the cover
     val addedFiles =
       draft.files
         .sortedBy { it.createdOn }
         .filter { draftFile ->
           recipe.files.none { recipeFile -> recipeFile.id == draftFile.originId }
         }
+
+    val addedFileIds = mutableMapOf<String, String>()
 
     for (file in addedFiles) {
       val fileEntity =
@@ -510,14 +539,21 @@ class RecipeDraftMutationService(
         }
 
       recipe.files.add(fileEntity)
+      addedFileIds[file.id] = fileEntity.id
       fileOperations.add {
         fileService.copyFolder(FilePath.RecipeDraft, file.id, FilePath.Recipe, fileEntity.id)
         fileService.deleteFolder(FilePath.RecipeDraft, file.id)
       }
     }
 
-    // Applying the new cover
-    recipe.setCoverFile()
+    // apply the order and the cover
+    val recipeFiles =
+      draft.sortedFiles.mapNotNull { draftFile ->
+        val recipeFileId = addedFileIds[draftFile.id] ?: draftFile.originId
+        recipe.files.find { it.id == recipeFileId }?.let { draftFile.id to it }
+      }
+    recipeFiles.forEachIndexed { index, (_, recipeFile) -> recipeFile.index = index }
+    recipe.selectCover(chosen = recipeFiles.toMap()[draft.coverFileId])
 
     // removed deleted categories
     val removedCategories =

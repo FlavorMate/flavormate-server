@@ -80,4 +80,4 @@ Rest time and course are not part of the format. Fill them in before publishing 
 
 The format of the [Nextcloud Cookbook app](https://apps.nextcloud.com/apps/cookbook). Upload a ZIP file of the
 cookbook's root folder or paste a share link to that folder. This format has a single image per recipe, so an export
-contains only the first one.
+contains only the cover.

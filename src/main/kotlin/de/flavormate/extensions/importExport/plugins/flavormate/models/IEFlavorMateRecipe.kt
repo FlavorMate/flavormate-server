@@ -9,6 +9,7 @@ import java.time.Duration
 /**
  * @param version Missing in files of version 6 and older, whose ingredients contain amount and unit
  *   in their label.
+ * @param cover Name of an image in the folder `files`
  */
 data class IEFlavorMateRecipe(
   val version: Int?,
@@ -26,6 +27,7 @@ data class IEFlavorMateRecipe(
   val categories: List<String>,
   val tags: List<String>,
   val url: String?,
+  val cover: String? = null,
 ) {
   companion object {
     const val VERSION = 2

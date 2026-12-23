@@ -15,6 +15,9 @@ class RecipeDraftFileEntity : OwnedEntity() {
 
   @Column(name = "origin_id") var originId: String? = null
 
+  /** Position within the images, starting at 0 */
+  var index: Int = 0
+
   var schema: Int = 2
 
   @Column(name = "temporary_file") var temporaryFile: String? = null
@@ -34,12 +37,14 @@ class RecipeDraftFileEntity : OwnedEntity() {
     fun create(
       account: AccountEntity,
       recipeDraft: RecipeDraftEntity,
+      index: Int,
       temporaryFile: String?,
     ): RecipeDraftFileEntity =
       RecipeDraftFileEntity().apply {
         this.ownedBy = account
         this.ownedById = account.id
         this.recipeDraft = recipeDraft
+        this.index = index
         this.mimeType = MimeTypes.WEBP_MIME
         this.temporaryFile = temporaryFile
       }
@@ -50,6 +55,8 @@ class RecipeDraftFileEntity : OwnedEntity() {
       recipeFile: RecipeFileEntity,
     ): RecipeDraftFileEntity =
       // The smaller versions might not exist yet
-      create(account, recipeDraft, recipeFile.temporaryFile).apply { this.originId = recipeFile.id }
+      create(account, recipeDraft, recipeFile.index, recipeFile.temporaryFile).apply {
+        this.originId = recipeFile.id
+      }
   }
 }

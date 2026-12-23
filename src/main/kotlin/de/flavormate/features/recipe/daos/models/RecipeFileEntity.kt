@@ -17,6 +17,9 @@ class RecipeFileEntity : OwnedEntity() {
   @JoinColumn(name = "recipe_id", referencedColumnName = "id", nullable = false)
   lateinit var recipe: RecipeEntity
 
+  /** Position within the images, starting at 0 */
+  var index: Int = 0
+
   var schema: Int = 2
 
   @Column(name = "temporary_file") var temporaryFile: String? = null

@@ -37,6 +37,7 @@ class IEPluginFlavorMateImporter {
       categories = input.categories,
       tags = input.tags,
       files = files ?: emptyList(),
+      cover = files?.find { it.name == input.cover },
       url = input.url,
     )
   }

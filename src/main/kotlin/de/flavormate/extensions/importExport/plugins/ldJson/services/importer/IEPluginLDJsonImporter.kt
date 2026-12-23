@@ -45,6 +45,7 @@ class IEPluginLDJsonImporter(
       categories = input.recipeCategory.filter(StringUtils::isNotBlank),
       tags = input.keywords.filter(StringUtils::isNotBlank).map { it.toKebabCase() },
       files = input.images.mapNotNull(::downloadImage),
+      cover = null,
       url = input.url,
       language = lang,
     )

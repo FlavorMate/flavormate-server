@@ -66,9 +66,12 @@ These requests had an unexpected result before, often a `500`. Clients that send
 
 ### New possibilities
 
+- **Cover and order of images:** the fields `cover` and `files` of `PUT /v3/recipe-drafts/{id}` choose the cover and the order
+  of the images. See [Cover and order of the images](recipes.md#cover-and-order-of-the-images). A client that does not send
+  them gets the newest image as cover, as before.
 - **Drafts:** new groups and rows are saved with all their fields. A second request for the amount, unit or rows of a new
   group is not needed anymore. See [Partial updates](recipes.md#partial-updates).
-- **Recipes** contain all images instead of 8, from the oldest to the newest. Groups, ingredients and instructions are sorted
+- **Recipes** contain all images instead of 8, in the order chosen by the user. Groups, ingredients and instructions are sorted
   by `index`, also in drafts.
 - **Books:** `Updated` is also sent when a book is renamed, shown, hidden or deleted, and everyone who can see a book can
   connect to it. The owner can list the subscribers of a private book, too.

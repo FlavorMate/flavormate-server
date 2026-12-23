@@ -129,6 +129,10 @@ class IEPluginFlavormate(
           ?.listDirectoryEntries()
           ?.filter { it.exists() }
           ?.map { it.toFile() }
+          // By number, so that 2.jpg comes before 10.jpg
+          ?.sortedWith(
+            compareBy({ it.nameWithoutExtension.toIntOrNull() ?: Int.MAX_VALUE }, { it.name }),
+          )
 
       val recipeFile = recipeFolder.resolve("recipe.json")
 
@@ -148,8 +152,8 @@ class IEPluginFlavormate(
    * - Recipe 1/
    * - - recipe.json
    * - - files/
-   * - - - {UUID}.webp
-   * - - - {UUID}.webp
+   * - - - 001.webp
+   * - - - 002.webp
    */
   override fun export(
     inputs: List<IERecipe>,
@@ -161,12 +165,19 @@ class IEPluginFlavormate(
     return ExportUtils.createZip(inputs, workDirectory) { input, recipeFolder ->
       recipeFolder.createDirectories()
 
-      val recipe = exporter.export(input)
+      // The names keep the order of the images
+      val imageNames =
+        input.files
+          .mapIndexed { index, image ->
+            image to "${(index + 1).toString().padStart(3, '0')}.${image.extension}"
+          }
+          .toMap()
+
+      val recipe = exporter.export(input).copy(cover = imageNames[input.cover])
       context.objectMapper.writeValue(recipeFolder.resolve("recipe.json").toFile(), recipe)
 
-      for (image in input.files) {
-        val imageFile =
-          recipeFolder.resolve("files").resolve(image.parentFile.name + "." + image.extension)
+      for ((image, name) in imageNames) {
+        val imageFile = recipeFolder.resolve("files").resolve(name)
 
         image.copyTo(imageFile.createParentDirectories().toFile())
       }

@@ -48,6 +48,7 @@ class IEPluginNextcloudCookbookImporter(
       categories = input.recipeCategory.filter(StringUtils::isNotBlank),
       tags = input.keywords.filter(StringUtils::isNotBlank).map { it.toKebabCase() },
       files = listOfNotNull(image?.toFile()),
+      cover = null,
       url = input.url,
       language = lang,
     )

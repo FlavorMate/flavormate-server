@@ -82,6 +82,13 @@ class RecipeDraftEntity : OwnedEntity() {
   )
   lateinit var files: MutableList<RecipeDraftFileEntity>
 
+  /** The image chosen as cover, `null` to select it automatically. */
+  @Column(name = "cover_file") var coverFileId: String? = null
+
+  /** The images in the order chosen by the user */
+  val sortedFiles
+    get() = files.sortedWith(compareBy({ it.index }, { it.createdOn }))
+
   var url: String? = null
 
   @Column(name = "origin_id") var originId: String? = null

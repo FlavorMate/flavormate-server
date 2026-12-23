@@ -56,6 +56,7 @@ class IERecipeTest {
       categories = listOf(),
       tags = listOf(),
       files = listOf(),
+      cover = null,
       url = null,
       author = "author",
       createdOn = Instant.EPOCH,

@@ -16,7 +16,8 @@ flowchart LR
    Both return the ID of the draft. Every account has at most one draft of a recipe: if you already have one, its ID is
    returned.
 2. **Fill it.** Send any number of `PUT /v3/recipe-drafts/{id}` requests with the changed fields.
-3. **Add images.** `POST /v3/recipe-drafts/{id}/files` takes a multipart form with the image in the field `file`.
+3. **Add images.** `POST /v3/recipe-drafts/{id}/files` takes a multipart form with the image in the field `file`. Then you
+   can choose the [cover and the order](#cover-and-order-of-the-images).
 4. **Publish.** `POST /v3/recipe-drafts/{id}` creates or updates the recipe, deletes the draft and returns the ID of the
    recipe. A new recipe belongs to the owner of the draft, even if an admin publishes it.
 
@@ -54,10 +55,10 @@ A `PUT` changes only the fields it contains:
 |-------------------------------------|------------------------|
 | Field is missing                    | The value stays as is  |
 | Field has a value                   | The value is replaced  |
-| `label`, `description` or `url` is `null` | The value is cleared |
+| `label`, `description`, `url` or `cover` is `null` | The value is cleared |
 
 The fields are `label`, `description`, `url`, `prepTime`, `cookTime`, `restTime`, `course`, `diet`, `serving`,
-`ingredientGroups`, `instructionGroups`, `categories` and `tags`.
+`ingredientGroups`, `instructionGroups`, `categories`, `tags`, `cover` and `files`.
 
 - Times are ISO 8601 durations such as `PT45M`.
 - `url` must start with `http://` or `https://`. Tracking parameters (`utm_...`) are removed.
@@ -116,10 +117,36 @@ A group or row with an unknown ID is created. Everything can be sent in one requ
     Up to version 6.3.3, new groups and rows are created with their `label` only. Send all other fields, including the
     rows of a new group, in the next request.
 
+## Cover and order of the images
+
+Both are fields of `PUT /v3/recipe-drafts/{id}` and use the IDs from `files` of the draft:
+
+```json
+{
+  "cover": "f18a6d2b-2a0c-434e-a95d-a0116adb355e",
+  "files": [
+    "0b5a6f0e-6f3c-4c55-8f0e-6f1f1f0f4b1d",
+    "f18a6d2b-2a0c-434e-a95d-a0116adb355e"
+  ]
+}
+```
+
+- **`cover`** is the image shown in lists. It can be at any position. With `null`, the newest image is the cover, also after
+  more images are added. This is the default.
+- **`files`** is the new order. Images that are missing in the list are not deleted. They keep their order and follow at the
+  end, like new uploads.
+- An ID that does not belong to the draft answers `400`, and nothing is changed.
+
+In a draft, `cover` contains the image only if somebody chose it. A published recipe always contains its current cover. Both
+the choice and the order are kept when the recipe is edited again. If the chosen image is deleted, the newest one is the
+cover again.
+
+Publishing gives new images other IDs, so read them from the recipe or the new draft.
+
 ## Reading a recipe
 
-`GET /v3/recipes/{id}` returns groups, ingredients and instructions sorted by `index`, and all images from the oldest to the
-newest. All fields are listed under [Recipe](models.md#recipe).
+`GET /v3/recipes/{id}` returns groups, ingredients and instructions sorted by `index`, and all images in the order
+chosen by the user. All fields are listed under [Recipe](models.md#recipe).
 
 !!! note "Older servers"
 

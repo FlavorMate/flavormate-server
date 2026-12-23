@@ -74,7 +74,13 @@ class IERecipeDraftConvertService(
             categoryRepository.persist(category)
           }
         }
-        .apply { this.files = input.files.mapNotNullTo(mutableListOf()) { mapFile(it, this) } }
+        .apply {
+          for (file in input.files) {
+            val image = mapFile(file, this) ?: continue
+            this.files.add(image)
+            if (file == input.cover) this.coverFileId = image.id
+          }
+        }
 
     return recipe
   }
@@ -214,7 +220,8 @@ class IERecipeDraftConvertService(
       RecipeDraftFileEntity.create(
           authorizationDetails.accountRequired,
           draft,
-          ImageResolution.Original.fileName.name,
+          index = draft.files.size,
+          temporaryFile = ImageResolution.Original.fileName.name,
         )
         .apply { this.mimeType = MimeTypes.WEBP_MIME }
 

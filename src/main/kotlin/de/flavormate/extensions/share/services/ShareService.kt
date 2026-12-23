@@ -100,7 +100,7 @@ class ShareService(
       recipeRepository.findById(id) ?: throw FNotFoundException(message = "Recipe not found")
 
     val images =
-      recipeEntity.files.map {
+      recipeEntity.filesStartingWithCover.map {
         val path =
           UriBuilder.fromResource(ShareController::class.java)
             .path(ShareController::class.java, ShareController::shareFileId.name)

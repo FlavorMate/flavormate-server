@@ -16,6 +16,9 @@ This page explains who can see and change what, and how the server chooses the c
 There are no private recipes. Every account on a server can read all of its recipes. Visitors without an account see a
 recipe only through a [share link](#share-links).
 
+The newest image of a recipe is its cover, unless its owner chooses another one. The owner also decides the order of the
+images.
+
 ## Books
 
 A book is a collection of recipes. It can contain recipes of any account. New books are private.

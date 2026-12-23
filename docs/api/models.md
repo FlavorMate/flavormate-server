@@ -32,7 +32,7 @@ Lists contain a short form with these fields:
 | `createdOn`                        | Date of creation                                   |
 | `diet`                             | `Meat`, `Fish`, `Vegetarian` or `Vegan`            |
 | `prepTime`, `cookTime`, `restTime` | Durations                                          |
-| `cover`                            | Cover image                                        |
+| `cover`                            | Cover image, [chosen by the user](recipes.md#cover-and-order-of-the-images) or the newest one |
 
 `GET /v3/recipes/{id}` adds:
 
@@ -46,7 +46,7 @@ Lists contain a short form with these fields:
 | `instructionGroups` | Groups with `label`, `index` and `instructions`                                              |
 | `categories`        | [Categories](#categories-tags-and-units)                                                     |
 | `tags`              | [Tags](#categories-tags-and-units)                                                           |
-| `files`             | All images, from the oldest to the newest                                                    |
+| `files`             | All images, in the [order chosen by the user](recipes.md#cover-and-order-of-the-images)        |
 | `ownedBy`           | [Account](#account), short form                                                              |
 | `version`           | Increases with changes                                                                       |
 

@@ -28,5 +28,6 @@ data class RecipeDraftDtoFull(
   val course: Course? = null,
   val diet: Diet? = null,
   val url: String? = null,
+  val cover: RecipeDraftFileDto? = null,
   val files: List<RecipeDraftFileDto>,
 ) : RecipeDraftDto

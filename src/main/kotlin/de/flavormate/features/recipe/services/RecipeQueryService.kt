@@ -113,7 +113,11 @@ class RecipeQueryService(
     id: String,
     pagination: Pagination,
   ): PageableDto<RecipeFileDtoPreview> {
-    val dataQuery = repository.findFiles(id = id, sort = pagination.sortRequest(AllowedSorts.files))
+    val dataQuery =
+      repository.findFiles(
+        id = id,
+        sort = pagination.sortRequest(AllowedSorts.files, AllowedSorts.filesDefault),
+      )
 
     return PageableDto.fromQuery(
       dataQuery = dataQuery,

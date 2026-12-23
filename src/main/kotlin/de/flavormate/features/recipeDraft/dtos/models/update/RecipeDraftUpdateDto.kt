@@ -20,4 +20,8 @@ data class RecipeDraftUpdateDto(
   val categories: List<String>?,
   val tags: List<String>?,
   val url: Optional<String>?,
+  /** The id of an image, empty to select the cover automatically */
+  val cover: Optional<String>?,
+  /** The ids of the images in their new order */
+  val files: List<String>?,
 )

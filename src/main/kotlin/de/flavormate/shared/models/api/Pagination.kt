@@ -23,8 +23,12 @@ data class Pagination(
    *
    * @param map The allowed columns, see [de.flavormate.shared.constants.AllowedSorts]. Anything
    *   else is ignored, because the column name becomes part of the query.
+   * @param default The order if none was requested
    */
-  fun sortRequest(map: Map<SearchOrderBy, String>): Sort {
+  fun sortRequest(
+    map: Map<SearchOrderBy, String>,
+    default: Sort = Sort.empty(),
+  ): Sort {
     if (map.containsKey(orderBy)) {
       // Used to enable case-insensitive sorting
       // This is only allowed on String values
@@ -40,7 +44,7 @@ data class Pagination(
       return Sort.by(column, orderDirection ?: Sort.Direction.Ascending).disableEscaping()
     }
 
-    return Sort.empty()
+    return default
   }
 
   val pageRequest: Page

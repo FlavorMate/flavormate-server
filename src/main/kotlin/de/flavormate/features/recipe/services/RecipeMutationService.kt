@@ -92,6 +92,10 @@ class RecipeMutationService(
           )
           .also { recipeDraftFileRepository.persist(it) }
 
+      if (recipe.coverChosen && recipe.coverFile?.id == recipeFile.id) {
+        entity.coverFileId = entityFile.id
+      }
+
       recipeFileService.copyFolder(
         FilePath.Recipe,
         recipeFile.id,

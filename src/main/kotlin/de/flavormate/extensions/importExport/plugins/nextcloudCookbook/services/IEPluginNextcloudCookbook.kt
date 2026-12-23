@@ -166,7 +166,7 @@ class IEPluginNextcloudCookbook(
        * Only copy the full-resolution image. There is no need to generate thumbnails, because the
        * Nextcloud Cookbook App already does that.
        */
-      input.files.firstOrNull()?.copyTo(recipeFolder.resolve("full.jpg").toFile())
+      (input.cover ?: input.files.firstOrNull())?.copyTo(recipeFolder.resolve("full.jpg").toFile())
     }
   }
 }

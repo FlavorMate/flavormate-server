@@ -39,8 +39,7 @@ object RecipeDtoFullMapper : L10nMapper<RecipeEntity, RecipeDtoFull>() {
       cover = input.coverFile?.let(RecipeFileDtoPreviewMapper::mapNotNullBasic),
       categories =
         input.categories.map { CategoryDtoMapper.mapNotNullL10n(input = it, language = language) },
-      files =
-        input.files.sortedBy { it.createdOn }.map(RecipeFileDtoPreviewMapper::mapNotNullBasic),
+      files = input.sortedFiles.map(RecipeFileDtoPreviewMapper::mapNotNullBasic),
       tags = input.tags.map(TagDtoMapper::mapNotNullBasic),
     )
 

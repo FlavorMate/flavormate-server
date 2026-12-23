@@ -39,10 +39,11 @@ object RecipeDraftDtoFullMapper : L10nMapper<RecipeDraftEntity, RecipeDraftDtoFu
       course = input.course,
       diet = input.diet,
       url = input.url,
-      files =
+      cover =
         input.files
-          .sortedBy { it.createdOn }
-          .map { RecipeDraftFileEntityRecipeDraftFileDtoMapper.mapNotNullBasic(it) },
+          .find { it.id == input.coverFileId }
+          ?.let(RecipeDraftFileEntityRecipeDraftFileDtoMapper::mapNotNullBasic),
+      files = input.sortedFiles.map(RecipeDraftFileEntityRecipeDraftFileDtoMapper::mapNotNullBasic),
       originId = input.originId,
     )
 

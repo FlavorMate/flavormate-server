@@ -2,6 +2,7 @@
 package de.flavormate.shared.constants
 
 import de.flavormate.shared.enums.SearchOrderBy
+import io.quarkus.panache.common.Sort
 
 object AllowedSorts {
   val accounts =
@@ -29,6 +30,9 @@ object AllowedSorts {
   val categoryGroups = mapOf(SearchOrderBy.Label to "l.value")
 
   val files = mapOf(SearchOrderBy.CreatedOn to "f.createdOn")
+
+  /** The order chosen by the user */
+  val filesDefault: Sort = Sort.by("f.index", "f.createdOn").disableEscaping()
 
   val highlights = mapOf(SearchOrderBy.CreatedOn to "h.date")
 

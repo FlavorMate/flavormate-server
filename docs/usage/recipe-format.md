@@ -20,6 +20,7 @@ recipes.zip
 - The folders are at the top of the ZIP file or together in one parent folder.
 - `files` is optional and contains only images. JPEG, PNG and WebP work, like
   [other formats](../administration/troubleshooting.md#images) that ImageMagick can read.
+- The names of the images decide their order: first numbers such as `1.jpg` and `10.jpg`, then all others by name.
 
 ## `recipe.json`
 
@@ -56,7 +57,8 @@ recipes.zip
   ],
   "categories": ["Cakes"],
   "tags": ["quick"],
-  "url": "https://example.org/pancakes"
+  "url": "https://example.org/pancakes",
+  "cover": "2.jpg"
 }
 ```
 
@@ -74,6 +76,7 @@ recipes.zip
 | `categories`                       | Yes      | Names of existing categories, in any language. Others are left out. Can be empty    |
 | `tags`                             | Yes      | Any names. Can be empty                                                             |
 | `description`, `url`               | -        | Text and address of the original recipe                                             |
+| `cover`                            | -        | Name of the image in `files` that is the cover. Without it, the server selects one    |
 
 - Every group, ingredient and instruction needs an `index`, which decides the order.
 - An ingredient needs a `label`, its name. `amount` is a number and not negative, `unit` the name of a unit in any language,

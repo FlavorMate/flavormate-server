@@ -135,6 +135,40 @@ class MigrationTest {
       assertThat(query("SELECT * FROM v3__account").map { it["first_login"] }).containsOnly("f")
     }
 
+  @Test
+  fun `existing images keep their order and cover`() =
+    inOldSchema(
+      """
+      CREATE TABLE v3__recipe (id text PRIMARY KEY, cover_file text);
+      CREATE TABLE v3__recipe_draft (id text PRIMARY KEY);
+      CREATE TABLE v3__recipe__file (id text PRIMARY KEY, recipe_id text, created_on timestamptz);
+      CREATE TABLE v3__recipe_draft__file
+      (
+          id              text PRIMARY KEY,
+          recipe_draft_id text,
+          created_on      timestamptz
+      );
+      INSERT INTO v3__recipe VALUES ('r1', 'new'), ('r2', 'other');
+      INSERT INTO v3__recipe__file
+      VALUES ('new', 'r1', '2026-03-01'), ('old', 'r1', '2026-01-01'), ('mid', 'r1', '2026-02-01'),
+             ('other', 'r2', '2026-02-15');
+      INSERT INTO v3__recipe_draft VALUES ('d1');
+      INSERT INTO v3__recipe_draft__file
+      VALUES ('b', 'd1', '2026-02-01'), ('a', 'd1', '2026-01-01');
+      """,
+    ) {
+      runScript("V7.0.0_009__choose_cover_and_order_images.sql")
+
+      fun positions(table: String) =
+        query("SELECT * FROM $table").associate { it["id"] to it["index"] }
+      assertThat(positions("v3__recipe__file"))
+        .isEqualTo(mapOf("old" to "0", "mid" to "1", "new" to "2", "other" to "0"))
+      assertThat(positions("v3__recipe_draft__file")).isEqualTo(mapOf("a" to "0", "b" to "1"))
+      val recipes = query("SELECT * FROM v3__recipe")
+      assertThat(recipes.map { it["cover_file"] }).containsExactlyInAnyOrder("new", "other")
+      assertThat(recipes.map { it["cover_chosen"] }).containsOnly("f")
+    }
+
   /** The way values were encrypted before AES-GCM */
   private fun encryptCbc(text: String): String {
     val key = Base64.getDecoder().decode(properties.database().encryptionKey())

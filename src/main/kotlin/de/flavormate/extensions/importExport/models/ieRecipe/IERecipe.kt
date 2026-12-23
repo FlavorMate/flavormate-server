@@ -25,6 +25,8 @@ data class IERecipe(
   val categories: List<String>,
   val tags: List<String>,
   val files: List<File>,
+  /** One of [files] */
+  val cover: File?,
   val url: String?,
   val author: String,
   val createdOn: Instant,

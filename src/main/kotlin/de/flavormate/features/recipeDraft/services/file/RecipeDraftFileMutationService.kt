@@ -46,6 +46,8 @@ class RecipeDraftFileMutationService(
       fileService.deleteFolder(prefix = FilePath.RecipeDraft, uuid = fileEntity.id)
     }
 
+    if (draftEntity.coverFileId == fileEntity.id) draftEntity.coverFileId = null
+
     // orphanRemoval also removes the old image from the db
     draftEntity.files.remove(fileEntity)
   }
@@ -65,7 +67,9 @@ class RecipeDraftFileMutationService(
       RecipeDraftFileEntity.create(
           account = recipeDraft.ownedBy,
           recipeDraft = recipeDraft,
-          ImageResolution.Original.fileName.name,
+          // Uploads at the same time can get the same index, then their date decides
+          index = recipeDraft.files.maxOfOrNull { it.index + 1 } ?: 0,
+          temporaryFile = ImageResolution.Original.fileName.name,
         )
         .also { fileRepository.persist(it) }
 

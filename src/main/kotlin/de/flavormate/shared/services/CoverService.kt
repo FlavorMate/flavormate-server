@@ -27,7 +27,7 @@ class CoverService(
       .createNativeStatement(
         """
         UPDATE v3__recipe r
-        SET cover_file = newest.file_id
+        SET cover_file = newest.file_id, cover_chosen = false
         FROM (
           SELECT DISTINCT ON (f.recipe_id) f.recipe_id, f.id AS file_id
           FROM v3__recipe__file f

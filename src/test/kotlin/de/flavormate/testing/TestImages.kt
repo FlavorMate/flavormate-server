@@ -11,8 +11,11 @@ import javax.imageio.ImageIO
 
 /** Uploaded images are converted with ImageMagick, so `magick` has to be installed */
 object TestImages {
-  fun create(color: Color = Color.ORANGE): File {
-    val image = BufferedImage(64, 48, BufferedImage.TYPE_INT_RGB)
+  fun create(
+    color: Color = Color.ORANGE,
+    width: Int = 64,
+  ): File {
+    val image = BufferedImage(width, 48, BufferedImage.TYPE_INT_RGB)
     image.createGraphics().apply {
       paint = color
       fillRect(0, 0, image.width, image.height)
@@ -36,10 +39,11 @@ object TestImages {
 fun uploadDraftImage(
   token: String,
   draftId: String,
+  width: Int = 64,
 ): String {
   val before = getDraft(token, draftId).getList<String>("files.id")
   givenToken(token)
-    .multiPart("file", TestImages.create())
+    .multiPart("file", TestImages.create(width = width))
     .post("/v3/recipe-drafts/$draftId/files")
     .then()
     .statusCode(204)

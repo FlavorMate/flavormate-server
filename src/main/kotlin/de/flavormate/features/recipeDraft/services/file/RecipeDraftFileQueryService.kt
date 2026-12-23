@@ -60,7 +60,10 @@ class RecipeDraftFileQueryService(
     }
 
     val dataQuery =
-      fileRepository.findByRecipeDraft(id = id, sort = pagination.sortRequest(AllowedSorts.files))
+      fileRepository.findByRecipeDraft(
+        id = id,
+        sort = pagination.sortRequest(AllowedSorts.files, AllowedSorts.filesDefault),
+      )
 
     return PageableDto.fromQuery(
       dataQuery = dataQuery,
