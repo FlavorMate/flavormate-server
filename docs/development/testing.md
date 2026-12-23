@@ -5,7 +5,7 @@
 ./gradlew test --tests "*BookTest"            # one class
 ```
 
-The tests need ImageMagick 7 and a database. By default, they start PostgreSQL in Docker.
+The tests need ImageMagick 7 with support for HEIC and a database. By default, they start PostgreSQL in Docker.
 
 ## Without Docker
 

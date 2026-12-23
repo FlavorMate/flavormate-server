@@ -23,6 +23,8 @@ import de.flavormate.testing.newId
 import de.flavormate.testing.original
 import de.flavormate.testing.publishDraft
 import de.flavormate.testing.uploadDraftImage
+import de.flavormate.utils.ImageSize
+import de.flavormate.utils.WebpUtils
 import io.quarkus.narayana.jta.QuarkusTransaction
 import io.quarkus.test.junit.QuarkusTest
 import jakarta.inject.Inject
@@ -94,6 +96,24 @@ class RecipeImageTest {
       .isEqualTo(getDraft(token, draftId).getMap<String, Any>("files[1]"))
     assertThat(image.getInt("index")).isEqualTo(1)
     givenToken(token).get("${image.getString("path")}?resolution=W640").then().statusCode(200)
+  }
+
+  @Test
+  fun `photos of an iPhone are converted`() {
+    val draftId = createDraft(token)
+
+    val fileId =
+      givenToken(token)
+        .multiPart("file", TestImages.createHeic())
+        .post("/v3/recipe-drafts/$draftId/files")
+        .then()
+        .statusCode(200)
+        .extract()
+        .jsonPath()
+        .getString("id")
+
+    assertThat(WebpUtils.readSize(fileService.original(FilePath.RecipeDraft, fileId)))
+      .isEqualTo(ImageSize(width = 320, height = 240))
   }
 
   @Test

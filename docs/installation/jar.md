@@ -7,7 +7,8 @@ Use this if you want to run the server without Docker.
 - Java 25
 - PostgreSQL
 - ImageMagick 7 or newer with WebP support and support for the image formats you upload. The `magick` command must be on
-  the `PATH`.
+  the `PATH`. On current Ubuntu versions, iPhone photos (HEIC) also need the package `libheif-plugin-libde265`, which is missing if
+  you install with `--no-install-recommends`.
 
 ## Installation
 

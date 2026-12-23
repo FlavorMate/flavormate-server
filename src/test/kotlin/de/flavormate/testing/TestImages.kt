@@ -27,6 +27,13 @@ object TestImages {
     }
   }
 
+  /** The format of iPhone photos, 320 x 240. ImageMagick needs an additional decoder for it. */
+  fun createHeic(): File =
+    File.createTempFile("test-image", ".heic").apply {
+      deleteOnExit()
+      writeBytes(TestImages::class.java.getResource("/images/photo.heic")!!.readBytes())
+    }
+
   /** A file that ImageMagick cannot read */
   fun createBroken(): File =
     File.createTempFile("test-image", ".png").apply {
