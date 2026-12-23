@@ -11,7 +11,7 @@ required values.
 1. **Database:** add the column to both tables in a new
    [migration](data-model.md#change-the-database).
 
-    ```sql title="V6.4.0_001__add_source.sql"
+    ```sql title="V7.1.0_001__add_source.sql"
     ALTER TABLE v3__recipe ADD COLUMN source text;
     ALTER TABLE v3__recipe_draft ADD COLUMN source text;
     ```

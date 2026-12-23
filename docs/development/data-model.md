@@ -71,10 +71,10 @@ with the wrong account.
 ## Change the database
 
 Add a file to `src/main/resources/db/migration` with the next app version and a number, for example
-`V6.4.0_001__add_author.sql`. The server applies it on the next start.
+`V7.1.0_001__add_author.sql`. The server applies it on the next start.
 
 - **Use SQL whenever possible.** If a migration needs the encryption key, write it in Kotlin like
-  `V6_3_4_005__protect_short_links` in `src/main/kotlin/db/migration`. `MigrationTest` runs migrations on old data.
+  `V7_0_0_005__protect_short_links` in `src/main/kotlin/db/migration`. `MigrationTest` runs migrations on old data.
 - **Never change a migration that was released.** Flyway compares checksums and refuses to start.
 - Update the entity in the same commit. Hibernate does not create or change tables.
 - Test it with a copy of real data, not only with an empty database.

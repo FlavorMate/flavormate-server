@@ -20,7 +20,16 @@ tailored just for you.
 ## Migration Guides
 
 <details>
-<summary>6.4.0</summary>
+<summary>7.0.0</summary>
+
+### Update the app:
+
+The app and the server need the same major version. Apps with version 6 report that this server is incompatible, so
+everyone who uses your server needs version 7 of the app.
+
+### Change the docker image
+
+Change the image tag from `ghcr.io/flavormate/flavormate-server:6` to `ghcr.io/flavormate/flavormate-server:7`
 
 ### Imports from your own network:
 

@@ -1,8 +1,8 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.migrations
 
-import db.migration.V6_3_4_005__protect_short_links
-import db.migration.V6_3_4_007__detect_changed_secrets
+import db.migration.V7_0_0_005__protect_short_links
+import db.migration.V7_0_0_007__detect_changed_secrets
 import de.flavormate.configuration.properties.FlavorMateProperties
 import de.flavormate.core.encryption.services.EncryptionService
 import de.flavormate.utils.JwtUtils
@@ -47,7 +47,7 @@ class MigrationTest {
              ('3', 'unknown', '/v3/some/path');
       """,
     ) {
-      V6_3_4_005__protect_short_links().migrate(this, encryptionService)
+      V7_0_0_005__protect_short_links().migrate(this, encryptionService)
 
       val row = query("SELECT * FROM v3__ext__url_shortener").single()
       assertThat(row["id"]).isEqualTo("1")
@@ -80,7 +80,7 @@ class MigrationTest {
              ('5', 'p1', 'ben', 'a1', '2026-03-01');
       """,
     ) {
-      runScript("V6.3.4_004__one_account_per_oidc_login.sql")
+      runScript("V7.0.0_004__one_account_per_oidc_login.sql")
 
       assertThat(query("SELECT id FROM v3__ext__auth__oidc_mapping").map { it["id"] })
         .containsExactlyInAnyOrder("2", "4", "5")
@@ -108,7 +108,7 @@ class MigrationTest {
       VALUES ('1', '${encryptCbc("/old")}'), ('2', '$current'), ('3', 'unreadable');
       """,
     ) {
-      V6_3_4_007__detect_changed_secrets().migrate(this, properties)
+      V7_0_0_007__detect_changed_secrets().migrate(this, properties)
 
       val secrets =
         query("SELECT * FROM v3__ext__auth__oidc_provider ORDER BY id").map { it["client_secret"] }
@@ -130,7 +130,7 @@ class MigrationTest {
       INSERT INTO v3__account VALUES ('1'), ('2');
       """,
     ) {
-      runScript("V6.3.4_006__reset_first_login.sql")
+      runScript("V7.0.0_006__reset_first_login.sql")
 
       assertThat(query("SELECT * FROM v3__account").map { it["first_login"] }).containsOnly("f")
     }

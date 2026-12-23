@@ -23,7 +23,7 @@ import org.flywaydb.core.api.migration.Context
  * Values of another encryption key cannot be read and were useless before. Client secrets are
  * removed, because the server saves them again from its configuration. Short links are deleted.
  */
-class V6_3_4_007__detect_changed_secrets : BaseJavaMigration() {
+class V7_0_0_007__detect_changed_secrets : BaseJavaMigration() {
   override fun migrate(context: Context) {
     val properties =
       ConfigProvider.getConfig()

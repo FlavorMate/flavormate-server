@@ -19,6 +19,11 @@
         Replace `flavormate-server.jar` with the one from the
         [new release](https://github.com/FlavorMate/flavormate-server/releases) and restart the server.
 
+!!! warning "The app needs the same major version"
+
+    An app with version 6 reports that a server with version 7 is incompatible, and the other way round. Tell the people who
+    use your server before you install a new major version.
+
 The server updates the database by itself on startup. You can skip versions, for example go from 3.0 directly to the newest
 one. Add the variables of all skipped versions first.
 

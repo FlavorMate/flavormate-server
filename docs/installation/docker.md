@@ -1,7 +1,7 @@
 # Docker
 
 The image is published for `linux/amd64` and `linux/arm64` as `ghcr.io/flavormate/flavormate-server`. Tags follow the
-release version: `6` is the latest 6.x release, `6.3` the latest 6.3.x release and `6.3.2` one exact release. Avoid
+release version: `7` is the latest 7.x release, `7.0` the latest 7.0.x release and `7.0.0` one exact release. Avoid
 `latest`, because it also installs new major versions without asking.
 
 ## 1. Create the folders
@@ -66,7 +66,7 @@ Fill in `FLAVORMATE_DB_ENCRYPTION_KEY` with the output of `openssl rand -base64 
 ```yaml title="docker-compose.yaml"
 services:
   backend:
-    image: ghcr.io/flavormate/flavormate-server:6
+    image: ghcr.io/flavormate/flavormate-server:7
     env_file: .env
     ports:
       - "8080:8080"

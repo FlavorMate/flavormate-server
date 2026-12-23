@@ -1,6 +1,6 @@
 services:
   backend:
-    image: ghcr.io/flavormate/flavormate-server:6
+    image: ghcr.io/flavormate/flavormate-server:7
     container_name: flavormate_backend
     env_file: .env
     volumes:

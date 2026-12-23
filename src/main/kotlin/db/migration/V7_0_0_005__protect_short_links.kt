@@ -19,7 +19,7 @@ import org.flywaydb.core.api.migration.Context
  * Not written in SQL, because the database does not know the encryption key. Migrations run before
  * the beans are available.
  */
-class V6_3_4_005__protect_short_links : BaseJavaMigration() {
+class V7_0_0_005__protect_short_links : BaseJavaMigration() {
   override fun migrate(context: Context) {
     val properties =
       ConfigProvider.getConfig()
