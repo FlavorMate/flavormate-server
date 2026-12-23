@@ -75,6 +75,27 @@ class RecipeImageTest {
   }
 
   @Test
+  fun `an upload returns the new image`() {
+    val draftId = createDraft(token)
+    uploadDraftImage(token, draftId)
+
+    val image =
+      givenToken(token)
+        .multiPart("file", TestImages.create())
+        .post("/v3/recipe-drafts/$draftId/files")
+        .then()
+        .statusCode(200)
+        .extract()
+        .jsonPath()
+
+    // The same object as in the draft
+    assertThat(image.getMap<String, Any>(""))
+      .isEqualTo(getDraft(token, draftId).getMap<String, Any>("files[1]"))
+    assertThat(image.getInt("index")).isEqualTo(1)
+    givenToken(token).get("${image.getString("path")}?resolution=W640").then().statusCode(200)
+  }
+
+  @Test
   fun `files that are not an image are rejected`() {
     val draftId = createDraft(token)
 

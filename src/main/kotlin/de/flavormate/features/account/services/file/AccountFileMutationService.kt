@@ -4,6 +4,8 @@ package de.flavormate.features.account.services.file
 import de.flavormate.exceptions.FForbiddenException
 import de.flavormate.exceptions.FNotFoundException
 import de.flavormate.features.account.dao.models.AccountFileEntity
+import de.flavormate.features.account.dtos.mappers.AccountFileDtoMapper
+import de.flavormate.features.account.dtos.models.AccountFileDto
 import de.flavormate.features.account.repositories.AccountFileRepository
 import de.flavormate.features.account.repositories.AccountRepository
 import de.flavormate.shared.enums.FilePath
@@ -50,7 +52,7 @@ class AccountFileMutationService(
   fun createAccountsIdFile(
     file: File,
     id: String,
-  ) {
+  ): AccountFileDto {
     transactionService.initialize()
 
     val account =
@@ -81,5 +83,7 @@ class AccountFileMutationService(
     val outputDir = fileService.createPath(prefix = FilePath.AccountAvatar, uuid = avatarEntity.id)
 
     ImageUtils.createPlaneImage(inputFile = inputFile, outputDir = outputDir)
+
+    return AccountFileDtoMapper.mapNotNullBasic(avatarEntity)
   }
 }

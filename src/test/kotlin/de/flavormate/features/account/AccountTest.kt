@@ -250,12 +250,18 @@ class AccountTest {
   }
 
   private fun uploadAvatar(): String {
-    givenToken(token)
-      .multiPart("file", TestImages.create())
-      .post("/v3/accounts/${account.id}/avatar")
-      .then()
-      .statusCode(204)
-    return getJson(token, "/v3/accounts/self").getString("avatar.id")
+    val avatar =
+      givenToken(token)
+        .multiPart("file", TestImages.create())
+        .post("/v3/accounts/${account.id}/avatar")
+        .then()
+        .statusCode(200)
+        .extract()
+        .jsonPath()
+        .getMap<String, Any>("")
+    // The same object as in the account
+    assertThat(avatar).isEqualTo(getJson(token, "/v3/accounts/self").getMap<String, Any>("avatar"))
+    return avatar["id"] as String
   }
 
   @Test

@@ -36,6 +36,7 @@ same has to accept 7 once it has made the required changes.
 | [Shared recipes](models.md#share-links-and-tokens) | `GET /v3/share/{token}/{id}/in-app` contained the owner like any other recipe | `ownedBy` contains only `displayName` | Do not require `id` and `username` there |
 | [Publishing](recipes.md#somebody-else-changed-it) | `POST /v3/recipe-drafts/{id}` and `POST /v3/story-drafts/{id}` replaced changes that somebody else had published since the draft was created | `409`, and the draft is kept. `?force=true` publishes anyway | Ask whether to publish anyway or to delete the draft |
 | Recipes in books | `GET /v3/recipes/{recipeId}/book/{bookId}` | Removed, because it also answered for private books | Use `GET /v3/books/{bookId}/recipes/{recipeId}` |
+| [Uploads](recipes.md#cover-and-order-of-the-images) | `POST /v3/recipe-drafts/{id}/files` and `POST /v3/accounts/{id}/avatar` answered `204` | `200` and the new image as JSON | Accept `200`. Loading the draft or account again to get the ID is not needed anymore |
 | Ratings | Any number was accepted, and reading needed no login | A whole number from 1 to 5, otherwise `400`. Everything needs an access token | Do not send half stars |
 
 ### Stricter answers
