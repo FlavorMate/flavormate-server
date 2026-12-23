@@ -3,7 +3,8 @@
 The app and the server talk over a REST API. All paths start with `/v3`, for example
 `https://flavormate.example.com/v3/recipes`. Requests and responses are JSON unless stated otherwise.
 
-New to the API? [First steps](first-steps.md) creates a recipe with a few commands.
+New to the API? [First steps](first-steps.md) creates a recipe with a few commands. Already have a client? The
+[changelog](changelog.md) lists what changed in each version.
 
 Three endpoints need no login and are useful for checking a server:
 

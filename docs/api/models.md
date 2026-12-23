@@ -197,6 +197,12 @@ is no such account.
 `GET /v3/auth/sessions` returns one entry per login with `id`, `createdAt`, `lastModifiedAt` (the last renewal),
 `expiresAt`, `revoked` and `userAgent`.
 
+The claim `sid` of an access token is the `id` of its session. A client can use it to mark the current session in the list.
+
+!!! note "Older servers"
+
+    Up to version 6.3.3, access tokens have no `sid`. The sessions contain `tokenHash` instead, the hash of the refresh token.
+
 ## Share links and tokens
 
 `POST /v3/share/{id}` returns a short link as plain text, for example `https://flavormate.example.com/s/4_Wf7LQ`. It

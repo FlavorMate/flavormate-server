@@ -4,13 +4,15 @@ GitHub Actions builds and publishes a release when a tag that starts with `v` is
 
 ## Before the release
 
-1. Set `version` in `build.gradle.kts`. The server reports this number at `/v3/version`.
-2. Name [migrations](data-model.md#change-the-database) after the version, for example `V6.4.0_001__add_source.sql`.
+1. Set `version` in `build.gradle.kts`. The server reports this number at `/v3/version`. If existing clients can fail with
+   the new version, raise the **major** version: the app refuses servers with another one, so it needs a release, too.
+2. Name [migrations](data-model.md#change-the-database) after the version, for example `V7.1.0_001__add_source.sql`.
 3. Add new or changed environment variables to the migration guide and the tables in the `README.md` and to
    [Environment variables](../configuration/environment.md). [Upgrading](../administration/upgrading.md) sends admins to the
    migration guide.
-4. Check that the tests of the last push to `dev` have passed.
-5. Merge `dev` into `main` with a pull request. This also publishes the documentation if it changed.
+4. Check that the [changelog](../api/changelog.md) has a section for the version, with everything clients have to change.
+5. Check that the tests of the last push to `dev` have passed.
+6. Merge `dev` into `main` with a pull request. This also publishes the documentation if it changed.
 
 !!! warning "The release does not run the tests"
 
@@ -22,17 +24,17 @@ Tag the merge commit on `main`. The tag has to match the version in `build.gradl
 
 ```bash
 git switch main && git pull
-git tag v6.4.0
-git push origin v6.4.0
+git tag v7.1.0
+git push origin v7.1.0
 ```
 
 The workflow then
 
 - builds `flavormate-server.jar` and attaches it to a new GitHub release with generated notes,
 - builds the Docker image for `linux/amd64` and `linux/arm64`,
-- tags the image with `6.4.0`, `6.4`, `6` and `latest`.
+- tags the image with `7.1.0`, `7.1`, `7` and `latest`.
 
-Servers that use the tag `6` receive the version with their next `docker compose pull`. If it adds a **required** variable,
+Servers that use the tag `7` receive the version with their next `docker compose pull`. If it adds a **required** variable,
 they do not start anymore until their admin sets it. Avoid that within a major version.
 
 ## Workflows

@@ -1,0 +1,75 @@
+# Changelog
+
+What changed in the API, for everyone who develops a client. The newest version is at the top.
+
+To catch up, find the last version your client was made for and read everything above it. For each version, **Required
+changes** come first: without them, a client can fail. `GET /v3/version` returns the version of a server.
+
+Changes for people who run a server, such as new environment variables, are in the
+[migration guides](https://github.com/FlavorMate/flavormate-server#migration-guides). Versions before 7.0.0 are only
+listed under [Releases](https://github.com/FlavorMate/flavormate-server/releases).
+
+## 7.0.0
+
+Compared with 6.3.3. No path was removed or renamed, they still start with `/v3`.
+
+The app compares its major version with the one of the server and refuses to connect if they differ. A client that does the
+same has to accept 7 once it has made the required changes.
+
+### Required changes
+
+| Area | Before | Now | What to do |
+|------|--------|-----|------------|
+| [Sessions](models.md#sessions) | `GET /v3/auth/sessions` contained `tokenHash` | The field is gone | Do not require it. To find the current session, compare the claim `sid` of the access token with the `id` of the session |
+| [Login](index.md#authentication) | `404` for an unknown username, `401` for a wrong password | `401` with the same message for both | Show one message for both. The same applies to linking an identity provider with `POST /v3/oidc2/link` |
+| [Password reset](models.md#account) | `PUT /v3/recovery/password/reset` returned `false` for an unknown address | Always `true` | Say that a mail was sent *if* there is an account |
+| [Passwords](../administration/accounts.md#passwords-and-sessions) | Any password was accepted | `400` if it does not meet the requirements. Applies to registrations, password changes and accounts created or changed by admins | Check the requirements in the form, or show `message` |
+| [Password change](models.md#account) | Other devices stayed logged in | All other sessions of the account end | Expect `401` when renewing the token, and ask for a new login |
+| [Live updates](live-updates.md#what-a-client-has-to-handle) | Connections stayed open after the token had expired | The server closes them with code `1008` | Renew the token and connect again. If the book is gone or private, do not connect again |
+| Ratings | Any number was accepted, and reading needed no login | A whole number from 1 to 5, otherwise `400`. Everything needs an access token | Do not send half stars |
+
+### Stricter answers
+
+These requests had an unexpected result before, often a `500`. Clients that send correct requests are not affected.
+
+- **`400` for missing or invalid parameters:** an unsupported `language`, a negative `page`, an empty `query` or `filter`,
+  a missing `resolution`, and a missing `diet` for random recipes.
+- **`400` for wrong JSON:** the body has the [usual form](index.md#errors), and `message` contains the path of the field.
+- **`400` for uploads** that are not an image, and for publishing an incomplete draft. `message` lists what is missing.
+- **`400` for invalid email addresses, `409` for used ones**, also when changing the address of an account.
+- **`403` for publishing** changes to a recipe that was transferred to somebody else in the meantime.
+- **`404` for unknown plugins** of the import and export, and for `/v3/story-drafts` while stories are
+  [turned off](../configuration/features.md).
+- **`404` for images** that are requested through a recipe they do not belong to.
+- **Identity providers:** `400` if the provider rejects the code, `403` if a token of the server itself is sent instead of
+  the ID token, and `409` if the login is already linked to another account.
+- **Live updates** accept only access tokens. If an account cannot see a book, the connection is rejected with `403` or `404`
+  instead of being opened and closed.
+- **`GET /q/info`** needs the access token of an admin.
+
+### New possibilities
+
+- **Drafts:** new groups and rows are saved with all their fields. A second request for the amount, unit or rows of a new
+  group is not needed anymore. See [Partial updates](recipes.md#partial-updates).
+- **Recipes** contain all images instead of 8, from the oldest to the newest. Groups, ingredients and instructions are sorted
+  by `index`, also in drafts.
+- **Books:** `Updated` is also sent when a book is renamed, shown, hidden or deleted, and everyone who can see a book can
+  connect to it. The owner can list the subscribers of a private book, too.
+- **Sorting** works for the results of the recipe search and for category groups.
+- **Exports** have their name in the usual header `Content-Disposition`. The header `filename` stays.
+
+### Changed behavior
+
+Nothing to do, but good to know:
+
+- **Live updates arrive after the change was saved.** A client can load the content at once and does not have to wait.
+- **Every account has its own draft** of a recipe or story. Before, an admin and the owner shared one. A new recipe belongs to
+  the owner of the draft, even if an admin publishes it.
+- **Upper and lower case do not matter** in usernames and email addresses.
+- **`firstLogin`** becomes `false` when the token is renewed or the account logs in again. Before, it was always `true`.
+- **Searches** take `%` and `_` literally.
+- **Tags** with the same name are merged at night, so the ID of a tag can disappear.
+- **Photos** are turned the right way up.
+- **Registering again** with the same username or email address is possible once the verification link has expired.
+- **Imports** leave out images that are broken or too large, and import the rest of the recipe. **Exports** list recipes that
+  failed in a file `errors.txt` in the ZIP file. See [Import and export](../usage/import-export.md).

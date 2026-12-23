@@ -13,7 +13,9 @@ import de.flavormate.testing.toTokens
 import io.quarkus.narayana.jta.QuarkusTransaction
 import io.quarkus.test.junit.QuarkusTest
 import io.restassured.RestAssured.given
+import io.restassured.path.json.JsonPath
 import jakarta.inject.Inject
+import java.util.Base64
 import org.assertj.core.api.Assertions.assertThat
 import org.hamcrest.Matchers.equalTo
 import org.junit.jupiter.api.Test
@@ -219,6 +221,31 @@ class AuthControllerTest {
         .path<Map<String, Any?>>("data[0]")
 
     assertThat(session).containsKey("id").doesNotContainKey("tokenHash")
+  }
+
+  @Test
+  fun `access tokens name their session`() {
+    val account = accounts.create()
+    login(account)
+    val tokens = login(account)
+    val renewed = givenToken(tokens.refresh).post("/v3/auth/refresh").then().extract().toTokens()
+
+    val sessions =
+      givenToken(renewed.access)
+        .get("/v3/auth/sessions?orderBy=CreatedOn")
+        .then()
+        .extract()
+        .path<List<String>>("data.id")
+
+    // The second login is the current session, also after it was renewed
+    assertThat(sessions).hasSize(2)
+    assertThat(listOf(tokens, renewed).map { getSessionId(it.access) })
+      .containsOnly(sessions.last())
+  }
+
+  private fun getSessionId(token: String): String {
+    val payload = Base64.getUrlDecoder().decode(token.split(".")[1])
+    return JsonPath(payload.decodeToString()).getString("sid")
   }
 
   @Test

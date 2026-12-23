@@ -51,6 +51,7 @@ nav = [
     "api/models.md",
     "api/live-updates.md",
     "api/identity-providers.md",
+    "api/changelog.md",
   ] },
   { "Development" = [
     "development/setup.md",
