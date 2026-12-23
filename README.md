@@ -46,6 +46,11 @@ server with version 6. Files of older servers can still be imported.
 The server no longer stores enlarged versions of small images. On its first start it removes the existing ones, which can free
 a lot of disk space. If you want to go back to version 6, restore the images from your backup together with the database.
 
+### Health check:
+
+The Docker image now checks by itself whether the server and its database work. Remove the `healthcheck` of the backend from
+your `docker-compose.yaml`, because it replaces the new one and does not notice a missing database.
+
 ### Environment Changes:
 
 The following properties have been added:

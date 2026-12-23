@@ -75,11 +75,6 @@ services:
       - ./data/backend/privateKey.pem:/opt/app/privateKey.pem:ro
       - ./data/files:/opt/files
     restart: unless-stopped
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8080/v3/version"]
-      interval: 30s
-      timeout: 5s
-      retries: 5
     depends_on:
       postgresql:
         condition: service_healthy
@@ -112,7 +107,8 @@ docker compose up -d
 curl http://localhost:8080/v3/version
 ```
 
-The second command prints the server version once the server is up. The first start creates the database tables and the
+The second command prints the server version once the server is up. `docker compose ps` shows the backend as `healthy` when
+it can also reach the database, see [Monitoring](../administration/monitoring.md). The first start creates the database tables and the
 admin account from your `.env` file.
 
 For access from outside your network, put a [reverse proxy](reverse-proxy.md) with HTTPS in front of port 8080 and set

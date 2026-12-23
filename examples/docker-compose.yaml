@@ -8,11 +8,6 @@ services:
       - ./data/backend/privateKey.pem:/opt/app/privateKey.pem
       - ./data/files:/opt/files
     restart: always
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8080/v3/version"]
-      interval: 30s
-      timeout: 5s
-      retries: 5
     networks:
       - flavormate
     depends_on:

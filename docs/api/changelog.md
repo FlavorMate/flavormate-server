@@ -84,6 +84,7 @@ These requests had an unexpected result before, often a `500`. Clients that send
 - **Roles:** admins can give and take away `Admin`, `Import` and `Export` with `PUT` and
   `DELETE /v3/admin/account/{id}/roles/{role}`. Accounts without `Import` or `Export` exist from now on, so hide these functions if
   `roles` of `GET /v3/accounts/self` does not contain them. The access token has to be renewed after a change.
+- **Health check:** `GET /q/health` answers `200` if the server and its database work, otherwise `503`.
 - **Books:** `Updated` is also sent when a book is renamed, shown, hidden or deleted, and everyone who can see a book can
   connect to it. The owner can list the subscribers of a private book, too.
 - **Sorting** works for the results of the recipe search and for category groups.
