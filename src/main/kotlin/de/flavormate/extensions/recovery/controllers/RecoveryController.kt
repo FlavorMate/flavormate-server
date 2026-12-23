@@ -1,6 +1,7 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.extensions.recovery.controllers
 
+import de.flavormate.extensions.recovery.dtos.PasswordResetForm
 import de.flavormate.extensions.recovery.services.RecoveryService
 import de.flavormate.features.role.enums.RoleTypes
 import io.quarkus.arc.lookup.LookupIfProperty
@@ -35,12 +36,14 @@ class RecoveryController(
    * given email, generating a reset token, creating a shortened URL for the reset link, and sending
    * a password recovery email to the user.
    *
-   * @param email The email address of the user requesting the password reset. Must correspond to an
-   *   existing account in the system.
+   * @param form The email address of the user requesting the password reset.
    */
   @PUT
+  @Consumes(MediaType.APPLICATION_JSON)
   @Path("/password/reset")
-  fun requestPasswordReset(email: String) = service.requestPasswordReset(email)
+  fun requestPasswordReset(
+    @NotNull form: PasswordResetForm,
+  ) = service.requestPasswordReset(form.email.trim())
 
   /**
    * Displays the password reset page.

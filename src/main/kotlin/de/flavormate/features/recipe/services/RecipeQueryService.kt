@@ -121,14 +121,4 @@ class RecipeQueryService(
       mapper = RecipeFileDtoPreviewMapper::mapNotNullBasic,
     )
   }
-
-  fun getRecipesIdIsInBook(
-    recipeId: String,
-    bookId: String,
-  ): Boolean {
-    val recipe =
-      repository.findById(recipeId) ?: throw FNotFoundException(message = "Recipe not found")
-
-    return recipe.books.any { it.id == bookId }
-  }
 }

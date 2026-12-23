@@ -25,6 +25,7 @@ recipes.zip
 
 ```json
 {
+  "version": 2,
   "language": "en",
   "label": "Pancakes",
   "description": "Thin ones.",
@@ -39,8 +40,8 @@ recipes.zip
       "index": 0,
       "label": "Dough",
       "ingredients": [
-        { "index": 0, "label": "500 gram flour", "nutrition": { "energyKcal": 340 } },
-        { "index": 1, "label": "2 eggs" }
+        { "index": 0, "amount": 500, "unit": "gram", "label": "flour", "nutrition": { "energyKcal": 1700 } },
+        { "index": 1, "amount": 2, "label": "eggs" }
       ]
     }
   ],
@@ -61,7 +62,8 @@ recipes.zip
 
 | Field                              | Required | Value                                                                               |
 |------------------------------------|----------|-------------------------------------------------------------------------------------|
-| `language`                         | Yes      | `de` or `en`. Decides how units and numbers are read                                |
+| `version`                          | -        | Always `2`. Without it, the file is read like [version 1](#versions)                |
+| `language`                         | Yes      | `de` or `en`. Units are searched in this language first                             |
 | `label`                            | Yes      | Name of the recipe                                                                  |
 | `course`                           | Yes      | `Appetizer`, `MainDish`, `Dessert`, `SideDish`, `Bakery` or `Drink`                 |
 | `diet`                             | Yes      | `Meat`, `Fish`, `Vegetarian` or `Vegan`                                             |
@@ -74,11 +76,25 @@ recipes.zip
 | `description`, `url`               | -        | Text and address of the original recipe                                             |
 
 - Every group, ingredient and instruction needs an `index`, which decides the order.
-- Ingredients are **plain text** with amount, unit and name. See [Ingredients](import-export.md#ingredients) for how they
-  are read.
+- An ingredient needs a `label`, its name. `amount` is a number and not negative, `unit` the name of a unit in any language,
+  such as `gram`, `g` or `Esslöffel`. Both are optional. A unit the server does not know becomes part of the name.
 - `nutrition` is optional and takes the [same fields as the API](../api/models.md#recipe). With an `openFoodFactsId` the
   values are per 100 gram, otherwise they belong to the whole amount of the ingredient.
 - Unknown fields are ignored.
+
+## Versions
+
+| `version` | Written by           | Ingredients                                                                       |
+|-----------|----------------------|-----------------------------------------------------------------------------------|
+| Missing   | Server 6 and older   | `label` is plain text such as `500 gram flour`, see [Ingredients](import-export.md#ingredients) for how it is read |
+| `2`       | Server 7             | `amount`, `unit` and `label` are separate                                         |
+
+The server reads both. A file with a higher version was made by a newer server and is rejected with `400`.
+
+!!! warning "Not for servers with version 6"
+
+    Older servers ignore `version`, `amount` and `unit`. They import such a file without an error, but the amounts are
+    missing.
 
 ## If the import fails
 

@@ -98,7 +98,9 @@ All of these are `false` by default. [Optional features](features.md) explains w
 
 ## Mail
 
-Needed for [registration and password recovery](features.md). For a mail server with its own certificate authority, see
+Needed for [registration and password recovery](features.md). If one of them is on, the server also tells users about a
+[changed email address](../administration/accounts.md#passwords-and-sessions). For a mail server with its own certificate
+authority, see
 [Private certificates](certificates.md).
 
 | Variable                      | Default     | Description                                                |

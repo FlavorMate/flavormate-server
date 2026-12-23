@@ -41,8 +41,8 @@ class RecipeCronTest {
     val drafts = List(2) { createDraft(token) }
     val servings = inTransaction { recipes.map { recipeRepository.findById(it)!!.serving.id } }
     val draftServings = inTransaction { drafts.map { draftRepository.findById(it)!!.serving.id } }
-    givenToken(token).delete("/v3/recipes/${recipes[0]}").then().statusCode(200)
-    givenToken(token).delete("/v3/recipe-drafts/${drafts[0]}").then().statusCode(200)
+    givenToken(token).delete("/v3/recipes/${recipes[0]}").then().statusCode(204)
+    givenToken(token).delete("/v3/recipe-drafts/${drafts[0]}").then().statusCode(204)
 
     recipeCron.run()
 
@@ -66,7 +66,7 @@ class RecipeCronTest {
       }
     }
     // Also deletes the draft of the recipe
-    givenToken(token).delete("/v3/recipes/${recipes[0]}").then().statusCode(200)
+    givenToken(token).delete("/v3/recipes/${recipes[0]}").then().statusCode(204)
     givenToken(token).get("/v3/recipe-drafts/${drafts[0]}?language=en").then().statusCode(404)
 
     recipeCron.run()

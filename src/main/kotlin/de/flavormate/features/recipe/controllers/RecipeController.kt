@@ -63,13 +63,6 @@ class RecipeController(
   ) = service.deleteRecipesId(id = id)
 
   @GET
-  @Path("/{recipeId}/book/{bookId}")
-  fun getRecipesIdIsInBook(
-    @RestPath recipeId: String,
-    @RestPath bookId: String,
-  ) = service.getRecipesIdIsInBook(recipeId = recipeId, bookId = bookId)
-
-  @GET
   @Produces(MimeTypes.WEBP_MIME)
   @Path("/{id}/cover")
   fun getRecipeCover(

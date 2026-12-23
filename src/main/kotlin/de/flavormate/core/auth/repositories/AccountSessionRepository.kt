@@ -6,7 +6,7 @@ import io.quarkus.hibernate.orm.panache.kotlin.PanacheQuery
 import io.quarkus.hibernate.orm.panache.kotlin.PanacheRepositoryBase
 import io.quarkus.panache.common.Sort
 import jakarta.enterprise.context.ApplicationScoped
-import java.time.LocalDateTime
+import java.time.Instant
 
 @ApplicationScoped
 class AccountSessionRepository : PanacheRepositoryBase<SessionEntity, String> {
@@ -20,7 +20,7 @@ class AccountSessionRepository : PanacheRepositoryBase<SessionEntity, String> {
 
   fun existsByAccountId(accountId: String): Boolean = count("accountId = ?1", accountId) > 0
 
-  fun deleteAllExpired(): Long = delete("expiresAt < ?1", LocalDateTime.now())
+  fun deleteAllExpired(): Long = delete("expiresAt < ?1", Instant.now())
 
   fun findAllByOwner(
     sort: Sort,
@@ -62,9 +62,8 @@ class AccountSessionRepository : PanacheRepositoryBase<SessionEntity, String> {
   fun deleteAllSessionsButCurrent(
     accountId: String,
     tokenHash: String,
-  ): Boolean {
+  ) {
     val params = mapOf("accountId" to accountId, "tokenHash" to tokenHash)
     delete(query = "accountId = :accountId and tokenHash != :tokenHash", params = params)
-    return true
   }
 }

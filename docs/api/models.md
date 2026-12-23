@@ -7,7 +7,7 @@ The fields of the most important objects. Recipe drafts are described in
 
 - **Empty fields are left out.** A recipe without a description has no `description` field.
 - **IDs** are strings. Treat them as opaque.
-- **Dates** such as `2026-12-22T16:22:17.356862` have no time zone. They are in the time zone of the server.
+- **Dates** such as `2026-12-22T16:22:17.356862Z` are in UTC. Convert them to local time before showing them.
 - **Durations** use ISO 8601, for example `PT1H30M`. `PT0S` means that there is none.
 - **Images** are objects with `id` and `path`. Append `?resolution=...` to the path, see [Images](index.md#images).
 
@@ -17,10 +17,10 @@ What a request returns depends on its kind, unless this page says otherwise:
 |---------------------------------------------|-------------------------------------------------|
 | Creates a recipe, book, story or draft      | `200` and its ID as plain text                  |
 | Changes something                           | `204` without content                           |
-| Deletes something                           | `200` and `true` or `false` as plain text       |
+| Deletes something                           | `204` without content, `404` if it does not exist |
 | Asks a question, e.g. "is it in this book?" | `200` and `true` or `false` as plain text       |
 
-Creating and deleting accounts below `/v3/admin` answers `204` instead, and so does removing a rating.
+Creating accounts below `/v3/admin` answers `204` instead.
 
 ## Recipe
 
@@ -86,10 +86,10 @@ With an `openFoodFactsId` the values are per 100 gram, otherwise they belong to 
 | `createdOn`, `lastModifiedOn` | Dates                                             |
 | `version`                     | Increases with changes                            |
 
-- `POST /v3/books` takes `{"label": "Baking"}`. The new book is private.
+- `POST /v3/books` takes `{"label": "Baking"}`. The new book is private. `400` if the name is empty.
 - `PUT /v3/books/{id}` takes `label`, `visible` or both.
-- `PUT /v3/books/{bookId}/recipes/{recipeId}` **toggles**: it adds the recipe, or removes it if the book already contains
-  it. `PUT /v3/books/{id}/subscriber` works the same way. Ask with `GET` first if you need a certain result.
+- `PUT /v3/books/{bookId}/recipes/{recipeId}` adds a recipe and `DELETE` removes it. `PUT` and `DELETE` with
+  `/v3/books/{id}/subscriber` subscribe and unsubscribe. All of them answer `204`, also if nothing had to be changed.
 
 `GET /v3/books` returns your own and subscribed books, `GET /v3/books/own` only your own.
 [Recipes, books and stories](../usage/content.md#books) explains who can see a book.
@@ -181,16 +181,20 @@ logs in again.
 | Field                        | Description                                                                             |
 |------------------------------|-----------------------------------------------------------------------------------------|
 | `diet`                       | Preferred diet                                                                          |
-| `email`                      | New address. `400` if it is not valid, `409` if another account uses it, regardless of upper and lower case |
-| `oldPassword`, `newPassword` | Change the password. Send both, a single one is ignored. `409` if the old one is wrong, `400` if the new one does not meet the [requirements](../administration/accounts.md#passwords-and-sessions). Ends all other sessions |
+| `email`                      | New address. `400` if it is not valid, `409` if another account uses it, regardless of upper and lower case. Needs `oldPassword`, except for admins who change another account |
+| `newPassword`                | New password. Needs `oldPassword`. `400` if the new one does not meet the [requirements](../administration/accounts.md#passwords-and-sessions). Ends all other sessions |
+| `oldPassword`                | The current password. `400` if it is missing but needed, `409` if it is wrong |
+
+If the address changes, the old one gets a mail about it. This needs registration or password recovery to be
+[turned on](../configuration/features.md).
 
 `POST /v3/registration` takes `username`, `displayName`, `password` and `email` and returns `true`. It answers `409` if the
 username or email address is taken, regardless of upper and lower case, also by a registration whose verification link is
-still valid. It answers `400` if the email address is not valid or the password does not meet the
+still valid. It answers `400` if a name is empty, the email address is not valid or the password does not meet the
 [requirements](../administration/accounts.md#passwords-and-sessions).
 
-`PUT /v3/recovery/password/reset` takes the email address as plain text, not as JSON. It always answers `true`, also if there
-is no such account.
+`PUT /v3/recovery/password/reset` takes `{"email": "anna@example.com"}`. It always answers `true`, also if there is no
+such account.
 
 ## Sessions
 
@@ -214,7 +218,7 @@ flavormate://open?server=<server>&type=recipe&id=<recipe>&token=<token>
 
 With that token, a client can load the recipe without an account from
 `GET /v3/share/{token}/{id}/in-app?language=en` and its images from
-`GET /v3/share/{token}/{id}/file/{fileId}?resolution=...`.
+`GET /v3/share/{token}/{id}/file/{fileId}?resolution=...`. `ownedBy` of such a recipe contains only the `displayName`.
 
 `POST /v3/bring/{recipeId}` returns a link for Bring!, also as plain text. It is valid for 5 minutes by default.
 

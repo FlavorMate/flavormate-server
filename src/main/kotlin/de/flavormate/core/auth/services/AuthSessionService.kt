@@ -7,6 +7,7 @@ import de.flavormate.core.auth.dtos.mappers.SessionDtoSessionEntityMapper
 import de.flavormate.core.auth.dtos.models.SessionDto
 import de.flavormate.core.auth.models.TokenResponseDao
 import de.flavormate.core.auth.repositories.AccountSessionRepository
+import de.flavormate.exceptions.FNotFoundException
 import de.flavormate.exceptions.FUnauthorizedException
 import de.flavormate.features.account.dao.models.AccountEntity
 import de.flavormate.features.role.enums.RoleTypes
@@ -18,7 +19,7 @@ import de.flavormate.utils.JwtUtils
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.ws.rs.core.Context
 import jakarta.ws.rs.core.HttpHeaders
-import java.time.LocalDateTime
+import java.time.Instant
 
 /**
  * Manages logins. A session is one login on one device and stores the hash of its refresh token.
@@ -73,7 +74,7 @@ class AuthSessionService(
         accountId = account.id,
       ) ?: throw FUnauthorizedException("Invalid refresh token")
 
-    if (session.revoked || session.expiresAt.isBefore(LocalDateTime.now())) {
+    if (session.revoked || session.expiresAt.isBefore(Instant.now())) {
       throw FUnauthorizedException("Refresh token expired")
     }
 
@@ -158,17 +159,21 @@ class AuthSessionService(
     }
   }
 
-  fun deleteSession(id: String): Boolean =
-    accountSessionRepository.deleteByAccountIdAndId(
-      accountId = authorizationDetails.subject,
-      id = id,
-    )
+  fun deleteSession(id: String) {
+    val deleted =
+      accountSessionRepository.deleteByAccountIdAndId(
+        accountId = authorizationDetails.subject,
+        id = id,
+      )
 
-  fun deleteAllSessionsButCurrent(): Boolean {
+    if (!deleted) throw FNotFoundException(message = "Session not found!")
+  }
+
+  fun deleteAllSessionsButCurrent() {
     val token = authorizationDetails.token
     val hash = JwtUtils.hashJWT(token)
 
-    return accountSessionRepository.deleteAllSessionsButCurrent(
+    accountSessionRepository.deleteAllSessionsButCurrent(
       accountId = authorizationDetails.subject,
       tokenHash = hash,
     )

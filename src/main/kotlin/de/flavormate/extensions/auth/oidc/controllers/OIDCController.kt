@@ -64,5 +64,5 @@ class OIDCController(
   fun deleteLink(
     @RestPath providerId: String,
     @RestPath subject: String,
-  ): Boolean = service.deleteLink(providerId = providerId, subject = subject)
+  ) = service.deleteLink(providerId = providerId, subject = subject)
 }

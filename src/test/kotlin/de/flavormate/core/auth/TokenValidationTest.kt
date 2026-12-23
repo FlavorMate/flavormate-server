@@ -6,6 +6,7 @@ import de.flavormate.testing.IsolatedEnvironmentResource.Companion.ADMIN_PASSWOR
 import de.flavormate.testing.IsolatedEnvironmentResource.Companion.ADMIN_USERNAME
 import de.flavormate.testing.IsolatedEnvironmentResource.Companion.SERVER_URL
 import de.flavormate.testing.TestAccounts
+import de.flavormate.testing.givenJson
 import de.flavormate.testing.givenToken
 import de.flavormate.testing.login
 import de.flavormate.testing.requestLogin
@@ -74,7 +75,10 @@ class TokenValidationTest {
     val account = accounts.create()
     val adminToken = login(ADMIN_USERNAME, ADMIN_PASSWORD).access
 
-    givenToken(adminToken).put("/v3/admin/account/${account.id}/activeState").then().statusCode(204)
+    givenJson(adminToken, mapOf("enabled" to false))
+      .put("/v3/admin/account/${account.id}/activeState")
+      .then()
+      .statusCode(204)
 
     requestLogin(account.username, account.password).then().statusCode(401)
   }

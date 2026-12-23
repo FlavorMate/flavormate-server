@@ -117,7 +117,7 @@ A file with the lines `Bread`, `500 gram flour` and `2 fresh eggs` becomes a dra
 - **Read JSON with `context.objectMapper`.**
 - **Write temporary files to `workDirectory`.** The server deletes it afterwards.
 - **Pass ingredients as text**, such as `500 gram flour`. The server splits them into amount, unit and name, using
-  `language`.
+  `language`. If the format has separate fields, set `isText = false` and pass `amount` and `unit` yourself.
 - **Leave unknown values `null`.** The user completes the draft before publishing it.
 - **Use names for `categories`.** Names that do not exist are left out.
 - **`files`** are images in any format ImageMagick can read. The server converts and then deletes them.

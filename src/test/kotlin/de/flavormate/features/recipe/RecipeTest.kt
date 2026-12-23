@@ -214,7 +214,7 @@ class RecipeTest {
     givenToken(otherToken).delete("/v3/recipes/$recipeId").then().statusCode(403)
     getRecipe(token, recipeId)
 
-    givenToken(adminToken()).delete("/v3/recipes/$recipeId").then().statusCode(200)
+    givenToken(adminToken()).delete("/v3/recipes/$recipeId").then().statusCode(204)
     givenToken(token).get("/v3/recipes/$recipeId?language=en").then().statusCode(404)
   }
 
@@ -229,7 +229,7 @@ class RecipeTest {
     givenToken(token).put("/v3/books/$bookId/recipes/$recipeId").then().statusCode(204)
     val draftId = editRecipe(token, recipeId)
 
-    givenToken(token).delete("/v3/recipes/$recipeId").then().statusCode(200)
+    givenToken(token).delete("/v3/recipes/$recipeId").then().statusCode(204)
 
     givenToken(token).get("/v3/recipes/$recipeId?language=en").then().statusCode(404)
     givenToken(token).get("/v3/recipe-drafts/$draftId?language=en").then().statusCode(404)
@@ -256,7 +256,7 @@ class RecipeTest {
 
     assertThat(getRecipe(token, recipeId).getString("ownedBy.id")).isEqualTo(newOwner.id)
     givenToken(token).delete("/v3/recipes/$recipeId").then().statusCode(403)
-    givenToken(login(newOwner).access).delete("/v3/recipes/$recipeId").then().statusCode(200)
+    givenToken(login(newOwner).access).delete("/v3/recipes/$recipeId").then().statusCode(204)
   }
 
   @Test

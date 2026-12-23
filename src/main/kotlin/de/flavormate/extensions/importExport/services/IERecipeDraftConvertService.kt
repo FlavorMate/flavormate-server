@@ -124,6 +124,8 @@ class IERecipeDraftConvertService(
     group: RecipeDraftIngredientGroupEntity,
     language: String,
   ): RecipeDraftIngredientGroupItemEntity? {
+    if (!input.isText) return mapStructuredIngredient(input, group, language)
+
     val formatted =
       StringUtils.trimToNull(input.label)?.let { NumberUtils.convertExtendedFractionString(it) }
         ?: return null
@@ -147,6 +149,31 @@ class IERecipeDraftConvertService(
 
     return RecipeDraftIngredientGroupItemEntity().apply {
       this.amount = amount
+      this.unit = unit
+      this.label = label
+      this.group = group
+      this.nutrition = mapIngredientNutrition(input.nutrition)
+    }
+  }
+
+  private fun mapStructuredIngredient(
+    input: IERecipeDraftIngredientGroupItem,
+    group: RecipeDraftIngredientGroupEntity,
+    language: String,
+  ): RecipeDraftIngredientGroupItemEntity? {
+    val unitLabel = StringUtils.trimToNull(input.unit)
+    val unit = unitLabel?.let { unitLocalizedRepository.findByLabel(it, language) }
+
+    // An unknown unit must not get lost
+    val label =
+      listOfNotNull(unitLabel.takeIf { unit == null }, StringUtils.trimToNull(input.label))
+        .joinToString(" ")
+        .ifEmpty {
+          return null
+        }
+
+    return RecipeDraftIngredientGroupItemEntity().apply {
+      this.amount = input.amount
       this.unit = unit
       this.label = label
       this.group = group

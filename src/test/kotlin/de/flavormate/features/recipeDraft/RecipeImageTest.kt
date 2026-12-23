@@ -68,7 +68,7 @@ class RecipeImageTest {
     // There are no smaller versions yet, the original is sent instead
     givenToken(token).get("$path?resolution=W640").then().statusCode(200).contentType(WEBP)
 
-    assertThat(givenToken(token).delete(path).asString()).isEqualTo("true")
+    givenToken(token).delete(path).then().statusCode(204)
 
     assertThat(getDraft(token, draftId).getList<Any>("files")).isEmpty()
     assertThat(fileService.readPath(FilePath.RecipeDraft, fileId)).doesNotExist()
@@ -126,7 +126,7 @@ class RecipeImageTest {
     val draftId = editRecipe(token, recipeId)
     val draftFileId = getDraft(token, draftId).getList<String>("files.id").single()
 
-    givenToken(token).delete("/v3/recipe-drafts/$draftId/files/$draftFileId").then().statusCode(200)
+    givenToken(token).delete("/v3/recipe-drafts/$draftId/files/$draftFileId").then().statusCode(204)
     // The recipe keeps its image until the draft is published
     assertThat(fileService.original(FilePath.Recipe, fileId)).exists()
     publishDraft(token, draftId)

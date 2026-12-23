@@ -33,7 +33,7 @@ class RecipeMutationService(
   private val connections: CommonWebSocketService,
   private val coverService: CoverService,
 ) {
-  fun delete(id: String): Boolean {
+  fun delete(id: String) {
     transactionService.initialize()
 
     val recipe =
@@ -53,11 +53,9 @@ class RecipeMutationService(
       connections.sendMessage(CommonWebSocketType.NewRecipes)
     }
 
-    val deleted = recipeRepository.deleteById(id)
+    recipeRepository.deleteById(id)
 
     coverService.updateCovers()
-
-    return deleted
   }
 
   // Returns the created draft id

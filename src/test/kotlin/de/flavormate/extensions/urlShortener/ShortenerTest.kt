@@ -14,7 +14,7 @@ import io.quarkus.narayana.jta.QuarkusTransaction
 import io.quarkus.test.junit.QuarkusTest
 import io.restassured.RestAssured.given
 import jakarta.inject.Inject
-import java.time.LocalDateTime
+import java.time.Instant
 import javax.sql.DataSource
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
@@ -78,7 +78,7 @@ class ShortenerTest {
     val link = share(createRecipe(token))
     val id = getJson(token, "/v3/tokens").getString("data[0].id")
 
-    givenToken(token).delete("/v3/tokens/$id").then().statusCode(200)
+    givenToken(token).delete("/v3/tokens/$id").then().statusCode(204)
 
     follow(link).statusCode(404)
   }
@@ -90,7 +90,7 @@ class ShortenerTest {
     val valid = share(recipeId)
     val hash = JwtUtils.hashJWT(tokenOf(expired))
     QuarkusTransaction.requiringNew().run {
-      tokenRepository.findByToken(hash)!!.expiredAt = LocalDateTime.now().minusHours(1)
+      tokenRepository.findByToken(hash)!!.expiredAt = Instant.now().minusSeconds(3600)
     }
 
     tokenCron.run()
@@ -109,4 +109,9 @@ class ShortenerTest {
 
   private fun tokenOf(link: String): String =
     follow(link).extract().header("Location").substringAfter("/v3/share/").substringBefore("/")
+
+  @Test
+  fun `unknown tokens are not found`() {
+    givenToken(token).delete("/v3/tokens/unknown").then().statusCode(404)
+  }
 }

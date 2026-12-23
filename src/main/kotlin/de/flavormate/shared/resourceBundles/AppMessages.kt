@@ -82,6 +82,19 @@ interface AppMessages {
 
   fun passwordRecoveryMail_resetPassword(): String
 
+  // Email address changed - Mail
+  fun emailChangedMail_subject(): String
+
+  fun emailChangedMail_greeting(input: String): String
+
+  fun emailChangedMail_hint1(input: String): String
+
+  fun emailChangedMail_hint2(): String
+
+  fun emailChangedMail_hint3(): String
+
+  fun emailChangedMail_hint4(): String
+
   // Public Recipe
   fun recipe_prepTime(): String
 

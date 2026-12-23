@@ -44,7 +44,6 @@ See [Login with an identity provider](identity-providers.md) for the order of th
 | `GET /v3/recipes/{id}/cover`           | Cover image. Takes `resolution`                                      |
 | `GET /v3/recipes/{id}/files`           | List images                                                          |
 | `GET /v3/recipes/{id}/files/{file}`    | One image. Takes `resolution`                                        |
-| `GET /v3/recipes/{recipeId}/book/{bookId}` | Whether the recipe is in a book                                  |
 | `PUT /v3/recipes/{id}/transfer`        | Give the recipe and its images to the account in `newOwner`. Admins only |
 | `GET /v3/highlights`                   | Recipes of the day. Takes `diet`                                     |
 
@@ -78,10 +77,12 @@ See [Creating and editing recipes](recipes.md).
 | `DELETE /v3/books/{id}`                 | Delete a book                              |
 | `GET /v3/books/{id}/recipes`            | List its recipes                           |
 | `GET /v3/books/{bookId}/recipes/{recipeId}` | Whether the book contains a recipe     |
-| `PUT /v3/books/{bookId}/recipes/{recipeId}` | Add or remove a recipe                 |
+| `PUT /v3/books/{bookId}/recipes/{recipeId}` | Add a recipe                           |
+| `DELETE /v3/books/{bookId}/recipes/{recipeId}` | Remove a recipe                     |
 | `GET /v3/books/{id}/subscribers`        | List subscribers. Only for its owner and admins |
 | `GET /v3/books/{id}/subscriber`         | Whether you subscribed                     |
-| `PUT /v3/books/{id}/subscriber`         | Subscribe or unsubscribe                   |
+| `PUT /v3/books/{id}/subscriber`         | Subscribe                                  |
+| `DELETE /v3/books/{id}/subscriber`      | Unsubscribe                                |
 
 ## Categories, tags and units
 
@@ -127,9 +128,9 @@ Admins only.
 |----------------------------------------|-------------------------------------------------------------------|
 | `GET /v3/admin/accounts`               | List all accounts                                                 |
 | `POST /v3/admin/account`               | Create an account from `displayName`, `username`, `password`, `email`. The same [rules](models.md#account) as for a registration apply |
-| `PUT /v3/admin/account/{id}`           | Set a new password, which is the request body. Ends the sessions of the account. `400` if it does not meet the [requirements](../administration/accounts.md#passwords-and-sessions) |
-| `PUT /v3/admin/account/{id}/activeState` | Enable a disabled account and vice versa                        |
-| `DELETE /v3/admin/account/{id}`        | Delete an account                                                 |
+| `PUT /v3/admin/account/{id}`           | Set a new password with `{"password": "..."}`. Ends the sessions of the account. `400` if it does not meet the [requirements](../administration/accounts.md#passwords-and-sessions) |
+| `PUT /v3/admin/account/{id}/activeState` | Enable or disable an account with `{"enabled": true}` or `false`. `409` for the last admin |
+| `DELETE /v3/admin/account/{id}`        | Delete an account. `409` for the last admin                       |
 
 ## Optional features
 

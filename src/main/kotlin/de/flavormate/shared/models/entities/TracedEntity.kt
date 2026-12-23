@@ -4,7 +4,7 @@ package de.flavormate.shared.models.entities
 import jakarta.persistence.Column
 import jakarta.persistence.MappedSuperclass
 import jakarta.persistence.Version
-import java.time.LocalDateTime
+import java.time.Instant
 import org.hibernate.annotations.CreationTimestamp
 import org.hibernate.annotations.UpdateTimestamp
 
@@ -12,9 +12,7 @@ import org.hibernate.annotations.UpdateTimestamp
 open class TracedEntity : CoreEntity() {
   @Version var version: Long = 0
 
-  @CreationTimestamp @Column(name = "created_on") var createdOn: LocalDateTime = LocalDateTime.now()
+  @CreationTimestamp @Column(name = "created_on") var createdOn: Instant = Instant.now()
 
-  @UpdateTimestamp
-  @Column(name = "last_modified_on")
-  var lastModifiedOn: LocalDateTime = LocalDateTime.now()
+  @UpdateTimestamp @Column(name = "last_modified_on") var lastModifiedOn: Instant = Instant.now()
 }

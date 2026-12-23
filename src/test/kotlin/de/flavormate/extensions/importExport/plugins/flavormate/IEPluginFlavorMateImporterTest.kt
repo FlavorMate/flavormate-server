@@ -22,6 +22,7 @@ class IEPluginFlavorMateImporterTest {
     val order = listOf(2, 0, 1)
     val recipe =
       IEFlavorMateRecipe(
+        version = null,
         language = Language.EN,
         cookTime = Duration.ZERO,
         course = Course.MainDish,
@@ -36,7 +37,7 @@ class IEPluginFlavorMateImporterTest {
             IEFlavorMateRecipeIngredientGroup(
               "$group",
               group,
-              order.map { IEFlavorMateRecipeIngredientGroupItem(it, "$it", null) },
+              order.map { IEFlavorMateRecipeIngredientGroupItem(it, null, null, "$it", null) },
             )
           },
         instructionGroups =

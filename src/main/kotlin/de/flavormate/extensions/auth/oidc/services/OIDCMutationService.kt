@@ -100,12 +100,16 @@ class OIDCMutationService(
   fun deleteLink(
     providerId: String,
     subject: String,
-  ): Boolean {
+  ) {
     val self = authorizationDetails.accountRequired
-    return oidcMappingRepository.deleteByAccountIdAndProviderId(
-      accountId = self.id,
-      providerId = providerId,
-      subject = subject,
-    )
+
+    val deleted =
+      oidcMappingRepository.deleteByAccountIdAndProviderId(
+        accountId = self.id,
+        providerId = providerId,
+        subject = subject,
+      )
+
+    if (!deleted) throw FNotFoundException(message = "Link not found!")
   }
 }

@@ -86,10 +86,6 @@ class OIDCControllerTest {
       .then()
       .statusCode(200)
       .body("metadata.totalElements", equalTo(0))
-    givenToken(token)
-      .delete("/v3/oidc2/link/provider/subject")
-      .then()
-      .statusCode(200)
-      .body(equalTo("false"))
+    givenToken(token).delete("/v3/oidc2/link/provider/subject").then().statusCode(404)
   }
 }

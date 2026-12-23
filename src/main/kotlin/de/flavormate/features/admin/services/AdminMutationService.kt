@@ -3,15 +3,20 @@ package de.flavormate.features.admin.services
 
 import de.flavormate.core.auth.repositories.AccountSessionRepository
 import de.flavormate.core.auth.services.AuthSessionService
+import de.flavormate.exceptions.FConflictException
 import de.flavormate.exceptions.FForbiddenException
 import de.flavormate.exceptions.FNotFoundException
+import de.flavormate.features.account.dao.models.AccountEntity
 import de.flavormate.features.account.repositories.AccountRepository
+import de.flavormate.features.role.enums.RoleTypes
 import de.flavormate.shared.services.AccountCreateService
 import de.flavormate.shared.services.AuthorizationDetails
 import de.flavormate.shared.services.CoverService
+import de.flavormate.shared.services.LockService
 import de.flavormate.utils.ValidatorUtils
 import io.quarkus.elytron.security.common.BcryptUtil
 import jakarta.enterprise.context.RequestScoped
+import jakarta.persistence.LockModeType
 
 @RequestScoped
 class AdminMutationService(
@@ -20,6 +25,7 @@ class AdminMutationService(
   private val authorizationDetails: AuthorizationDetails,
   private val accountCreateService: AccountCreateService,
   private val coverService: CoverService,
+  private val lockService: LockService,
   private val sessionService: AuthSessionService,
 ) {
   fun setPassword(
@@ -43,9 +49,11 @@ class AdminMutationService(
     accountRepository.persist(account)
   }
 
-  fun toggleActiveState(id: String) {
-    val account =
-      accountRepository.findById(id) ?: throw FNotFoundException(message = "Account not found!")
+  fun setActiveState(
+    id: String,
+    enabled: Boolean,
+  ) {
+    val account = findAccountForUpdate(id)
 
     if (!authorizationDetails.isAdmin()) {
       throw FForbiddenException(
@@ -53,8 +61,9 @@ class AdminMutationService(
       )
     }
 
-    account.enabled = !account.enabled
+    if (!enabled) requireOtherAdmin(account)
 
+    account.enabled = enabled
     accountRepository.persist(account)
   }
 
@@ -63,11 +72,27 @@ class AdminMutationService(
       throw FForbiddenException(message = "You are not allowed to delete this account!")
     }
 
+    requireOtherAdmin(findAccountForUpdate(id))
+
     // Everything else is deleted by the database, but sessions block the deletion of their account
     accountSessionRepository.deleteByAccountId(id)
     accountRepository.deleteById(id)
-
     coverService.updateCovers()
+  }
+
+  /** Several requests at the same time have to wait for each other instead of failing. */
+  private fun findAccountForUpdate(id: String): AccountEntity =
+    accountRepository.findById(id, LockModeType.PESSIMISTIC_WRITE)
+      ?: throw FNotFoundException(message = "Account not found!")
+
+  /** The server creates an admin only if there are no accounts, so one has to remain. */
+  private fun requireOtherAdmin(account: AccountEntity) {
+    if (account.roles.none { it.role == RoleTypes.Admin }) return
+
+    lockService.lock("admins")
+    if (!accountRepository.existsActiveAdminExcept(account.id)) {
+      throw FConflictException(message = "The last admin cannot be disabled or deleted!")
+    }
   }
 
   fun createAccount(

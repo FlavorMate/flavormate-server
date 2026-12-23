@@ -6,13 +6,13 @@ import de.flavormate.features.category.dtos.models.CategoryDto
 import de.flavormate.shared.enums.Course
 import de.flavormate.shared.enums.Diet
 import java.time.Duration
-import java.time.LocalDateTime
+import java.time.Instant
 
 data class RecipeDraftDtoFull(
   override val id: String,
   override val version: Long,
-  override val createdOn: LocalDateTime,
-  override val lastModifiedOn: LocalDateTime,
+  override val createdOn: Instant,
+  override val lastModifiedOn: Instant,
   override val label: String? = null,
   override val originId: String? = null,
   val ownedBy: AccountPreviewDto,

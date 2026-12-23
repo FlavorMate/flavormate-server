@@ -39,6 +39,8 @@ class RatingsMutationService(
   }
 
   fun deleteRecipesIdRating(recipeId: String) {
+    recipeRepository.findById(recipeId) ?: throw FNotFoundException(message = "Recipe not found!")
+
     val account = authorizationDetails.accountRequired
 
     ratingRepository.deleteByAccountAndRecipe(accountId = account.id, recipeId = recipeId)

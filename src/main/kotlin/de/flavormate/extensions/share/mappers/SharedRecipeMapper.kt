@@ -16,7 +16,8 @@ import de.flavormate.shared.services.TemplateService
 import de.flavormate.utils.DurationUtils
 import de.flavormate.utils.beautify
 import java.time.Duration
-import java.time.LocalDateTime
+import java.time.Instant
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import org.apache.commons.lang3.StringUtils
@@ -103,9 +104,9 @@ class SharedRecipeMapper(
       .filter { it.id.language == templateService.locale.language }
       .firstNotNullOf { it.value }
 
-  private fun mapDateTime(input: LocalDateTime): String {
+  private fun mapDateTime(input: Instant): String {
     val formatter =
       DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT).withLocale(templateService.locale)
-    return formatter.format(input.toLocalDate())
+    return formatter.format(input.atZone(ZoneId.systemDefault()))
   }
 }

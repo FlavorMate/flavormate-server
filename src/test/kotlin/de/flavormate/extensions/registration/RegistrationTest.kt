@@ -10,7 +10,6 @@ import de.flavormate.testing.NEW_PASSWORD
 import de.flavormate.testing.TestAccounts
 import de.flavormate.testing.createRecipe
 import de.flavormate.testing.givenJson
-import de.flavormate.testing.givenToken
 import de.flavormate.testing.linkSentTo
 import de.flavormate.testing.login
 import de.flavormate.testing.requestLogin
@@ -21,7 +20,7 @@ import io.restassured.RestAssured.given
 import io.restassured.http.ContentType
 import io.restassured.response.Response
 import jakarta.inject.Inject
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.UUID
 import org.assertj.core.api.Assertions.assertThat
 import org.hamcrest.Matchers.containsString
@@ -58,7 +57,7 @@ class RegistrationTest {
     requestLogin(username, NEW_PASSWORD).then().statusCode(401)
 
     val id = accountRepository.findByUsername(username)!!.id
-    givenToken(login(ADMIN_USERNAME, ADMIN_PASSWORD).access)
+    givenJson(login(ADMIN_USERNAME, ADMIN_PASSWORD).access, mapOf("enabled" to true))
       .put("/v3/admin/account/$id/activeState")
       .then()
       .statusCode(204)
@@ -203,7 +202,7 @@ class RegistrationTest {
       QuarkusTransaction.requiringNew().call {
         tokenRepository.update(
           "expiredAt = ?1 where securedResource = ?2",
-          LocalDateTime.now().minusMinutes(1),
+          Instant.now().minusSeconds(60),
           accountId,
         )
       }
@@ -211,7 +210,7 @@ class RegistrationTest {
   }
 
   private fun enable(accountId: String) {
-    givenToken(login(ADMIN_USERNAME, ADMIN_PASSWORD).access)
+    givenJson(login(ADMIN_USERNAME, ADMIN_PASSWORD).access, mapOf("enabled" to true))
       .put("/v3/admin/account/$accountId/activeState")
       .then()
       .statusCode(204)

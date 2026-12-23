@@ -56,10 +56,10 @@ class CoverServiceTest {
     val newest = addRecipe()
     assertCovers(newest)
 
-    givenToken(token).delete("/v3/recipes/$newest").then().statusCode(200)
+    givenToken(token).delete("/v3/recipes/$newest").then().statusCode(204)
     assertCovers(older)
 
-    givenToken(token).delete("/v3/recipes/$older").then().statusCode(200)
+    givenToken(token).delete("/v3/recipes/$older").then().statusCode(204)
     assertThat(bookCover()).isNull()
   }
 
@@ -92,7 +92,7 @@ class CoverServiceTest {
 
     val removeImage = editRecipe(token, edited)
     val file = getDraft(token, removeImage).getString("files[0].id")
-    givenToken(token).delete("/v3/recipe-drafts/$removeImage/files/$file").then().statusCode(200)
+    givenToken(token).delete("/v3/recipe-drafts/$removeImage/files/$file").then().statusCode(204)
     publishDraft(token, removeImage)
     assertCovers(withImage)
   }

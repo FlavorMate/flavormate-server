@@ -107,4 +107,4 @@ These requests need a normal access token:
 
 - `GET /v3/oidc2/link` lists the links of the account with `providerId`, `providerName`, `subject`, `issuer`, `name`,
   `createdOn` and `icon`. `name` is the email address from the provider if there is one.
-- `DELETE /v3/oidc2/link/{providerId}/{subject}` removes one and returns `true`, or `false` if it does not exist.
+- `DELETE /v3/oidc2/link/{providerId}/{subject}` removes one and answers `204`, or `404` if it does not exist.

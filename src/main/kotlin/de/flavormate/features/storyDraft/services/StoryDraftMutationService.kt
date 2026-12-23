@@ -12,6 +12,7 @@ import de.flavormate.features.storyDraft.dtos.models.StoryDraftUpdateDto
 import de.flavormate.features.storyDraft.repositories.StoryDraftRepository
 import de.flavormate.features.websocket.enums.CommonWebSocketType
 import de.flavormate.features.websocket.services.CommonWebSocketService
+import de.flavormate.shared.extensions.trimToNull
 import de.flavormate.shared.services.AuthorizationDetails
 import de.flavormate.shared.services.TransactionService
 import jakarta.enterprise.context.RequestScoped
@@ -36,7 +37,7 @@ class StoryDraftMutationService(
 
   // ID
 
-  fun deleteStoryDraftsId(id: String): Boolean {
+  fun deleteStoryDraftsId(id: String) {
     val story =
       storyDraftRepository.findById(id) ?: throw FNotFoundException(message = "Story not found!")
 
@@ -44,7 +45,7 @@ class StoryDraftMutationService(
       throw FForbiddenException(message = "You are not allowed to delete this story!")
     }
 
-    return storyDraftRepository.deleteById(id)
+    storyDraftRepository.deleteById(id)
   }
 
   fun putStoryDraftsId(
@@ -59,10 +60,14 @@ class StoryDraftMutationService(
       throw FForbiddenException(message = "You are not allowed to update this story draft!")
     }
 
-    form.label?.let { entity.label = it.getOrNull() }
-    form.content?.let { entity.content = it.getOrNull() }
+    form.label?.let { entity.label = it.getOrNull().trimToNull() }
+    form.content?.let { entity.content = it.getOrNull().trimToNull() }
     form.recipe?.let {
-      val recipe = it.getOrNull()?.let { recipeId -> recipeRepository.findById(recipeId) }
+      val recipe =
+        it.getOrNull()?.let { recipeId ->
+          recipeRepository.findById(recipeId)
+            ?: throw FBadRequestException(message = "Unknown recipe: $recipeId")
+        }
 
       entity.recipe = recipe
     }
@@ -82,8 +87,8 @@ class StoryDraftMutationService(
     }
 
     val missing = buildList {
-      if (draftEntity.label == null) add("label")
-      if (draftEntity.content == null) add("content")
+      if (draftEntity.label.isNullOrBlank()) add("label")
+      if (draftEntity.content.isNullOrBlank()) add("content")
       if (draftEntity.recipe == null) add("recipe")
     }
 

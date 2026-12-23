@@ -6,6 +6,7 @@ import de.flavormate.testing.IsolatedEnvironmentResource.Companion.ADMIN_PASSWOR
 import de.flavormate.testing.IsolatedEnvironmentResource.Companion.ADMIN_USERNAME
 import de.flavormate.testing.TestAccounts
 import de.flavormate.testing.TestTokens
+import de.flavormate.testing.givenJson
 import de.flavormate.testing.givenToken
 import de.flavormate.testing.login
 import de.flavormate.testing.requestLogin
@@ -159,11 +160,17 @@ class AuthControllerTest {
     val tokens = login(account)
     val admin = login(ADMIN_USERNAME, ADMIN_PASSWORD).access
 
-    givenToken(admin).put("/v3/admin/account/${account.id}/activeState").then().statusCode(204)
+    givenJson(admin, mapOf("enabled" to false))
+      .put("/v3/admin/account/${account.id}/activeState")
+      .then()
+      .statusCode(204)
     givenToken(tokens.refresh).post("/v3/auth/refresh").then().statusCode(401)
 
     // The session itself is kept, so it works again once the account is enabled
-    givenToken(admin).put("/v3/admin/account/${account.id}/activeState").then().statusCode(204)
+    givenJson(admin, mapOf("enabled" to true))
+      .put("/v3/admin/account/${account.id}/activeState")
+      .then()
+      .statusCode(204)
     givenToken(tokens.refresh).post("/v3/auth/refresh").then().statusCode(200)
   }
 
@@ -282,8 +289,8 @@ class AuthControllerTest {
     val sessionId =
       givenToken(tokens.access).get("/v3/auth/sessions").then().extract().path<String>("data[0].id")
 
-    assertThat(deleteSession(attacker, sessionId)).isFalse()
-    assertThat(deleteSession(tokens, sessionId)).isTrue()
+    deleteSession(attacker, sessionId, expectedStatus = 404)
+    deleteSession(tokens, sessionId, expectedStatus = 204)
 
     givenToken(tokens.refresh).post("/v3/auth/refresh").then().statusCode(401)
   }
@@ -294,7 +301,7 @@ class AuthControllerTest {
     val current = login(account)
     val old = login(account)
 
-    givenToken(current.refresh).delete("/v3/auth/sessions").then().statusCode(200)
+    givenToken(current.refresh).delete("/v3/auth/sessions").then().statusCode(204)
 
     givenToken(old.refresh).post("/v3/auth/refresh").then().statusCode(401)
     givenToken(current.refresh).post("/v3/auth/refresh").then().statusCode(200)
@@ -306,12 +313,8 @@ class AuthControllerTest {
   private fun deleteSession(
     tokens: TestTokens,
     id: String,
-  ): Boolean =
-    givenToken(tokens.access)
-      .delete("/v3/auth/sessions/$id")
-      .then()
-      .statusCode(200)
-      .extract()
-      .asString()
-      .toBoolean()
+    expectedStatus: Int,
+  ) {
+    givenToken(tokens.access).delete("/v3/auth/sessions/$id").then().statusCode(expectedStatus)
+  }
 }

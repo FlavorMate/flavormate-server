@@ -5,14 +5,14 @@ import de.flavormate.features.account.dao.models.AccountEntity
 import de.flavormate.shared.models.entities.TracedEntity
 import jakarta.persistence.*
 import java.time.Duration
-import java.time.LocalDateTime
+import java.time.Instant
 
 @Entity
 @Table(name = "v3__account__session")
 class SessionEntity : TracedEntity() {
   @Column(name = "token_hash") lateinit var tokenHash: String
 
-  @Column(name = "expires_at") lateinit var expiresAt: LocalDateTime
+  @Column(name = "expires_at") lateinit var expiresAt: Instant
 
   var revoked: Boolean = false
 
@@ -38,16 +38,20 @@ class SessionEntity : TracedEntity() {
     ): SessionEntity =
       SessionEntity().apply {
         this.tokenHash = tokenHash
-        this.expiresAt = LocalDateTime.now().plus(expiresIn)
+        this.expiresAt = Instant.now().plus(expiresIn)
         this.revoked = false
         this.accountId = account.id
         this.userAgent = userAgent
       }
   }
 
-  fun update(tokenHash: String, expiresIn: Duration, userAgent: String?) {
+  fun update(
+    tokenHash: String,
+    expiresIn: Duration,
+    userAgent: String?,
+  ) {
     this.tokenHash = tokenHash
-    this.expiresAt = LocalDateTime.now().plus(expiresIn)
+    this.expiresAt = Instant.now().plus(expiresIn)
     this.userAgent = userAgent
   }
 }

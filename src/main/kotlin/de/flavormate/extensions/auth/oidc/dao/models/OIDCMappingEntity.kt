@@ -4,7 +4,7 @@ package de.flavormate.extensions.auth.oidc.dao.models
 import de.flavormate.features.account.dao.models.AccountEntity
 import io.quarkus.hibernate.orm.panache.kotlin.PanacheEntityBase
 import jakarta.persistence.*
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.*
 import org.hibernate.annotations.CreationTimestamp
 
@@ -23,7 +23,7 @@ class OIDCMappingEntity : PanacheEntityBase {
 
   var email: String? = null
 
-  @Column(name = "created_on") @CreationTimestamp var createdOn: LocalDateTime = LocalDateTime.now()
+  @Column(name = "created_on") @CreationTimestamp var createdOn: Instant = Instant.now()
 
   @ManyToOne
   @JoinColumn(

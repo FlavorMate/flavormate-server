@@ -85,7 +85,7 @@ class LiveUpdatesTest {
         "/v3/websocket/common",
         onMessage = { givenToken(token).get("/v3/recipes/$recipeId?language=en").statusCode },
       ) {
-        givenToken(token).delete("/v3/recipes/$recipeId").then().statusCode(200)
+        givenToken(token).delete("/v3/recipes/$recipeId").then().statusCode(204)
       }
 
     assertThat(message).isEqualTo("NewRecipes")
@@ -149,7 +149,7 @@ class LiveUpdatesTest {
         "/v3/websocket/book/$bookId",
         onMessage = { givenToken(subscriber).get("/v3/books/$bookId").statusCode },
       ) {
-        givenToken(token).delete("/v3/books/$bookId").then().statusCode(200)
+        givenToken(token).delete("/v3/books/$bookId").then().statusCode(204)
       }
 
     assertThat(deleted).isEqualTo("Updated" to 404)
@@ -213,7 +213,7 @@ class LiveUpdatesTest {
 
     val code =
       awaitLiveUpdatesClosed(token, "/v3/websocket/book/$bookId") {
-        givenToken(token).delete("/v3/books/$bookId").then().statusCode(200)
+        givenToken(token).delete("/v3/books/$bookId").then().statusCode(204)
       }
 
     assertThat(code).isEqualTo(1008)

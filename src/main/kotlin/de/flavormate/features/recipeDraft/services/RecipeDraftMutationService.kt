@@ -67,7 +67,7 @@ class RecipeDraftMutationService(
   private val connections: CommonWebSocketService,
   private val coverService: CoverService,
 ) {
-  fun delete(id: String): Boolean {
+  fun delete(id: String) {
     transactionService.initialize()
 
     val draft =
@@ -85,7 +85,7 @@ class RecipeDraftMutationService(
       fileDraftRepository.deleteById(file.id)
     }
 
-    return recipeDraftRepository.deleteById(id)
+    recipeDraftRepository.deleteById(id)
   }
 
   // Returns the created draft id
@@ -109,7 +109,7 @@ class RecipeDraftMutationService(
     }
 
     if (form.cookTime != null) {
-      entity.cookTime = form.cookTime
+      entity.cookTime = ValidatorUtils.requireNotNegative(form.cookTime, "cookTime")
     }
 
     if (form.course != null) {
@@ -129,11 +129,11 @@ class RecipeDraftMutationService(
     }
 
     if (form.prepTime != null) {
-      entity.prepTime = form.prepTime
+      entity.prepTime = ValidatorUtils.requireNotNegative(form.prepTime, "prepTime")
     }
 
     if (form.restTime != null) {
-      entity.restTime = form.restTime
+      entity.restTime = ValidatorUtils.requireNotNegative(form.restTime, "restTime")
     }
 
     if (form.serving != null) {
@@ -156,6 +156,10 @@ class RecipeDraftMutationService(
         form.categories.filter { !entity.categories.map { c -> c.id }.contains(it) }
 
       val addedCategories = categoryRepository.findByIdsIn(addedCategoriesIds)
+      val unknownIds = addedCategoriesIds - addedCategories.map { it.id }.toSet()
+      if (unknownIds.isNotEmpty()) {
+        throw FBadRequestException(message = "Unknown categories: ${unknownIds.joinToString(", ")}")
+      }
       addedCategories.forEach { it.recipeDrafts.add(entity) }
     }
 
@@ -176,7 +180,8 @@ class RecipeDraftMutationService(
     form: RecipeDraftServingUpdateDto,
   ) {
     if (form.amount != null) {
-      entity.serving.amount = form.amount.getOrNull()
+      entity.serving.amount =
+        ValidatorUtils.requireNotNegative(form.amount.getOrNull(), "serving.amount")
     }
 
     if (form.label != null) {
@@ -272,9 +277,15 @@ class RecipeDraftMutationService(
       },
     ) { ingredient, form ->
       form.label?.let { ingredient.label = it.getOrNull()?.trimToNull() }
-      form.amount?.let { ingredient.amount = it.getOrNull() }
+      form.amount?.let {
+        ingredient.amount = ValidatorUtils.requireNotNegative(it.getOrNull(), "amount")
+      }
       form.unit?.let {
-        ingredient.unit = it.getOrNull()?.let { id -> unitLocalizedRepository.findById(id) }
+        ingredient.unit =
+          it.getOrNull()?.let { id ->
+            unitLocalizedRepository.findById(id)
+              ?: throw FBadRequestException(message = "Unknown unit: $id")
+          }
       }
       form.nutrition?.let { updateIngredientGroupsItemNutrition(ingredient.nutrition, it) }
     }

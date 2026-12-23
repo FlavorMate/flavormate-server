@@ -2,6 +2,7 @@
 package de.flavormate.utils
 
 import de.flavormate.exceptions.FBadRequestException
+import java.time.Duration
 
 object ValidatorUtils {
   fun validateUUID4(uuid: String): Boolean =
@@ -49,6 +50,33 @@ object ValidatorUtils {
     }
 
     return address
+  }
+
+  /** Returns the text without surrounding spaces */
+  fun requireNotBlank(
+    text: String,
+    field: String,
+  ): String =
+    text.trim().ifEmpty { throw FBadRequestException(message = "$field must not be empty!") }
+
+  fun requireNotNegative(
+    number: Double?,
+    field: String,
+  ): Double? {
+    if (number != null && number < 0) {
+      throw FBadRequestException(message = "$field must not be negative!")
+    }
+    return number
+  }
+
+  fun requireNotNegative(
+    duration: Duration,
+    field: String,
+  ): Duration {
+    if (duration.isNegative) {
+      throw FBadRequestException(message = "$field must not be negative!")
+    }
+    return duration
   }
 
   /**

@@ -34,19 +34,18 @@ class BookEntity : OwnedEntity() {
   @JoinColumn(name = "cover_recipe", referencedColumnName = "id")
   var coverRecipe: RecipeEntity? = null
 
-  fun toggleSubscriber(account: AccountEntity) {
-    val accountFound = subscriber.removeIf { it.id == account.id }
-    if (!accountFound) {
-      subscriber.add(account)
-    }
+  /** Whether something has changed. The same applies to the following functions. */
+  fun addSubscriber(account: AccountEntity): Boolean =
+    subscriber.none { it.id == account.id } && subscriber.add(account)
+
+  fun removeSubscriber(account: AccountEntity): Boolean = subscriber.removeIf {
+    it.id == account.id
   }
 
-  fun toggleRecipe(recipe: RecipeEntity) {
-    val recipeFound = recipes.removeIf { it.id == recipe.id }
-    if (!recipeFound) {
-      recipes.add(recipe)
-    }
-  }
+  fun addRecipe(recipe: RecipeEntity): Boolean =
+    recipes.none { it.id == recipe.id } && recipes.add(recipe)
+
+  fun removeRecipe(recipe: RecipeEntity): Boolean = recipes.removeIf { it.id == recipe.id }
 
   override fun hashCode(): Int = Objects.hash(id, label, visible)
 

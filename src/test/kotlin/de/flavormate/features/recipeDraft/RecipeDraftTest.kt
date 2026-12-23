@@ -28,6 +28,7 @@ import io.restassured.path.json.JsonPath
 import jakarta.inject.Inject
 import java.time.Duration
 import org.assertj.core.api.Assertions.assertThat
+import org.hamcrest.Matchers.containsString
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
@@ -319,7 +320,7 @@ class RecipeDraftTest {
     val id = createDraft(token)
     updateDraft(token, id, "categories" to listOf(CATEGORY_CAKES))
 
-    givenToken(token).delete("/v3/recipe-drafts/$id").then().statusCode(200)
+    givenToken(token).delete("/v3/recipe-drafts/$id").then().statusCode(204)
 
     givenToken(token).get("/v3/recipe-drafts/$id?language=en").then().statusCode(404)
   }
@@ -583,5 +584,48 @@ class RecipeDraftTest {
         TestIngredient("Flour", 500.0, UNIT_GRAM_EN, mapOf("energyKcal" to 340.0, "fat" to 1.5)),
         TestIngredient("Salt"),
       )
+  }
+
+  @Test
+  fun `unknown categories and units are rejected`() {
+    val id = createDraft(token)
+    val ingredient = mapOf("id" to newId(), "label" to "Salt", "unit" to "unknown")
+
+    for (form in
+      listOf(
+        mapOf("categories" to listOf(CATEGORY_CAKES, "unknown")),
+        mapOf(
+          "ingredientGroups" to listOf(mapOf("id" to newId(), "ingredients" to listOf(ingredient))),
+        ),
+      )) {
+      givenJson(token, form)
+        .put("/v3/recipe-drafts/$id")
+        .then()
+        .statusCode(400)
+        .body("message", containsString("unknown"))
+    }
+
+    assertThat(getDraft(token, id).getList<Any>("categories")).isEmpty()
+    assertThat(getDraft(token, id).getList<Any>("ingredientGroups")).isEmpty()
+  }
+
+  @Test
+  fun `negative values are rejected`() {
+    val id = createDraft(token)
+    val ingredient = mapOf("id" to newId(), "label" to "Salt", "amount" to -1)
+
+    for (form in
+      listOf(
+        mapOf("prepTime" to "-PT5M"),
+        mapOf("cookTime" to "-PT5M"),
+        mapOf("restTime" to "-PT5M"),
+        mapOf("serving" to mapOf("amount" to -3)),
+        mapOf(
+          "ingredientGroups" to listOf(mapOf("id" to newId(), "ingredients" to listOf(ingredient))),
+        ),
+      )) {
+      givenJson(token, form).put("/v3/recipe-drafts/$id").then().statusCode(400)
+    }
+    updateDraft(token, id, "prepTime" to "PT0S", "serving" to mapOf("amount" to 0))
   }
 }

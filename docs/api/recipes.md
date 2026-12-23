@@ -75,8 +75,8 @@ Both are lists of groups, and each group contains its rows:
 | `delete`      | Everywhere                  | `true` deletes the group or row                                     |
 | `ingredients` | `ingredientGroups`          | The ingredients of the group                                        |
 | `instructions` | `instructionGroups`        | The instructions of the group                                       |
-| `amount`      | Ingredients                 | A number                                                            |
-| `unit`        | Ingredients                 | ID of a unit from `GET /v3/units`                                   |
+| `amount`      | Ingredients                 | A number, not negative                                              |
+| `unit`        | Ingredients                 | ID of a unit from `GET /v3/units`. `400` if it is unknown           |
 | `nutrition`   | Ingredients                 | `openFoodFactsId` or the values themselves, e.g. `energyKcal` and `fat` |
 
 Send only the groups and rows that change. All others stay as they are. `label`, `amount` and `unit` are cleared with

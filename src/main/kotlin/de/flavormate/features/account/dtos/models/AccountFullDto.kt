@@ -2,7 +2,7 @@
 package de.flavormate.features.account.dtos.models
 
 import de.flavormate.shared.enums.Diet
-import java.time.LocalDateTime
+import java.time.Instant
 
 data class AccountFullDto(
   override val id: String,
@@ -14,7 +14,7 @@ data class AccountFullDto(
   val enabled: Boolean,
   val verified: Boolean,
   val firstLogin: Boolean,
-  val createdOn: LocalDateTime,
-  val lastActivity: LocalDateTime?,
+  val createdOn: Instant,
+  val lastActivity: Instant?,
   val roles: List<String>,
 ) : AccountDto

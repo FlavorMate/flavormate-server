@@ -4,6 +4,8 @@ package de.flavormate.features.account
 import de.flavormate.features.account.repositories.AccountRepository
 import de.flavormate.shared.enums.FilePath
 import de.flavormate.shared.services.FileService
+import de.flavormate.testing.IsolatedEnvironmentResource.Companion.ADMIN_PASSWORD
+import de.flavormate.testing.IsolatedEnvironmentResource.Companion.ADMIN_USERNAME
 import de.flavormate.testing.NEW_PASSWORD
 import de.flavormate.testing.TestAccount
 import de.flavormate.testing.TestAccounts
@@ -16,9 +18,11 @@ import de.flavormate.testing.login
 import de.flavormate.testing.requestLogin
 import de.flavormate.testing.requestRefresh
 import de.flavormate.testing.toTokens
+import io.quarkus.mailer.MockMailbox
 import io.quarkus.narayana.jta.QuarkusTransaction
 import io.quarkus.test.junit.QuarkusTest
 import jakarta.inject.Inject
+import java.time.Instant
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -30,6 +34,8 @@ class AccountTest {
   @Inject lateinit var accountRepository: AccountRepository
 
   @Inject lateinit var fileService: FileService
+
+  @Inject lateinit var mailbox: MockMailbox
 
   private lateinit var account: TestAccount
 
@@ -56,7 +62,12 @@ class AccountTest {
 
   @Test
   fun `accounts can only be changed by themselves`() {
-    val form = mapOf("diet" to "Vegan", "email" to " new-${account.email} ")
+    val form =
+      mapOf(
+        "diet" to "Vegan",
+        "email" to " new-${account.email} ",
+        "oldPassword" to account.password,
+      )
 
     givenJson(otherToken, form).put("/v3/accounts/${account.id}").then().statusCode(403)
     givenJson(token, form).put("/v3/accounts/${account.id}").then().statusCode(204)
@@ -70,17 +81,17 @@ class AccountTest {
   fun `email addresses can only be used once`() {
     val other = accounts.create()
 
-    givenJson(token, mapOf("email" to other.email))
+    givenJson(token, mapOf("email" to other.email, "oldPassword" to account.password))
       .put("/v3/accounts/${account.id}")
       .then()
       .statusCode(409)
-    givenJson(token, mapOf("email" to other.email.uppercase()))
+    givenJson(token, mapOf("email" to other.email.uppercase(), "oldPassword" to account.password))
       .put("/v3/accounts/${account.id}")
       .then()
       .statusCode(409)
     // Sending the own address again is fine, also in a different case
     for (email in listOf(account.email, account.email.uppercase())) {
-      givenJson(token, mapOf("email" to email))
+      givenJson(token, mapOf("email" to email, "oldPassword" to account.password))
         .put("/v3/accounts/${account.id}")
         .then()
         .statusCode(204)
@@ -118,7 +129,10 @@ class AccountTest {
         .statusCode(400)
     }
     for (email in listOf("", "example.org")) {
-      givenJson(token, mapOf("email" to email)).put(path).then().statusCode(400)
+      givenJson(token, mapOf("email" to email, "oldPassword" to account.password))
+        .put(path)
+        .then()
+        .statusCode(400)
     }
 
     requestLogin(account.username, account.password).then().statusCode(200)
@@ -202,16 +216,8 @@ class AccountTest {
   }
 
   @Test
-  fun `deleting an avatar that does not exist changes nothing`() {
-    val deleted =
-      givenToken(token)
-        .delete("/v3/accounts/${account.id}/avatar")
-        .then()
-        .statusCode(200)
-        .extract()
-        .asString()
-
-    assertThat(deleted).isEqualTo("false")
+  fun `an avatar that does not exist cannot be deleted`() {
+    givenToken(token).delete("/v3/accounts/${account.id}/avatar").then().statusCode(404)
   }
 
   // A single test, because creating all sizes of an avatar takes several seconds
@@ -238,7 +244,7 @@ class AccountTest {
     assertThat(getJson(token, "/v3/accounts/self").getString("avatar.id")).isEqualTo(second)
     givenToken(token).get("$path/$second?resolution=P64").then().statusCode(200)
 
-    givenToken(token).delete(path).then().statusCode(200)
+    givenToken(token).delete(path).then().statusCode(204)
     assertThat(getJson(token, "/v3/accounts/self").getString("avatar")).isNull()
     assertThat(fileService.readPath(FilePath.AccountAvatar, second)).doesNotExist()
   }
@@ -250,5 +256,77 @@ class AccountTest {
       .then()
       .statusCode(204)
     return getJson(token, "/v3/accounts/self").getString("avatar.id")
+  }
+
+  @Test
+  fun `a new email address needs the password`() {
+    val path = "/v3/accounts/${account.id}"
+    val email = "new-${account.email}"
+
+    givenJson(token, mapOf("email" to email)).put(path).then().statusCode(400)
+    givenJson(token, mapOf("email" to email, "oldPassword" to "wrong"))
+      .put(path)
+      .then()
+      .statusCode(409)
+    assertThat(getJson(token, "/v3/accounts/self").getString("email")).isEqualTo(account.email)
+    assertThat(mailbox.getMailsSentTo(account.email)).isEmpty()
+
+    // The unchanged address needs no password
+    givenJson(token, mapOf("email" to account.email)).put(path).then().statusCode(204)
+    assertThat(mailbox.getMailsSentTo(account.email)).isEmpty()
+  }
+
+  @Test
+  fun `the old address is told about a new one`() {
+    val email = "new-${account.email}"
+
+    givenJson(token, mapOf("email" to email, "oldPassword" to account.password))
+      .header("Accept-Language", "de")
+      .put("/v3/accounts/${account.id}")
+      .then()
+      .statusCode(204)
+
+    val mail = mailbox.getMailsSentTo(account.email).single()
+    assertThat(mail.subject).isEqualTo("FlavorMate - Deine E-Mail-Adresse wurde geändert")
+    assertThat(mail.html).contains(account.username).doesNotContain(email)
+    assertThat(mailbox.getMailsSentTo(email)).isEmpty()
+  }
+
+  @Test
+  fun `admins can change the address of others without a password`() {
+    val email = "new-${account.email}"
+
+    givenJson(login(ADMIN_USERNAME, ADMIN_PASSWORD).access, mapOf("email" to email))
+      .put("/v3/accounts/${account.id}")
+      .then()
+      .statusCode(204)
+
+    assertThat(getJson(token, "/v3/accounts/self").getString("email")).isEqualTo(email)
+    assertThat(mailbox.getMailsSentTo(account.email)).hasSize(1)
+  }
+
+  @Test
+  fun `a new password is not ignored without the old one`() {
+    givenJson(token, mapOf("newPassword" to NEW_PASSWORD))
+      .put("/v3/accounts/${account.id}")
+      .then()
+      .statusCode(400)
+  }
+
+  @Test
+  fun `times are in utc`() {
+    val before = Instant.now().minusSeconds(60)
+
+    for (time in
+      listOf(
+        getJson(token, "/v3/accounts/self").getString("createdOn"),
+        getJson(token, "/v3/auth/sessions").getString("data[0].expiresAt"),
+        getJson(token, "/v3/auth/sessions").getString("data[0].createdAt"),
+      )) {
+      assertThat(time).endsWith("Z")
+      assertThat(Instant.parse(time)).isAfter(before)
+    }
+    assertThat(Instant.parse(getJson(token, "/v3/accounts/self").getString("createdOn")))
+      .isBefore(Instant.now().plusSeconds(60))
   }
 }

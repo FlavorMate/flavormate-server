@@ -8,7 +8,7 @@ import io.quarkus.hibernate.orm.panache.kotlin.PanacheQuery
 import io.quarkus.hibernate.orm.panache.kotlin.PanacheRepositoryBase
 import io.quarkus.panache.common.Sort
 import jakarta.enterprise.context.ApplicationScoped
-import java.time.LocalDateTime
+import java.time.Instant
 
 @ApplicationScoped
 class TokenRepository : PanacheRepositoryBase<TokenEntity, String> {
@@ -65,8 +65,7 @@ class TokenRepository : PanacheRepositoryBase<TokenEntity, String> {
   }
 
   fun existsValidVerifyToken(accountId: String): Boolean {
-    val params =
-      mapOf("type" to TokenType.VERIFY, "accountId" to accountId, "now" to LocalDateTime.now())
+    val params = mapOf("type" to TokenType.VERIFY, "accountId" to accountId, "now" to Instant.now())
 
     return count(
       "type = :type and securedResource = :accountId and revoked = false and expiredAt > :now",
@@ -74,7 +73,7 @@ class TokenRepository : PanacheRepositoryBase<TokenEntity, String> {
     ) > 0
   }
 
-  fun deleteAllExpired(): Long = delete("expiredAt < current_timestamp")
+  fun deleteAllExpired(): Long = delete("expiredAt < ?1", Instant.now())
 
   fun findAllByOwner(
     sort: Sort,

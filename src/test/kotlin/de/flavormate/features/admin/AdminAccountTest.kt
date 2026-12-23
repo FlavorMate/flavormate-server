@@ -7,6 +7,8 @@ import de.flavormate.features.book.repositories.BookRepository
 import de.flavormate.features.recipe.repositories.RecipeFileRepository
 import de.flavormate.features.recipe.repositories.RecipeRepository
 import de.flavormate.features.recipeDraft.repositories.RecipeDraftFileRepository
+import de.flavormate.features.role.enums.RoleTypes
+import de.flavormate.features.role.repositories.RoleRepository
 import de.flavormate.testing.IsolatedEnvironmentResource.Companion.ADMIN_PASSWORD
 import de.flavormate.testing.IsolatedEnvironmentResource.Companion.ADMIN_USERNAME
 import de.flavormate.testing.NEW_PASSWORD
@@ -26,8 +28,11 @@ import de.flavormate.testing.publishDraft
 import de.flavormate.testing.requestLogin
 import de.flavormate.testing.requestRefresh
 import de.flavormate.testing.uploadDraftImage
+import io.quarkus.narayana.jta.QuarkusTransaction
 import io.quarkus.test.junit.QuarkusTest
 import jakarta.inject.Inject
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
@@ -40,6 +45,8 @@ class AdminAccountTest {
   @Inject lateinit var sessionRepository: AccountSessionRepository
 
   @Inject lateinit var recipeRepository: RecipeRepository
+
+  @Inject lateinit var roleRepository: RoleRepository
 
   @Inject lateinit var recipeFileRepository: RecipeFileRepository
 
@@ -72,9 +79,7 @@ class AdminAccountTest {
     val tokens = login(account)
     val other = login(accounts.create())
 
-    givenToken(adminToken)
-      .contentType("text/plain")
-      .body(NEW_PASSWORD)
+    givenJson(adminToken, mapOf("password" to NEW_PASSWORD))
       .put("/v3/admin/account/${account.id}")
       .then()
       .statusCode(204)
@@ -83,6 +88,22 @@ class AdminAccountTest {
     requestLogin(account.username, account.password).then().statusCode(401)
     requestLogin(account.username, NEW_PASSWORD).then().statusCode(200)
     requestRefresh(other).then().statusCode(200)
+  }
+
+  @Test
+  fun `passwords are only accepted as json object`() {
+    val account = accounts.create()
+    val path = "/v3/admin/account/${account.id}"
+
+    givenJson(adminToken, "\"$NEW_PASSWORD\"").put(path).then().statusCode(400)
+    givenToken(adminToken)
+      .contentType("text/plain")
+      .body(NEW_PASSWORD)
+      .put(path)
+      .then()
+      .statusCode(415)
+
+    requestLogin(account.username, account.password).then().statusCode(200)
   }
 
   @Test
@@ -108,9 +129,7 @@ class AdminAccountTest {
     val account = accounts.create()
     val tokens = login(account)
     for (password in listOf(" ", "password")) {
-      givenToken(adminToken)
-        .contentType("text/plain")
-        .body(password)
+      givenJson(adminToken, mapOf("password" to password))
         .put("/v3/admin/account/${account.id}")
         .then()
         .statusCode(400)
@@ -237,5 +256,98 @@ class AdminAccountTest {
     givenToken(userToken).delete("/v3/admin/account/${account.id}").then().statusCode(403)
 
     assertThat(accountRepository.count("id = ?1", account.id)).isEqualTo(1)
+  }
+
+  @Test
+  fun `names are checked and saved without surrounding spaces`() {
+    val username = "new-${newId()}"
+    val valid = mapOf("password" to NEW_PASSWORD, "email" to "$username@example.org")
+
+    for (names in listOf(" " to username, username to " ")) {
+      givenJson(adminToken, valid + mapOf("username" to names.first, "displayName" to names.second))
+        .post("/v3/admin/account")
+        .then()
+        .statusCode(400)
+    }
+    givenJson(adminToken, valid + mapOf("username" to " $username ", "displayName" to " Anna "))
+      .post("/v3/admin/account")
+      .then()
+      .statusCode(204)
+
+    assertThat(accountRepository.findByUsername(username)?.displayName).isEqualTo("Anna")
+  }
+
+  @Test
+  fun `names that differ only in their case cannot be created at the same time`() {
+    val username = "new-${newId()}"
+
+    val names =
+      listOf(username, username.uppercase(), "N" + username.drop(1), "nE" + username.drop(2))
+    // New threads use the class loader of the test, unlike those of the common pool
+    val statuses =
+      Executors.newFixedThreadPool(names.size).use { executor ->
+        names
+          .map { name ->
+            executor.submit(
+              Callable { createAccount(name, NEW_PASSWORD, "$name@example.org").statusCode },
+            )
+          }
+          .map { it.get() }
+      }
+
+    assertThat(statuses).containsExactlyInAnyOrder(204, 409, 409, 409)
+    assertThat(accountRepository.count("lower(username) = ?1", username)).isEqualTo(1)
+  }
+
+  @Test
+  fun `accounts can be disabled and enabled repeatedly`() {
+    val account = accounts.create()
+
+    for (enabled in listOf(false, false, true, true)) {
+      givenJson(adminToken, mapOf("enabled" to enabled))
+        .put("/v3/admin/account/${account.id}/activeState")
+        .then()
+        .statusCode(204)
+      requestLogin(account.username, account.password).then().statusCode(if (enabled) 200 else 401)
+    }
+
+    givenJson(adminToken, mapOf<String, Any>())
+      .put("/v3/admin/account/${account.id}/activeState")
+      .then()
+      .statusCode(400)
+  }
+
+  @Test
+  fun `unknown accounts are not found`() {
+    givenToken(adminToken).delete("/v3/admin/account/unknown").then().statusCode(404)
+    givenJson(adminToken, mapOf("enabled" to true))
+      .put("/v3/admin/account/unknown/activeState")
+      .then()
+      .statusCode(404)
+  }
+
+  @Test
+  fun `the last admin cannot be disabled or deleted`() {
+    val id = getJson(adminToken, "/v3/accounts/self").getString("id")
+    val path = "/v3/admin/account/$id"
+
+    fun disable(accountId: String) =
+      givenJson(adminToken, mapOf("enabled" to false))
+        .put("/v3/admin/account/$accountId/activeState")
+        .then()
+
+    disable(id).statusCode(409)
+    givenToken(adminToken).delete(path).then().statusCode(409)
+
+    // A disabled admin does not count
+    val other = accounts.create()
+    QuarkusTransaction.requiringNew().run {
+      accountRepository.findById(other.id)!!.roles.add(roleRepository.findByRole(RoleTypes.Admin)!!)
+    }
+    disable(other.id).statusCode(204)
+    givenToken(adminToken).delete(path).then().statusCode(409)
+    givenToken(adminToken).delete("/v3/admin/account/${other.id}").then().statusCode(204)
+
+    requestLogin(ADMIN_USERNAME, ADMIN_PASSWORD).then().statusCode(200)
   }
 }

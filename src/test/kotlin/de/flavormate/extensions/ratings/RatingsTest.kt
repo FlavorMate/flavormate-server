@@ -56,10 +56,11 @@ class RatingsTest {
 
   @Test
   fun `unknown recipes can't be rated`() {
-    givenJson(login(accounts.create()).access, mapOf("rating" to 3))
-      .put("/v3/ratings/unknown")
-      .then()
-      .statusCode(404)
+    val token = login(accounts.create()).access
+
+    givenJson(token, mapOf("rating" to 3)).put("/v3/ratings/unknown").then().statusCode(404)
+    givenToken(token).get("/v3/ratings/unknown").then().statusCode(404)
+    givenToken(token).delete("/v3/ratings/unknown").then().statusCode(404)
   }
 
   @ParameterizedTest

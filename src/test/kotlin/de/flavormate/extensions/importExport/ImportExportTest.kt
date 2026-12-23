@@ -7,6 +7,7 @@ import de.flavormate.extensions.openFoodFacts.enums.OFFProductState
 import de.flavormate.extensions.openFoodFacts.repositories.OFFProductRepository
 import de.flavormate.features.account.repositories.AccountRepository
 import de.flavormate.features.role.enums.RoleTypes
+import de.flavormate.features.unit.repositories.UnitLocalizedRepository
 import de.flavormate.testing.SeededIds.CATEGORY_CAKES
 import de.flavormate.testing.SeededIds.UNIT_GRAM_EN
 import de.flavormate.testing.SeededIds.UNIT_KILOGRAM_EN
@@ -51,6 +52,8 @@ class ImportExportTest {
   @Inject lateinit var accountRepository: AccountRepository
 
   @Inject lateinit var productRepository: OFFProductRepository
+
+  @Inject lateinit var unitRepository: UnitLocalizedRepository
 
   private lateinit var token: String
 
@@ -128,6 +131,117 @@ class ImportExportTest {
     // The import creates a new draft, which does not belong to the exported recipe
     assertThat(draft.getString("originId")).isNull()
   }
+
+  @Test
+  fun `flavormate exports keep ingredients as they are`() {
+    val ingredients =
+      listOf(
+        TestIngredient("7 Up"),
+        TestIngredient("large pot of water", 1.0),
+        TestIngredient("½ lemon"),
+        TestIngredient("flour", 0.333333, UNIT_KILOGRAM_EN),
+      )
+    val recipeId =
+      createRecipe(token, ingredients = ingredients, instructions = GERMAN_INSTRUCTIONS)
+
+    val draft = importFile("flavormate", exportFile("flavormate", recipeId)).single()
+
+    val imported =
+      draft.getList<Map<String, Any?>>("ingredientGroups[0].ingredients").map {
+        TestIngredient(
+          it["label"] as String,
+          // RestAssured reads numbers as Float
+          it["amount"]?.toString()?.toDouble(),
+          (it["unit"] as Map<*, *>?)?.get("id") as String?,
+        )
+      }
+    assertThat(imported).isEqualTo(ingredients)
+  }
+
+  /** Files without a version are from version 6 or older */
+  @ParameterizedTest
+  @CsvSource("'', 500 gram flour, 500.0, gram, flour", "'\"version\": 2,', 7 Up, , , 7 Up")
+  fun `the format version decides how ingredients are read`(
+    version: String,
+    ingredient: String,
+    amount: Double?,
+    unit: String?,
+    label: String,
+  ) {
+    val draft =
+      importFile("flavormate", flavorMateFile(version, """"label": "$ingredient"""")).single()
+
+    val result = draft.getMap<String, Any?>("ingredientGroups[0].ingredients[0]")
+    assertThat((result["amount"] as Number?)?.toDouble()).isEqualTo(amount)
+    assertThat((result["unit"] as Map<*, *>?)?.get("labelSg")).isEqualTo(unit)
+    assertThat(result["label"]).isEqualTo(label)
+  }
+
+  @Test
+  fun `unknown units are kept in the name`() {
+    val file =
+      flavorMateFile(""""version": 2,""", """"amount": 2, "unit": "buckets", "label": "water"""")
+
+    val draft = importFile("flavormate", file).single()
+
+    val result = draft.getMap<String, Any?>("ingredientGroups[0].ingredients[0]")
+    assertThat((result["amount"] as Number).toDouble()).isEqualTo(2.0)
+    assertThat(result["unit"]).isNull()
+    assertThat(result["label"]).isEqualTo("buckets water")
+  }
+
+  @Test
+  fun `files of newer servers and negative amounts are rejected`() {
+    for (file in
+      listOf(
+        flavorMateFile(""""version": 3,""", """"label": "water""""),
+        flavorMateFile(""""version": 2,""", """"amount": -1, "label": "water""""),
+      )) {
+      givenToken(token)
+        .multiPart("file", file)
+        .post("/v3/import-export/import/flavormate")
+        .then()
+        .statusCode(400)
+    }
+  }
+
+  @Test
+  fun `every unit is found by its name`() {
+    val units = unitRepository.listAll()
+
+    assertThat(units).isNotEmpty()
+    for (unit in units) {
+      // There are two units called "small bottle", which look the same in English
+      val sameName = units.filter { it.labelSg == unit.labelSg && it.language == unit.language }
+
+      assertThat(unitRepository.findByLabel(unit.labelSg, unit.language)?.id)
+        .describedAs("${unit.language} ${unit.labelSg}")
+        .isIn(sameName.map { it.id })
+    }
+  }
+
+  /** @param version The field including the comma, or nothing */
+  private fun flavorMateFile(
+    version: String,
+    ingredient: String,
+  ): File =
+    createTempFile(".zip").apply {
+      ZipOutputStream(outputStream()).use { zip ->
+        zip.putNextEntry(ZipEntry("Soup/recipe.json"))
+        zip.write(
+          """
+          {
+            $version "language": "en", "label": "Soup", "course": "MainDish", "diet": "Vegan",
+            "prepTime": "PT0S", "cookTime": "PT0S", "restTime": "PT0S",
+            "serving": { "amount": 1, "label": "portion" },
+            "ingredientGroups": [{ "index": 0, "ingredients": [{ "index": 0, $ingredient }] }],
+            "instructionGroups": [], "categories": [], "tags": []
+          }
+          """
+            .toByteArray(),
+        )
+      }
+    }
 
   @ParameterizedTest
   @ValueSource(strings = ["flavormate", "ldJson", "nextcloud_cookbook"])
@@ -602,5 +716,8 @@ class ImportExportTest {
         "Mix the flour with the other ingredients in a large bowl",
         "Bake the cake in the oven until it is golden brown",
       )
+
+    private val GERMAN_INSTRUCTIONS =
+      listOf("Das Mehl mit den anderen Zutaten in einer großen Schüssel gründlich verrühren")
   }
 }

@@ -1,8 +1,10 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.extensions.importExport.plugins.flavormate.services.importer
 
+import de.flavormate.exceptions.FBadRequestException
 import de.flavormate.extensions.importExport.models.ieRecipeDraft.*
 import de.flavormate.extensions.importExport.plugins.flavormate.models.*
+import de.flavormate.utils.ValidatorUtils
 import java.io.File
 
 class IEPluginFlavorMateImporter {
@@ -10,8 +12,15 @@ class IEPluginFlavorMateImporter {
   fun import(
     input: IEFlavorMateRecipe,
     files: List<File>?,
-  ): IERecipeDraft =
-    IERecipeDraft(
+  ): IERecipeDraft {
+    val version = input.version ?: 1
+    if (version > IEFlavorMateRecipe.VERSION) {
+      throw FBadRequestException(
+        message = "The file has the format version $version and needs a newer server!",
+      )
+    }
+
+    return IERecipeDraft(
       language = input.language,
       cookTime = input.cookTime,
       course = input.course,
@@ -24,12 +33,13 @@ class IEPluginFlavorMateImporter {
       instructionGroups =
         input.instructionGroups.sortedBy { it.index }.map { mapInstructionGroup(it) },
       ingredientGroups =
-        input.ingredientGroups.sortedBy { it.index }.map { mapIngredientGroup(it) },
+        input.ingredientGroups.sortedBy { it.index }.map { mapIngredientGroup(it, version) },
       categories = input.categories,
       tags = input.tags,
       files = files ?: emptyList(),
       url = input.url,
     )
+  }
 
   private fun mapServing(input: IEFlavorMateRecipeServing) =
     IERecipeDraftServing(amount = input.amount, label = input.label)
@@ -44,17 +54,27 @@ class IEPluginFlavorMateImporter {
   private fun mapInstructionGroupItem(input: IEFlavorMateRecipeInstructionGroupItem) =
     IERecipeDraftInstructionGroupItem(index = input.index, label = input.label)
 
-  private fun mapIngredientGroup(input: IEFlavorMateRecipeIngredientGroup) =
+  private fun mapIngredientGroup(
+    input: IEFlavorMateRecipeIngredientGroup,
+    version: Int,
+  ) =
     IERecipeDraftIngredientGroup(
       index = input.index,
       label = input.label,
-      ingredients = input.ingredients.sortedBy { it.index }.map { mapIngredientGroupItem(it) },
+      ingredients =
+        input.ingredients.sortedBy { it.index }.map { mapIngredientGroupItem(it, version) },
     )
 
-  private fun mapIngredientGroupItem(input: IEFlavorMateRecipeIngredientGroupItem) =
+  private fun mapIngredientGroupItem(
+    input: IEFlavorMateRecipeIngredientGroupItem,
+    version: Int,
+  ) =
     IERecipeDraftIngredientGroupItem(
       index = input.index,
       label = input.label,
       nutrition = input.nutrition,
+      isText = version == 1,
+      amount = ValidatorUtils.requireNotNegative(input.amount, "amount"),
+      unit = input.unit,
     )
 }

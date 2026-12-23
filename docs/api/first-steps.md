@@ -117,11 +117,11 @@ curl -s "$SERVER/v3/recipes/$RECIPE/cover?resolution=W640" \
 ## 7. Clean up
 
 ```bash
-curl -s -X DELETE "$SERVER/v3/recipes/$RECIPE" \
+curl -s -X DELETE "$SERVER/v3/recipes/$RECIPE" -w '%{http_code}\n' \
   -H "Authorization: Bearer $TOKEN"
 ```
 
-This prints `true`.
+This prints `204`.
 
 ## What next?
 

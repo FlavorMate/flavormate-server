@@ -16,31 +16,45 @@ class RecipeService(
 ) {
   fun getRecipes(pagination: Pagination) = queryService.getRecipes(pagination = pagination)
 
-  fun streamCover(id: String, resolution: ImageResolution) =
-    queryService.streamCover(id = id, resolution = resolution)
+  fun streamCover(
+    id: String,
+    resolution: ImageResolution,
+  ) = queryService.streamCover(id = id, resolution = resolution)
 
-  fun streamFile(id: String, file: String, resolution: ImageResolution) =
-    queryService.streamFile(id = id, file = file, resolution = resolution)
+  fun streamFile(
+    id: String,
+    file: String,
+    resolution: ImageResolution,
+  ) = queryService.streamFile(id = id, file = file, resolution = resolution)
 
-  fun getRecipe(id: String, language: String) = queryService.getRecipe(id = id, language = language)
+  fun getRecipe(
+    id: String,
+    language: String,
+  ) = queryService.getRecipe(id = id, language = language)
 
-  fun getRecipesIdIsInBook(recipeId: String, bookId: String) =
-    queryService.getRecipesIdIsInBook(recipeId = recipeId, bookId = bookId)
+  fun getRecipesRandom(
+    diet: Diet,
+    course: Course?,
+    pagination: Pagination,
+  ) = queryService.getRecipesRandom(diet = diet, course = course, pagination = pagination)
 
-  fun getRecipesRandom(diet: Diet, course: Course?, pagination: Pagination) =
-    queryService.getRecipesRandom(diet = diet, course = course, pagination = pagination)
+  fun getRecipesSearch(
+    query: String,
+    pagination: Pagination,
+  ) = queryService.getRecipesSearch(query = query, pagination = pagination)
 
-  fun getRecipesSearch(query: String, pagination: Pagination) =
-    queryService.getRecipesSearch(query = query, pagination = pagination)
-
-  fun getRecipesFiles(id: String, pagination: Pagination) =
-    queryService.getRecipesFiles(id = id, pagination = pagination)
+  fun getRecipesFiles(
+    id: String,
+    pagination: Pagination,
+  ) = queryService.getRecipesFiles(id = id, pagination = pagination)
 
   @Transactional fun postRecipesId(id: String) = mutationService.createDraft(id = id)
 
   @Transactional fun deleteRecipesId(id: String) = mutationService.delete(id = id)
 
   @Transactional
-  fun putRecipesIdTransfer(id: String, form: RecipeTransferDto) =
-    mutationService.putRecipesIdTransfer(id = id, form = form)
+  fun putRecipesIdTransfer(
+    id: String,
+    form: RecipeTransferDto,
+  ) = mutationService.putRecipesIdTransfer(id = id, form = form)
 }

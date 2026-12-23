@@ -8,12 +8,14 @@ import de.flavormate.features.account.repositories.AccountRepository
 import de.flavormate.features.role.enums.RoleTypes
 import de.flavormate.features.role.repositories.RoleRepository
 import de.flavormate.features.token.repositories.TokenRepository
+import de.flavormate.utils.ValidatorUtils
 import io.quarkus.elytron.security.common.BcryptUtil
 import jakarta.enterprise.context.RequestScoped
 
 @RequestScoped
 class AccountCreateService(
   private val accountRepository: AccountRepository,
+  private val lockService: LockService,
   private val roleRepository: RoleRepository,
   private val tokenRepository: TokenRepository,
 ) {
@@ -31,6 +33,12 @@ class AccountCreateService(
     enabled: Boolean = false,
     verified: Boolean = false,
   ): AccountEntity {
+    val username = ValidatorUtils.requireNotBlank(username, "username")
+    val displayName = ValidatorUtils.requireNotBlank(displayName, "displayName")
+
+    // The database would accept names that differ only in their case
+    lockService.lock(username, email)
+
     val existing = accountRepository.findAllByUsernameOrEmail(username = username, email = email)
 
     if (!existing.all(::isExpiredRegistration)) {

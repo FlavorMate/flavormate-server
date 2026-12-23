@@ -7,6 +7,7 @@ import de.flavormate.extensions.importExport.plugins.flavormate.models.*
 class IEFlavorMateExporter {
   fun export(input: IERecipe): IEFlavorMateRecipe =
     IEFlavorMateRecipe(
+      version = IEFlavorMateRecipe.VERSION,
       language = input.language,
       cookTime = input.cookTime,
       course = input.course,
@@ -46,7 +47,9 @@ class IEFlavorMateExporter {
   private fun mapIngredientGroupItem(input: IERecipeIngredientGroupItem) =
     IEFlavorMateRecipeIngredientGroupItem(
       index = input.index,
-      label = input.label,
+      amount = input.amount,
+      unit = input.unit,
+      label = input.name,
       nutrition = input.nutrition,
     )
 }

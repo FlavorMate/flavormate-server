@@ -27,7 +27,7 @@ class RecipeDraftFileMutationService(
   fun deleteRecipeDraftsIdFilesFile(
     id: String,
     file: String,
-  ): Boolean {
+  ) {
     transactionService.initialize()
 
     val draftEntity =
@@ -47,7 +47,7 @@ class RecipeDraftFileMutationService(
     }
 
     // orphanRemoval also removes the old image from the db
-    return draftEntity.files.remove(fileEntity)
+    draftEntity.files.remove(fileEntity)
   }
 
   fun createRecipeDraftsIdFilesFile(

@@ -11,7 +11,7 @@ listed under [Releases](https://github.com/FlavorMate/flavormate-server/releases
 
 ## 7.0.0
 
-Compared with 6.3.3. No path was removed or renamed, they still start with `/v3`.
+Compared with 6.3.3. All paths still start with `/v3`. One was removed: `GET /v3/recipes/{recipeId}/book/{bookId}`.
 
 The app compares its major version with the one of the server and refuses to connect if they differ. A client that does the
 same has to accept 7 once it has made the required changes.
@@ -26,6 +26,15 @@ same has to accept 7 once it has made the required changes.
 | [Passwords](../administration/accounts.md#passwords-and-sessions) | Any password was accepted | `400` if it does not meet the requirements. Applies to registrations, password changes and accounts created or changed by admins | Check the requirements in the form, or show `message` |
 | [Password change](models.md#account) | Other devices stayed logged in | All other sessions of the account end | Expect `401` when renewing the token, and ask for a new login |
 | [Live updates](live-updates.md#what-a-client-has-to-handle) | Connections stayed open after the token had expired | The server closes them with code `1008` | Renew the token and connect again. If the book is gone or private, do not connect again |
+| [Dates](models.md#conventions) | `2026-12-22T16:22:17.356862`, in the time zone of the server | `2026-12-22T16:22:17.356862Z`, always UTC | Convert them to local time before showing them |
+| [Email address](models.md#account) | `PUT /v3/accounts/{id}` changed it without a password | `400` without `oldPassword`, `409` if it is wrong. The old address gets a mail if registration or password recovery is turned on. Admins need no password for other accounts | Ask for the password when the address changes, and send it as `oldPassword` |
+| [Books](models.md#book) | `PUT /v3/books/{bookId}/recipes/{recipeId}` and `PUT /v3/books/{id}/subscriber` toggled | `PUT` only adds, `DELETE` with the same path removes. Repeating a request changes nothing | Send `DELETE` to remove a recipe or subscription |
+| [Accounts, as an admin](endpoints.md#administration) | `PUT /v3/admin/account/{id}/activeState` toggled and had no body | Takes `{"enabled": true}` or `{"enabled": false}` | Send the state you want |
+| [Accounts, as an admin](endpoints.md#administration) | `PUT /v3/admin/account/{id}` took the new password as plain text | Takes `{"password": "..."}`. `415` for plain text | Send JSON |
+| [Password reset](models.md#account) | `PUT /v3/recovery/password/reset` took the address as plain text | Takes `{"email": "..."}`. `415` for plain text | Send JSON |
+| [Deleting](models.md#conventions) | `200` with `true`, or `false` if there was nothing to delete | `204` without content, or `404` | Do not read the body. Applies to recipes, books, stories, drafts, their images, avatars, sessions, tokens and links to identity providers. `POST /v3/auth/logout` and `/logout/all` still answer `true` or `false` |
+| [Shared recipes](models.md#share-links-and-tokens) | `GET /v3/share/{token}/{id}/in-app` contained the owner like any other recipe | `ownedBy` contains only `displayName` | Do not require `id` and `username` there |
+| Recipes in books | `GET /v3/recipes/{recipeId}/book/{bookId}` | Removed, because it also answered for private books | Use `GET /v3/books/{bookId}/recipes/{recipeId}` |
 | Ratings | Any number was accepted, and reading needed no login | A whole number from 1 to 5, otherwise `400`. Everything needs an access token | Do not send half stars |
 
 ### Stricter answers
@@ -35,6 +44,13 @@ These requests had an unexpected result before, often a `500`. Clients that send
 - **`400` for missing or invalid parameters:** an unsupported `language`, a negative `page`, an empty `query` or `filter`,
   a missing `resolution`, and a missing `diet` for random recipes.
 - **`400` for wrong JSON:** the body has the [usual form](index.md#errors), and `message` contains the path of the field.
+- **`400` for empty names** of accounts and books, and for a story without a title or text. Spaces around names are removed.
+- **`400` for negative** amounts, servings and times in recipe drafts.
+- **`400` for unknown IDs** of categories and units in recipe drafts and of the recipe in story drafts. They were ignored
+  before, or removed the recipe.
+- **`400` for `newPassword` without `oldPassword`.** It was ignored before.
+- **`404` for ratings** of a recipe that does not exist, and for deleting an account that does not exist.
+- **`409` for disabling or deleting** the last admin.
 - **`400` for uploads** that are not an image, and for publishing an incomplete draft. `message` lists what is missing.
 - **`400` for invalid email addresses, `409` for used ones**, also when changing the address of an account.
 - **`403` for publishing** changes to a recipe that was transferred to somebody else in the meantime.
@@ -71,5 +87,7 @@ Nothing to do, but good to know:
 - **Tags** with the same name are merged at night, so the ID of a tag can disappear.
 - **Photos** are turned the right way up.
 - **Registering again** with the same username or email address is possible once the verification link has expired.
+- **FlavorMate exports** have a new [format version](../usage/recipe-format.md#versions). Servers with version 6 lose the
+  amounts of the ingredients when they import such a file.
 - **Imports** leave out images that are broken or too large, and import the rest of the recipe. **Exports** list recipes that
   failed in a file `errors.txt` in the ZIP file. See [Import and export](../usage/import-export.md).

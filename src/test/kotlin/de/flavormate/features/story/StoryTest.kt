@@ -86,7 +86,7 @@ class StoryTest {
         "/v3/websocket/common",
         onMessage = { status("/v3/stories/$storyId") },
       ) {
-        givenToken(token).delete("/v3/stories/$storyId").then().statusCode(200)
+        givenToken(token).delete("/v3/stories/$storyId").then().statusCode(204)
       }
 
     assertThat(published).isEqualTo("NewStories" to 404)
@@ -146,7 +146,7 @@ class StoryTest {
     givenToken(otherToken).delete("/v3/story-drafts/$draftId").then().statusCode(403)
     assertThat(getJson(otherToken, "/v3/story-drafts").getList<Any>("data")).isEmpty()
 
-    givenToken(token).delete("/v3/stories/$storyId").then().statusCode(200)
+    givenToken(token).delete("/v3/stories/$storyId").then().statusCode(204)
     givenToken(token).get("/v3/stories/$storyId").then().statusCode(404)
   }
 
@@ -155,7 +155,7 @@ class StoryTest {
     val recipeId = createRecipe(token)
     val storyId = createStory(recipeId)
 
-    givenToken(token).delete("/v3/recipes/$recipeId").then().statusCode(200)
+    givenToken(token).delete("/v3/recipes/$recipeId").then().statusCode(204)
 
     givenToken(token).get("/v3/stories/$storyId").then().statusCode(404)
   }
@@ -217,5 +217,28 @@ class StoryTest {
     val draftId = createDraft()
     updateDraft(draftId, "label" to "Label", "content" to "Content", "recipe" to recipeId)
     return publish(draftId)
+  }
+
+  @Test
+  fun `unknown recipes are rejected and keep the current one`() {
+    val recipeId = createRecipe(token)
+    val draftId = createDraft()
+    updateDraft(draftId, "recipe" to recipeId)
+
+    givenJson(token, mapOf("recipe" to "unknown"))
+      .put("/v3/story-drafts/$draftId")
+      .then()
+      .statusCode(400)
+
+    assertThat(getJson(token, "/v3/story-drafts/$draftId").getString("recipe.id"))
+      .isEqualTo(recipeId)
+  }
+
+  @Test
+  fun `stories need a title and a text`() {
+    val draftId = createDraft()
+    updateDraft(draftId, "label" to " ", "content" to "", "recipe" to createRecipe(token))
+
+    givenToken(token).post("/v3/story-drafts/$draftId").then().statusCode(400)
   }
 }

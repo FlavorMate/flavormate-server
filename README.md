@@ -36,6 +36,11 @@ Change the image tag from `ghcr.io/flavormate/flavormate-server:6` to `ghcr.io/f
 Imports can no longer access the server itself and its network. If you import from a server in your own network, e.g. a
 Nextcloud, add its host to the new property.
 
+### Exports for older servers:
+
+Recipes exported in the FlavorMate format by version 7 lose the amounts of their ingredients when they are imported by a
+server with version 6. Files of older servers can still be imported.
+
 ### Environment Changes:
 
 The following properties have been added:
@@ -401,13 +406,13 @@ You must have these dependencies installed:
 <details>
 <summary>Server</summary>
 
-|                  Key                   | Required |                                    Description                                     |          Example           | Default |
-|----------------------------------------|----------|------------------------------------------------------------------------------------|----------------------------|---------|
-| FLAVORMATE_SERVER_URL                  | Yes      | The url the server is accessible                                                   | `http://flavormate.intern` | -       |
-| FLAVORMATE_SERVER_PATH                 | -        | The path the server uses. Useful when hosting frontend and backend on the same url | `/api`                     | `/`     |
-| FLAVORMATE_SERVER_PORT                 | -        | The port the server uses                                                           | `8095`                     | `8080`  |
-| FLAVORMATE_SERVER_CORS_ALLOWED_ORIGINS | -        | Comma separated list of allowed origins                                            | `http://localhost:3000`    | -       |
-| FLAVORMATE_SERVER_MAX_BODY_SIZE        | -        | The largest request the server accepts, e.g. for image uploads and imports         | `100M`                     | `1G`    |
+|                  Key                   | Required |                                   Description                                    |          Example           | Default |
+|----------------------------------------|----------|----------------------------------------------------------------------------------|----------------------------|---------|
+| FLAVORMATE_SERVER_URL                  | Yes      | The url the server is accessible                                                 | `http://flavormate.intern` | -       |
+| FLAVORMATE_SERVER_PATH                 | -        | The path the server uses. Only works when set while building the server yourself | `/api`                     | `/`     |
+| FLAVORMATE_SERVER_PORT                 | -        | The port the server uses                                                         | `8095`                     | `8080`  |
+| FLAVORMATE_SERVER_CORS_ALLOWED_ORIGINS | -        | Comma separated list of allowed origins                                          | `http://localhost:3000`    | -       |
+| FLAVORMATE_SERVER_MAX_BODY_SIZE        | -        | The largest request the server accepts, e.g. for image uploads and imports       | `100M`                     | `1G`    |
 
 </details>
 

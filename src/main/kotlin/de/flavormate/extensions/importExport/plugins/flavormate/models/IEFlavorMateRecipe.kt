@@ -6,7 +6,12 @@ import de.flavormate.shared.enums.Diet
 import de.flavormate.shared.enums.Language
 import java.time.Duration
 
+/**
+ * @param version Missing in files of version 6 and older, whose ingredients contain amount and unit
+ *   in their label.
+ */
 data class IEFlavorMateRecipe(
+  val version: Int?,
   val language: Language,
   val cookTime: Duration,
   val course: Course,
@@ -21,4 +26,8 @@ data class IEFlavorMateRecipe(
   val categories: List<String>,
   val tags: List<String>,
   val url: String?,
-)
+) {
+  companion object {
+    const val VERSION = 2
+  }
+}

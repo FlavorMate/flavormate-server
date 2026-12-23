@@ -8,6 +8,7 @@ import de.flavormate.exceptions.FNotFoundException
 import de.flavormate.extensions.importExport.plugins.ldJson.services.exporter.IEPluginLDJsonExporter
 import de.flavormate.extensions.importExport.services.IERecipeConvertService
 import de.flavormate.extensions.share.controllers.ShareController
+import de.flavormate.extensions.share.dtos.SharedAccountDto
 import de.flavormate.extensions.share.mappers.SharedRecipeMapper
 import de.flavormate.extensions.urlShortener.services.ShortenerService
 import de.flavormate.features.recipe.dtos.mappers.RecipeDtoFullMapper
@@ -148,6 +149,8 @@ class ShareService(
     val recipeEntity =
       recipeRepository.findById(id) ?: throw FNotFoundException(message = "Recipe not found")
 
+    // Everybody with the link can read this, so it must not contain the username
     return RecipeDtoFullMapper.mapNotNullL10n(input = recipeEntity, language = language)
+      .copy(ownedBy = SharedAccountDto(recipeEntity.ownedBy.displayName))
   }
 }

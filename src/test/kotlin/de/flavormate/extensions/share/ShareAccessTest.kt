@@ -7,6 +7,8 @@ import de.flavormate.features.recipe.daos.models.RecipeEntity
 import de.flavormate.features.role.enums.RoleTypes
 import de.flavormate.testing.IsolatedEnvironmentResource.Companion.SERVER_URL
 import de.flavormate.testing.TestAccounts
+import de.flavormate.testing.createRecipe
+import de.flavormate.testing.givenToken
 import de.flavormate.testing.login
 import de.flavormate.utils.JwtUtils
 import io.quarkus.narayana.jta.QuarkusTransaction
@@ -14,6 +16,7 @@ import io.quarkus.test.junit.QuarkusTest
 import io.restassured.RestAssured.given
 import jakarta.inject.Inject
 import java.time.Duration
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
@@ -77,5 +80,40 @@ class ShareAccessTest {
     return QuarkusTransaction.requiringNew().call {
       tokenService.createAndSaveShareToken(accountRepository.findById(accountId)!!, recipe)
     }
+  }
+
+  @Test
+  fun `shared recipes do not reveal the username`() {
+    val account = accounts.create()
+    QuarkusTransaction.requiringNew().run {
+      accountRepository.update("displayName = ?1 where id = ?2", "Anna", account.id)
+    }
+    val accessToken = login(account).access
+    val recipeId = createRecipe(accessToken)
+    val link =
+      givenToken(accessToken)
+        .post("/v3/share/$recipeId")
+        .then()
+        .statusCode(200)
+        .extract()
+        .asString()
+    val page =
+      given()
+        .redirects()
+        .follow(false)
+        .get(link.removePrefix(SERVER_URL))
+        .header("Location")
+        .removePrefix(SERVER_URL)
+
+    val answer =
+      given()
+        .get(page.removeSuffix("/web") + "/in-app?language=en")
+        .then()
+        .statusCode(200)
+        .extract()
+
+    assertThat(answer.jsonPath().getMap<String, Any>("ownedBy"))
+      .isEqualTo(mapOf("displayName" to "Anna"))
+    assertThat(answer.asString()).doesNotContain(account.username)
   }
 }

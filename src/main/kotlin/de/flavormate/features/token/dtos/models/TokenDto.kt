@@ -2,12 +2,12 @@
 package de.flavormate.features.token.dtos.models
 
 import de.flavormate.features.token.enums.TokenType
-import java.time.LocalDateTime
+import java.time.Instant
 
 data class TokenDto(
   val id: String,
-  val createdAt: LocalDateTime,
-  val expiresAt: LocalDateTime?,
+  val createdAt: Instant,
+  val expiresAt: Instant?,
   val revoked: Boolean,
   val type: TokenType,
   val resource: String,

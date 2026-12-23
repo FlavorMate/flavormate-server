@@ -23,7 +23,6 @@ import de.flavormate.utils.beautify
 import jakarta.enterprise.context.RequestScoped
 import jakarta.transaction.Transactional
 import java.io.File
-import java.time.ZoneOffset
 import kotlin.io.path.exists
 import org.apache.commons.lang3.StringUtils
 
@@ -57,8 +56,8 @@ class IERecipeConvertService(
       files = input.files.mapNotNull { mapFile(it) },
       url = input.url,
       author = input.ownedBy.displayName,
-      createdOn = input.createdOn.toInstant(ZoneOffset.UTC),
-      lastModifiedOn = input.lastModifiedOn.toInstant(ZoneOffset.UTC),
+      createdOn = input.createdOn,
+      lastModifiedOn = input.lastModifiedOn,
     )
   }
 
@@ -110,6 +109,9 @@ class IERecipeConvertService(
       index = input.index,
       nutrition = input.nutrition?.let { mapNutrition(it) }?.takeUnless { it.isEmpty },
       grams = getGrams(input),
+      amount = input.amount,
+      unit = input.unit?.labelSg,
+      name = input.label,
     )
   }
 

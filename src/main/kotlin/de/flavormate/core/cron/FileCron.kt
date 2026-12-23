@@ -25,8 +25,7 @@ import java.nio.file.DirectoryNotEmptyException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Duration
-import java.time.LocalDateTime
-import java.time.ZoneId
+import java.time.Instant
 import kotlin.io.path.*
 import org.apache.commons.io.FileUtils
 
@@ -54,7 +53,7 @@ class FileCron(
 
   /** @param minAge Folders and entries that are younger stay untouched. */
   fun clean(minAge: Duration) {
-    val createdBefore = LocalDateTime.now().minus(minAge)
+    val createdBefore = Instant.now().minus(minAge)
 
     Log.info("Start deleting empty or orphan folders")
 
@@ -99,7 +98,7 @@ class FileCron(
   fun cleanCategory(
     prefix: FilePath,
     repository: CRepository<*>,
-    createdBefore: LocalDateTime,
+    createdBefore: Instant,
   ) {
     val path = fileService.rootPath(prefix)
     path.createDirectories()
@@ -124,7 +123,7 @@ class FileCron(
   /** Calls [callback] for all subfolders and deletes the [folder] if none of them is left */
   private fun executeFolder(
     folder: Path,
-    createdBefore: LocalDateTime,
+    createdBefore: Instant,
     callback: (Path) -> Unit,
   ) {
     // Has to be checked first, because deleting a subfolder changes the date
@@ -147,10 +146,8 @@ class FileCron(
 
   private fun isOld(
     folder: Path,
-    createdBefore: LocalDateTime,
-  ): Boolean =
-    LocalDateTime.ofInstant(folder.getLastModifiedTime().toInstant(), ZoneId.systemDefault())
-      .isBefore(createdBefore)
+    createdBefore: Instant,
+  ): Boolean = folder.getLastModifiedTime().toInstant().isBefore(createdBefore)
 
   fun deleteFolder(folder: Path) {
     Log.info("Deleting empty folder: ${folder.absolutePathString()}")
@@ -161,7 +158,7 @@ class FileCron(
   fun cleanAvatarTable(
     prefix: FilePath,
     repository: AccountFileRepository,
-    createdBefore: LocalDateTime,
+    createdBefore: Instant,
   ) {
     repository.find("createdOn < ?1", createdBefore).list().forEach { data ->
       // Check filesystem existence outside the main logic if possible
@@ -184,7 +181,7 @@ class FileCron(
   fun cleanRecipeTable(
     prefix: FilePath,
     repository: RecipeFileRepository,
-    createdBefore: LocalDateTime,
+    createdBefore: Instant,
   ) {
     repository.find("createdOn < ?1", createdBefore).list().forEach { data ->
       // Check filesystem existence outside the main logic if possible
@@ -206,7 +203,7 @@ class FileCron(
   fun cleanRecipeDraftTable(
     prefix: FilePath,
     repository: RecipeDraftFileRepository,
-    createdBefore: LocalDateTime,
+    createdBefore: Instant,
   ) {
     repository.find("createdOn < ?1", createdBefore).list().forEach { data ->
       // Check filesystem existence outside the main logic if possible

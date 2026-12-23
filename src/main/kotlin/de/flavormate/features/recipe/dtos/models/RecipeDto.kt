@@ -3,11 +3,11 @@ package de.flavormate.features.recipe.dtos.models
 
 import de.flavormate.shared.enums.Diet
 import java.time.Duration
-import java.time.LocalDateTime
+import java.time.Instant
 
 interface RecipeDto {
   val id: String
-  val createdOn: LocalDateTime
+  val createdOn: Instant
   val label: String
   val diet: Diet
   val cookTime: Duration

@@ -13,6 +13,7 @@ import de.flavormate.testing.login
 import de.flavormate.testing.uniqueLabel
 import io.quarkus.test.junit.QuarkusTest
 import jakarta.inject.Inject
+import java.util.concurrent.CompletableFuture
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -68,12 +69,13 @@ class BookTest {
 
     givenJson(otherToken, mapOf("label" to "x")).put("/v3/books/$bookId").then().statusCode(403)
     givenToken(otherToken).put("/v3/books/$bookId/recipes/$recipeId").then().statusCode(403)
+    givenToken(otherToken).delete("/v3/books/$bookId/recipes/$recipeId").then().statusCode(403)
     givenToken(otherToken).get("/v3/books/$bookId/subscribers").then().statusCode(403)
     givenToken(otherToken).delete("/v3/books/$bookId").then().statusCode(403)
   }
 
   @Test
-  fun `recipes are added and removed by the same request`() {
+  fun `recipes can be added and removed`() {
     val bookId = createBook(token)
     val recipeId = createRecipeWithImage(token)
     val path = "/v3/books/$bookId/recipes/$recipeId"
@@ -84,7 +86,11 @@ class BookTest {
       .containsExactly(recipeId)
     assertThat(getJson(token, "/v3/books/$bookId").getString("cover.id")).isNotNull()
 
+    // Repeating a request changes nothing
     givenToken(token).put(path).then().statusCode(204)
+    assertThat(givenToken(token).get(path).asString()).isEqualTo("true")
+
+    repeat(2) { givenToken(token).delete(path).then().statusCode(204) }
     assertThat(givenToken(token).get(path).asString()).isEqualTo("false")
     assertThat(getJson(token, "/v3/books/$bookId").getString("cover")).isNull()
   }
@@ -106,13 +112,41 @@ class BookTest {
   }
 
   @Test
-  fun `subscribing twice removes the subscription`() {
+  fun `subscriptions can be added and removed`() {
     val bookId = createBook(token, visible = true)
 
-    subscribe(otherToken, bookId)
-    assertThat(isSubscribed(bookId)).isEqualTo("true")
-    subscribe(otherToken, bookId)
-    assertThat(isSubscribed(bookId)).isEqualTo("false")
+    repeat(2) {
+      subscribe(otherToken, bookId)
+      assertThat(isSubscribed(bookId)).isEqualTo("true")
+    }
+    repeat(2) {
+      givenToken(otherToken).delete("/v3/books/$bookId/subscriber").then().statusCode(204)
+      assertThat(isSubscribed(bookId)).isEqualTo("false")
+    }
+  }
+
+  @Test
+  fun `requests at the same time do not fail`() {
+    val bookId = createBook(token, visible = true)
+    val recipes = List(3) { createRecipe(token) }
+
+    val requests =
+      List(2) { recipes.map { "/v3/books/$bookId/recipes/$it" } + "/v3/books/$bookId/subscriber" }
+        .flatten()
+        .map { path -> CompletableFuture.supplyAsync { givenToken(token).put(path).statusCode } }
+
+    assertThat(requests.map { it.join() }).containsOnly(204)
+    assertThat(getJson(token, "/v3/books/$bookId").getInt("recipeCount")).isEqualTo(3)
+    assertThat(getJson(token, "/v3/books/$bookId").getInt("subscriberCount")).isEqualTo(1)
+  }
+
+  @Test
+  fun `books need a name`() {
+    givenJson(token, mapOf("label" to " ")).post("/v3/books").then().statusCode(400)
+    val bookId = createBook(token, " Baking ")
+
+    givenJson(token, mapOf("label" to "")).put("/v3/books/$bookId").then().statusCode(400)
+    assertThat(getJson(token, "/v3/books/$bookId").getString("label")).isEqualTo("Baking")
   }
 
   @Test
@@ -147,7 +181,7 @@ class BookTest {
     val recipeId = createRecipe(token)
     givenToken(token).put("/v3/books/$bookId/recipes/$recipeId").then().statusCode(204)
 
-    givenToken(token).delete("/v3/books/$bookId").then().statusCode(200)
+    givenToken(token).delete("/v3/books/$bookId").then().statusCode(204)
 
     givenToken(token).get("/v3/books/$bookId").then().statusCode(404)
     givenToken(token).get("/v3/recipes/$recipeId?language=en").then().statusCode(200)

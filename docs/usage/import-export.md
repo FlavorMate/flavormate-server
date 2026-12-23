@@ -52,7 +52,7 @@ Imports in these formats do not read nutrition values.
 
 ## FlavorMate
 
-FlavorMate's own format, meant for moving recipes between FlavorMate servers. The ZIP file has one folder per recipe with
+FlavorMate's own format, meant for moving recipes between FlavorMate servers without losses. The ZIP file has one folder per recipe with
 a `recipe.json` and a `files` folder containing its images. [The FlavorMate file format](recipe-format.md) describes all
 fields, so you can also create such files yourself.
 

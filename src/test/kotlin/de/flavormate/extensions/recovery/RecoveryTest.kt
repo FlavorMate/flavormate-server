@@ -13,6 +13,7 @@ import de.flavormate.testing.requestRefresh
 import io.quarkus.mailer.MockMailbox
 import io.quarkus.test.junit.QuarkusTest
 import io.restassured.RestAssured.given
+import io.restassured.http.ContentType
 import jakarta.inject.Inject
 import org.assertj.core.api.Assertions.assertThat
 import org.hamcrest.Matchers.containsString
@@ -108,7 +109,8 @@ class RecoveryTest {
 
     given()
       .header("Accept-Language", language)
-      .body(account.email)
+      .contentType(ContentType.JSON)
+      .body(mapOf("email" to account.email))
       .put("/v3/recovery/password/reset")
       .then()
       .statusCode(200)
@@ -120,12 +122,27 @@ class RecoveryTest {
   }
 
   @Test
+  fun `addresses are only accepted as json object`() {
+    val email = accounts.create().email
+
+    given()
+      .contentType(ContentType.TEXT)
+      .body(email)
+      .put("/v3/recovery/password/reset")
+      .then()
+      .statusCode(415)
+
+    assertThat(mailbox.getMailsSentTo(email)).isEmpty()
+  }
+
+  @Test
   fun `unknown addresses get no mail but the same answer`() {
     val email = "unknown@example.org"
 
     for (address in listOf(email, accounts.create().email)) {
       given()
-        .body(address)
+        .contentType(ContentType.JSON)
+        .body(mapOf("email" to address))
         .put("/v3/recovery/password/reset")
         .then()
         .statusCode(200)
@@ -140,7 +157,12 @@ class RecoveryTest {
     val account = accounts.create()
     val requested = account.email.uppercase()
 
-    given().body(requested).put("/v3/recovery/password/reset").then().statusCode(200)
+    given()
+      .contentType(ContentType.JSON)
+      .body(mapOf("email" to requested))
+      .put("/v3/recovery/password/reset")
+      .then()
+      .statusCode(200)
 
     assertThat(mailbox.getMailsSentTo(account.email)).hasSize(1)
     assertThat(mailbox.getMailsSentTo(requested)).isEmpty()
@@ -148,7 +170,12 @@ class RecoveryTest {
 
   /** Requests a mail and follows its short link to the actual page */
   private fun requestResetPath(account: TestAccount): String {
-    given().body(account.email).put("/v3/recovery/password/reset").then().statusCode(200)
+    given()
+      .contentType(ContentType.JSON)
+      .body(mapOf("email" to account.email))
+      .put("/v3/recovery/password/reset")
+      .then()
+      .statusCode(200)
 
     val location =
       given()

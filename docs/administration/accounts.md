@@ -25,6 +25,9 @@ Admins can create and delete accounts, set passwords and enable or disable accou
 content and transfer a recipe to another account. The matching requests are listed under
 [API endpoints](../api/endpoints.md#administration).
 
+The last admin who can log in cannot be disabled or deleted. The server would not create a new one, because it does this
+only without any accounts.
+
 A disabled account cannot log in or renew its session. An access token that was already issued stays valid until it
 expires, 5 minutes by default.
 
@@ -36,6 +39,10 @@ character. An underscore does not count as special character. Existing passwords
 
 A new password ends the sessions of the account, so other devices have to log in again. Only the device on which the user
 changed the password stays logged in. An access token that was already issued stays valid until it expires.
+
+Changing the own email address needs the password, too, because the password can be reset with a mail to this address. If
+[registration or password recovery](../configuration/features.md) is turned on, the old address gets a mail about the change.
+Admins can change the address of other accounts without a password.
 
 To lock somebody out without a new password:
 

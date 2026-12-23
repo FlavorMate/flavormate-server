@@ -3,13 +3,13 @@ package de.flavormate.features.book.dtos.models
 
 import de.flavormate.features.account.dtos.models.AccountPreviewDto
 import de.flavormate.features.recipe.dtos.models.RecipeFileDtoPreview
-import java.time.LocalDateTime
+import java.time.Instant
 
 data class BookDto(
   val id: String,
   val version: Long,
-  val createdOn: LocalDateTime,
-  val lastModifiedOn: LocalDateTime,
+  val createdOn: Instant,
+  val lastModifiedOn: Instant,
   val ownedBy: AccountPreviewDto,
   val label: String,
   val visible: Boolean,

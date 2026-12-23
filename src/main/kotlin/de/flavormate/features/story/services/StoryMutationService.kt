@@ -20,7 +20,7 @@ class StoryMutationService(
   private val connections: CommonWebSocketService,
   private val transactionService: TransactionService,
 ) {
-  fun deleteStoriesId(id: String): Boolean {
+  fun deleteStoriesId(id: String) {
     transactionService.initialize()
 
     val story = storyRepository.findById(id) ?: throw FNotFoundException("Story not found!")
@@ -34,7 +34,7 @@ class StoryMutationService(
       connections.sendMessage(CommonWebSocketType.NewStories)
     }
 
-    return storyRepository.deleteById(id)
+    storyRepository.deleteById(id)
   }
 
   // Returns the created draft id

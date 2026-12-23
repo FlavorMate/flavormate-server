@@ -75,6 +75,15 @@ class AccountRepository : PanacheRepositoryBase<AccountEntity, String> {
     )
   }
 
+  /** Whether an admin other than [id] can log in */
+  fun existsActiveAdminExcept(id: String): Boolean {
+    val params = mapOf("role" to RoleTypes.Admin, "id" to id)
+    return count(
+      "select count(a) from AccountEntity a join a.roles r where r.role = :role and a.enabled = true and a.verified = true and a.id != :id",
+      params,
+    ) > 0
+  }
+
   /** Whether another account than [id] uses the address. Ignores the case */
   fun existsByEmailExcept(
     email: String,

@@ -26,7 +26,7 @@ class AccountFileMutationService(
 ) {
   // DELETE
   @Transactional
-  fun deleteAccountsIdFile(id: String): Boolean {
+  fun deleteAccountsIdFile(id: String) {
     transactionService.initialize()
 
     val account =
@@ -36,13 +36,13 @@ class AccountFileMutationService(
       throw FForbiddenException(message = "You are not allowed to delete this account!")
     }
 
-    val uuid = account.avatar?.id ?: return false
+    val uuid = account.avatar?.id ?: throw FNotFoundException(message = "Avatar not found!")
 
     transactionService.pendingOperations.add {
       fileService.deleteFolder(prefix = FilePath.AccountAvatar, uuid = uuid)
     }
 
-    return avatarRepository.deleteByOwnedById(id)
+    avatarRepository.deleteByOwnedById(id)
   }
 
   // POST
