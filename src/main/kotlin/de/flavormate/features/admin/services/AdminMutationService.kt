@@ -3,12 +3,14 @@ package de.flavormate.features.admin.services
 
 import de.flavormate.core.auth.repositories.AccountSessionRepository
 import de.flavormate.core.auth.services.AuthSessionService
+import de.flavormate.exceptions.FBadRequestException
 import de.flavormate.exceptions.FConflictException
 import de.flavormate.exceptions.FForbiddenException
 import de.flavormate.exceptions.FNotFoundException
 import de.flavormate.features.account.dao.models.AccountEntity
 import de.flavormate.features.account.repositories.AccountRepository
 import de.flavormate.features.role.enums.RoleTypes
+import de.flavormate.features.role.repositories.RoleRepository
 import de.flavormate.shared.extensions.findByIdForUpdate
 import de.flavormate.shared.services.AccountCreateService
 import de.flavormate.shared.services.AuthorizationDetails
@@ -26,6 +28,7 @@ class AdminMutationService(
   private val accountCreateService: AccountCreateService,
   private val coverService: CoverService,
   private val lockService: LockService,
+  private val roleRepository: RoleRepository,
   private val sessionService: AuthSessionService,
 ) {
   fun setPassword(
@@ -80,6 +83,44 @@ class AdminMutationService(
     coverService.updateCovers()
   }
 
+  fun addRole(
+    id: String,
+    role: String,
+  ) {
+    val type = requireAssignable(role)
+    val account = findAccountForUpdate(id)
+
+    if (account.roles.any { it.role == type }) return
+
+    val entity =
+      roleRepository.findByRole(type) ?: throw FNotFoundException(message = "Role not found!")
+    account.roles.add(entity)
+  }
+
+  /** Sessions stay, because renewing the access token also updates its roles. */
+  fun removeRole(
+    id: String,
+    role: String,
+  ) {
+    val type = requireAssignable(role)
+    val account = findAccountForUpdate(id)
+
+    if (type == RoleTypes.Admin) requireOtherAdmin(account)
+
+    account.roles.removeIf { it.role == type }
+  }
+
+  private fun requireAssignable(role: String): RoleTypes {
+    if (!authorizationDetails.isAdmin()) {
+      throw FForbiddenException(message = "You are not allowed to change the roles of an account!")
+    }
+
+    return RoleTypes.assignable.find { it.name == role }
+      ?: throw FBadRequestException(
+        message = "'role' has to be one of ${RoleTypes.assignable.joinToString()}",
+      )
+  }
+
   /** Several requests at the same time have to wait for each other instead of failing. */
   private fun findAccountForUpdate(id: String): AccountEntity =
     accountRepository.findByIdForUpdate(id)
@@ -91,7 +132,9 @@ class AdminMutationService(
 
     lockService.lock("admins")
     if (!accountRepository.existsActiveAdminExcept(account.id)) {
-      throw FConflictException(message = "The last admin cannot be disabled or deleted!")
+      throw FConflictException(
+        message = "The last admin cannot be disabled, deleted or lose this role!",
+      )
     }
   }
 

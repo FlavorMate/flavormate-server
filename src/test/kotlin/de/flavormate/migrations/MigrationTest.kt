@@ -60,6 +60,26 @@ class MigrationTest {
     }
 
   @Test
+  fun `missing roles are added once`() =
+    inOldSchema(
+      """
+      CREATE TABLE v3__account (id text PRIMARY KEY);
+      CREATE TABLE v3__role (id text PRIMARY KEY, value text NOT NULL);
+      CREATE TABLE v3__account__role (account_id text, role_id text, PRIMARY KEY (account_id, role_id));
+      INSERT INTO v3__account VALUES ('anna'), ('ben');
+      INSERT INTO v3__role VALUES ('a', 'Admin'), ('u', 'User'), ('i', 'Import'), ('e', 'Export');
+      INSERT INTO v3__account__role VALUES ('anna', 'a'), ('anna', 'u'), ('anna', 'i'), ('ben', 'u');
+      """,
+    ) {
+      runScript("V7.0.0_010__add_missing_roles.sql")
+
+      val roles =
+        query("SELECT * FROM v3__account__role").groupBy({ it["account_id"] }, { it["role_id"] })
+      assertThat(roles["anna"]).containsExactlyInAnyOrder("a", "u", "i", "e")
+      assertThat(roles["ben"]).containsExactlyInAnyOrder("u", "i", "e")
+    }
+
+  @Test
   fun `the first link of a provider login stays`() =
     inOldSchema(
       """

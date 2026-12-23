@@ -30,6 +30,18 @@ class AdminService(
     form: AccountStateForm,
   ) = mutationService.setActiveState(id = id, enabled = form.enabled)
 
+  @Transactional
+  fun addRole(
+    id: String,
+    role: String,
+  ) = mutationService.addRole(id = id, role = role)
+
+  @Transactional
+  fun removeRole(
+    id: String,
+    role: String,
+  ) = mutationService.removeRole(id = id, role = role)
+
   @Transactional fun deleteAccount(id: String) = mutationService.deleteAccount(id = id)
 
   @Transactional

@@ -54,4 +54,18 @@ class AdminController(
     @RestPath @NotBlank id: String,
     @NotNull form: AccountStateForm,
   ) = service.setActiveState(id = id, form = form)
+
+  @PUT
+  @Path("/account/{id}/roles/{role}")
+  fun putRole(
+    @RestPath @NotBlank id: String,
+    @RestPath @NotBlank role: String,
+  ) = service.addRole(id = id, role = role)
+
+  @DELETE
+  @Path("/account/{id}/roles/{role}")
+  fun deleteRole(
+    @RestPath @NotBlank id: String,
+    @RestPath @NotBlank role: String,
+  ) = service.removeRole(id = id, role = role)
 }

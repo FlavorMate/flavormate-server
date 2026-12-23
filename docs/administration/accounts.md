@@ -21,12 +21,12 @@ register with that name.
 
 ## What admins can do
 
-Admins can create and delete accounts, set passwords and enable or disable accounts. They can also edit other users'
+Admins can create and delete accounts, set passwords, enable or disable accounts and change their [roles](#roles). They can also edit other users'
 content and transfer a recipe to another account. The matching requests are listed under
 [API endpoints](../api/endpoints.md#administration).
 
-The last admin who can log in cannot be disabled or deleted. The server would not create a new one, because it does this
-only without any accounts.
+The last admin who can log in cannot be disabled or deleted and keeps the role. The server would not create a new one,
+because it does this only without any accounts. Give a second account the role, so that you do not depend on a single one.
 
 A disabled account cannot log in or renew its session. An access token that was already issued stays valid until it
 expires, 5 minutes by default. Links the account has shared do not work until it is enabled again.
@@ -62,6 +62,19 @@ first, together with its images.
 | `User`   | Using the server                              | Every account    |
 | `Import` | [Importing](../usage/import-export.md) recipes | Every account    |
 | `Export` | [Exporting](../usage/import-export.md) recipes | Every account    |
-| `Admin`  | Managing accounts and all content             | The first admin  |
+| `Admin`  | Managing accounts and all content             | The [first admin](#the-first-admin) |
 
-The server adds missing `Import` and `Export` roles to all accounts on startup.
+Admins can give and take away every role except `User`:
+
+```bash
+curl -X PUT https://flavormate.example.com/v3/admin/account/<id>/roles/Admin \
+  -H 'Authorization: Bearer <access_token>'
+
+curl -X DELETE https://flavormate.example.com/v3/admin/account/<id>/roles/Import \
+  -H 'Authorization: Bearer <access_token>'
+```
+
+`GET /v3/admin/accounts` returns the IDs and roles of all accounts.
+
+A change takes effect as soon as the account renews its access token, after 5 minutes at the latest by default. To lock
+somebody out, [disable the account](#passwords-and-sessions) as well.

@@ -35,6 +35,8 @@ import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 
 @QuarkusTest
 class AdminAccountTest {
@@ -349,5 +351,86 @@ class AdminAccountTest {
     givenToken(adminToken).delete("/v3/admin/account/${other.id}").then().statusCode(204)
 
     requestLogin(ADMIN_USERNAME, ADMIN_PASSWORD).then().statusCode(200)
+  }
+
+  @Test
+  fun `roles can be given and taken away`() {
+    val account = accounts.create()
+    val path = "/v3/admin/account/${account.id}/roles"
+
+    // Repeating a request changes nothing
+    repeat(2) { givenToken(adminToken).put("$path/Admin").then().statusCode(204) }
+    val tokens = login(account)
+    assertThat(getJson(tokens.access, "/v3/accounts/self").getList<String>("roles"))
+      .containsExactlyInAnyOrder("User", "Import", "Export", "Admin")
+    givenToken(tokens.access).get("/v3/admin/accounts").then().statusCode(200)
+
+    repeat(2) { givenToken(adminToken).delete("$path/Admin").then().statusCode(204) }
+    givenToken(adminToken).delete("$path/Import").then().statusCode(204)
+
+    // The session stays, and the renewed token has the new roles
+    val renewed =
+      requestRefresh(tokens).then().statusCode(200).extract().path<String>("access_token")
+    assertThat(getJson(renewed, "/v3/accounts/self").getList<String>("roles"))
+      .containsExactlyInAnyOrder("User", "Export")
+    givenToken(renewed).get("/v3/admin/accounts").then().statusCode(403)
+    givenToken(renewed)
+      .multiPart("url", "x")
+      .post("/v3/import-export/import/x")
+      .then()
+      .statusCode(403)
+  }
+
+  @Test
+  fun `only admins can change roles`() {
+    val account = accounts.create()
+    val token = login(account).access
+    val path = "/v3/admin/account/${account.id}/roles/Admin"
+
+    givenToken(token).put(path).then().statusCode(403)
+    givenToken(token).delete(path).then().statusCode(403)
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = ["User", "Refresh", "Share", "admin", "Unknown"])
+  fun `other roles cannot be changed`(role: String) {
+    val path = "/v3/admin/account/${accounts.create().id}/roles/$role"
+
+    givenToken(adminToken).put(path).then().statusCode(400)
+    givenToken(adminToken).delete(path).then().statusCode(400)
+  }
+
+  @Test
+  fun `roles need an existing account`() {
+    val path = "/v3/admin/account/unknown/roles/Admin"
+
+    givenToken(adminToken).put(path).then().statusCode(404)
+    givenToken(adminToken).delete(path).then().statusCode(404)
+  }
+
+  @Test
+  fun `one admin always remains`() {
+    val id = getJson(adminToken, "/v3/accounts/self").getString("id")
+    val first = accounts.create()
+    val roles = { account: String -> "/v3/admin/account/$account/roles/Admin" }
+    givenToken(adminToken).delete(roles(id)).then().statusCode(409)
+
+    // Both admins try to remove each other at the same time
+    givenToken(adminToken).put(roles(first.id)).then().statusCode(204)
+    val firstToken = login(first).access
+    val requests = listOf(adminToken to first.id, firstToken to id)
+    val statuses =
+      Executors.newFixedThreadPool(requests.size).use { executor ->
+        requests
+          .map { (token, target) ->
+            executor.submit(Callable { givenToken(token).delete(roles(target)).statusCode })
+          }
+          .map { it.get() }
+      }
+
+    // Give the first admin the role back for the other tests, their tokens are still valid
+    givenToken(firstToken).put(roles(id)).then().statusCode(204)
+    givenToken(adminToken).delete(roles(first.id)).then().statusCode(204)
+    assertThat(statuses).containsExactlyInAnyOrder(204, 409)
   }
 }

@@ -35,15 +35,6 @@ class AccountRepository : PanacheRepositoryBase<AccountEntity, String> {
     return find(query = "select a from AccountEntity a left join fetch a.sessions s", sort = sort)
   }
 
-  fun findByNoRole(role: RoleTypes): PanacheQuery<AccountEntity> {
-    val params = mapOf("role" to role)
-    return find(
-      query =
-        "select a from AccountEntity a where not exists (select 1 from a.roles r where r.role = :role)",
-      params = params,
-    )
-  }
-
   /**
    * Ignores the case. Older versions allowed usernames that differ only in their case, these have
    * to be written exactly.

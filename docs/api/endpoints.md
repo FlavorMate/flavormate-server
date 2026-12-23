@@ -135,6 +135,8 @@ Admins only.
 | `POST /v3/admin/account`               | Create an account from `displayName`, `username`, `password`, `email`. The same [rules](models.md#account) as for a registration apply |
 | `PUT /v3/admin/account/{id}`           | Set a new password with `{"password": "..."}`. Ends the sessions of the account. `400` if it does not meet the [requirements](../administration/accounts.md#passwords-and-sessions) |
 | `PUT /v3/admin/account/{id}/activeState` | Enable or disable an account with `{"enabled": true}` or `false`. `409` for the last admin |
+| `PUT /v3/admin/account/{id}/roles/{role}` | Give the account the role `Admin`, `Import` or `Export`       |
+| `DELETE /v3/admin/account/{id}/roles/{role}` | Take the role away. `409` for the last admin                 |
 | `DELETE /v3/admin/account/{id}`        | Delete an account. `409` for the last admin                       |
 
 ## Optional features

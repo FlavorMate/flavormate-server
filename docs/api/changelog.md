@@ -74,6 +74,9 @@ These requests had an unexpected result before, often a `500`. Clients that send
   group is not needed anymore. See [Partial updates](recipes.md#partial-updates).
 - **Recipes** contain all images instead of 8, in the order chosen by the user. Groups, ingredients and instructions are sorted
   by `index`, also in drafts.
+- **Roles:** admins can give and take away `Admin`, `Import` and `Export` with `PUT` and
+  `DELETE /v3/admin/account/{id}/roles/{role}`. Accounts without `Import` or `Export` exist from now on, so hide these functions if
+  `roles` of `GET /v3/accounts/self` does not contain them. The access token has to be renewed after a change.
 - **Books:** `Updated` is also sent when a book is renamed, shown, hidden or deleted, and everyone who can see a book can
   connect to it. The owner can list the subscribers of a private book, too.
 - **Global search:** `GET /v3/search?query=...` finds every text. The old address `GET /v3/search/{searchTerm}` still works,
