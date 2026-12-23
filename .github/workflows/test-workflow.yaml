@@ -43,6 +43,8 @@ jobs:
           retention-days: 7
 
   build-jar:
+    needs:
+      - test
     runs-on: ubuntu-latest
 
     steps:
@@ -65,7 +67,6 @@ jobs:
   build-docker:
     if: github.ref == 'refs/heads/dev'
     needs:
-      - test
       - build-jar
 
     runs-on: ubuntu-latest
