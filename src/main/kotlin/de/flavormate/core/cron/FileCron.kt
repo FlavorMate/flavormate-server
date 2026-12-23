@@ -75,6 +75,8 @@ class FileCron(
 
     Log.info("Finished deleting missing db entries")
 
+    renumberImages()
+
     coverService.updateCovers()
 
     Log.info("Start generating missing thumbnails")
@@ -219,6 +221,16 @@ class FileCron(
         repository.deleteById(data.id)
       }
     }
+  }
+
+  /**
+   * Needs its own transaction. A recipe still refers to its deleted cover in the one that deletes
+   * it, and would save it again.
+   */
+  @Transactional
+  fun renumberImages() {
+    fileRecipeRepository.renumberAll()
+    fileRecipeDraftRepository.renumberAll()
   }
 
   fun createMissingThumbnails() {

@@ -9,7 +9,8 @@ The fields of the most important objects. Recipe drafts are described in
 - **IDs** are strings. Treat them as opaque.
 - **Dates** such as `2026-12-22T16:22:17.356862Z` are in UTC. Convert them to local time before showing them.
 - **Durations** use ISO 8601, for example `PT1H30M`. `PT0S` means that there is none.
-- **Images** are objects with `id` and `path`. Append `?resolution=...` to the path, see [Images](index.md#images).
+- **Images** are objects with `id` and `path`. Append `?resolution=...` to the path, see [Images](index.md#images). Images
+  of recipes and drafts also have an `index`, their position starting at `0`. Avatars do not.
 
 What a request returns depends on its kind, unless this page says otherwise:
 

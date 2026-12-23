@@ -4,7 +4,10 @@ package de.flavormate.features.recipeDraft
 import de.flavormate.core.cron.FileCron
 import de.flavormate.shared.enums.FilePath
 import de.flavormate.shared.services.FileService
+import de.flavormate.testing.IsolatedEnvironmentResource.Companion.ADMIN_PASSWORD
+import de.flavormate.testing.IsolatedEnvironmentResource.Companion.ADMIN_USERNAME
 import de.flavormate.testing.TestAccounts
+import de.flavormate.testing.TestImages
 import de.flavormate.testing.createDraft
 import de.flavormate.testing.editRecipe
 import de.flavormate.testing.fillDraft
@@ -20,6 +23,9 @@ import de.flavormate.testing.uploadDraftImage
 import io.quarkus.test.junit.QuarkusTest
 import jakarta.inject.Inject
 import java.time.Duration
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
+import kotlin.random.Random
 import org.assertj.core.api.Assertions.assertThat
 import org.hamcrest.Matchers.containsString
 import org.junit.jupiter.api.BeforeEach
@@ -138,6 +144,97 @@ class RecipeCoverTest {
   }
 
   @Test
+  fun `images can be reordered several times at the same time`() {
+    val (draftId, images) = createDraftWithImages(4)
+    val orders = List(8) { images.shuffled(Random(it)) }
+
+    val statuses =
+      Executors.newFixedThreadPool(orders.size).use { executor ->
+        orders
+          .map { order ->
+            executor.submit(
+              Callable {
+                givenJson(token, mapOf("files" to order, "cover" to order.first()))
+                  .put("/v3/recipe-drafts/$draftId")
+                  .statusCode
+              },
+            )
+          }
+          .map { it.get() }
+      }
+
+    assertThat(statuses).containsOnly(204)
+    // One of the orders wins as a whole, together with its cover
+    assertThat(draftImages(draftId)).isIn(orders)
+    assertThat(getDraft(token, draftId).getString("cover.id")).isEqualTo(draftImages(draftId)[0])
+  }
+
+  @Test
+  fun `images can be uploaded and deleted at the same time`() {
+    val (draftId, images) = createDraftWithImages(3)
+    updateDraft(token, draftId, "cover" to images[0])
+    val image = TestImages.create()
+    val path = "/v3/recipe-drafts/$draftId/files"
+
+    val statuses =
+      Executors.newFixedThreadPool(6).use { executor ->
+        val uploads =
+          List(3) { Callable { givenToken(token).multiPart("file", image).post(path).statusCode } }
+        val deletions = images.map { Callable { givenToken(token).delete("$path/$it").statusCode } }
+        (uploads + deletions).map { executor.submit(it) }.map { it.get() }
+      }
+
+    assertThat(statuses).containsOnly(204)
+    val uploaded = draftImages(draftId)
+    assertThat(uploaded).hasSize(3).doesNotContainAnyElementsOf(images)
+    val order = uploaded.reversed()
+    updateDraft(token, draftId, "files" to order)
+    assertThat(draftImages(draftId)).isEqualTo(order)
+  }
+
+  @Test
+  fun `the index has no gaps after images were deleted`() {
+    val (draftId, images) = createDraftWithImages(4)
+    val path = "/v3/recipe-drafts/$draftId/files"
+
+    givenToken(token).delete("$path/${images[1]}").then().statusCode(204)
+    assertThat(draftImages(draftId)).isEqualTo(images - images[1])
+    val new = uploadDraftImage(token, draftId)
+    assertThat(draftImages(draftId)).isEqualTo(images - images[1] + new)
+
+    val recipeId = publishDraft(token, draftId)
+    val order = recipeImages(recipeId)
+    val edited = editRecipe(token, recipeId)
+    val copy = draftImages(edited)
+    fileService.readPath(FilePath.Recipe, order[0]).toFile().deleteRecursively()
+    fileService.readPath(FilePath.RecipeDraft, copy[2]).toFile().deleteRecursively()
+
+    fileCron.clean(Duration.ZERO)
+
+    assertThat(recipeImages(recipeId)).isEqualTo(order.drop(1))
+    // The copy of the first image was deleted together with its origin
+    assertThat(draftImages(edited)).isEqualTo(copy - copy[0] - copy[2])
+  }
+
+  @Test
+  fun `the index has no gaps after somebody else deleted an image`() {
+    val (draftId) = createDraftWithImages(3)
+    val recipeId = publishDraft(token, draftId)
+    val order = recipeImages(recipeId)
+    val edited = editRecipe(token, recipeId)
+    val copy = draftImages(edited)
+    val admin = login(ADMIN_USERNAME, ADMIN_PASSWORD).access
+    val adminDraft = editRecipe(admin, recipeId)
+    val first = getDraft(admin, adminDraft).getString("files[0].id")
+
+    givenToken(admin).delete("/v3/recipe-drafts/$adminDraft/files/$first").then().statusCode(204)
+    publishDraft(admin, adminDraft)
+
+    assertThat(recipeImages(recipeId)).isEqualTo(order.drop(1))
+    assertThat(draftImages(edited)).isEqualTo(copy.drop(1))
+  }
+
+  @Test
   fun `images of other drafts are rejected`() {
     val (draftId, images) = createDraftWithImages(2)
     val other = uploadDraftImage(token, createDraft(token))
@@ -159,9 +256,11 @@ class RecipeCoverTest {
     return draftId to List(count) { uploadDraftImage(token, draftId) }
   }
 
-  /** The list of images is also available on its own */
+  /** Checks that the index is the position. The list of images is also available on its own. */
   private fun draftImages(draftId: String): List<String> =
     getDraft(token, draftId).getList<String>("files.id").also {
+      assertThat(getDraft(token, draftId).getList<Int>("files.index"))
+        .isEqualTo(it.indices.toList())
       assertThat(
           getJson(token, "/v3/recipe-drafts/$draftId/files?pageSize=-1").getList<String>("data.id"),
         )
@@ -170,6 +269,8 @@ class RecipeCoverTest {
 
   private fun recipeImages(recipeId: String): List<String> =
     getRecipe(token, recipeId).getList<String>("files.id").also {
+      assertThat(getRecipe(token, recipeId).getList<Int>("files.index"))
+        .isEqualTo(it.indices.toList())
       assertThat(
           getJson(token, "/v3/recipes/$recipeId/files?pageSize=-1").getList<String>("data.id"),
         )

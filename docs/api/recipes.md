@@ -72,6 +72,10 @@ curl -X PUT https://flavormate.example.com/v3/recipe-drafts/<id> \
   -d '{"label": "Pancakes", "cookTime": "PT20M", "course": "Dessert", "diet": "Vegetarian"}'
 ```
 
+Requests at the same time wait for each other, and of two values for the same field, the one processed last stays. The
+server does not know which one was sent first. If the order matters, for example while the user drags images, wait for the
+answer before sending the next change.
+
 ## Ingredients and instructions
 
 Both are lists of groups, and each group contains its rows:
@@ -137,9 +141,16 @@ Both are fields of `PUT /v3/recipe-drafts/{id}` and use the IDs from `files` of 
   end, like new uploads.
 - An ID that does not belong to the draft answers `400`, and nothing is changed.
 
+Every image has an `index`, its position starting at `0`. The server keeps it without gaps and duplicates, also after images
+were added or deleted. `files` is already sorted by it. To change it, send the IDs as shown above.
+
 In a draft, `cover` contains the image only if somebody chose it. A published recipe always contains its current cover. Both
 the choice and the order are kept when the recipe is edited again. If the chosen image is deleted, the newest one is the
 cover again.
+
+An upload does not return the ID of the new image. Load the draft again to get it. Images that are uploaded at the same time
+appear in the order in which the server finishes them. To get a certain order, upload them one after the other or send
+`files` afterwards.
 
 Publishing gives new images other IDs, so read them from the recipe or the new draft.
 

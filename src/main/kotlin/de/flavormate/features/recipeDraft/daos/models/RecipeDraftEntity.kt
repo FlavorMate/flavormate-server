@@ -89,6 +89,9 @@ class RecipeDraftEntity : OwnedEntity() {
   val sortedFiles
     get() = files.sortedWith(compareBy({ it.index }, { it.createdOn }))
 
+  /** Has to be called after images were removed, so that their positions have no gaps. */
+  fun renumberFiles() = sortedFiles.forEachIndexed { index, file -> file.index = index }
+
   var url: String? = null
 
   @Column(name = "origin_id") var originId: String? = null

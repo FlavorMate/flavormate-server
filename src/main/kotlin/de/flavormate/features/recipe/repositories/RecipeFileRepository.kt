@@ -37,4 +37,6 @@ class RecipeFileRepository : CRepository<RecipeFileEntity>(RecipeFileEntity::cla
   }
 
   fun resetFailedAttempts(): Int = update("failedAttempts = 0 where failedAttempts > 0")
+
+  fun renumberAll() = renumber(table = "v3__recipe__file", parent = "recipe_id")
 }

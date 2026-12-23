@@ -285,4 +285,28 @@ class StoryTest {
 
     assertThat(statuses).containsExactlyInAnyOrder(200, 409)
   }
+
+  @Test
+  fun `drafts can be changed several times at the same time`() {
+    val draftId = createDraft()
+    val labels = List(8) { "Label $it" }
+
+    val statuses =
+      Executors.newFixedThreadPool(labels.size).use { executor ->
+        labels
+          .map { label ->
+            executor.submit(
+              Callable {
+                givenJson(token, mapOf("label" to label))
+                  .put("/v3/story-drafts/$draftId")
+                  .statusCode
+              },
+            )
+          }
+          .map { it.get() }
+      }
+
+    assertThat(statuses).containsOnly(204)
+    assertThat(getJson(token, "/v3/story-drafts/$draftId").getString("label")).isIn(labels)
+  }
 }

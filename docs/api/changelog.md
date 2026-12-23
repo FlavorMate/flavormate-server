@@ -67,8 +67,9 @@ These requests had an unexpected result before, often a `500`. Clients that send
 ### New possibilities
 
 - **Cover and order of images:** the fields `cover` and `files` of `PUT /v3/recipe-drafts/{id}` choose the cover and the order
-  of the images. See [Cover and order of the images](recipes.md#cover-and-order-of-the-images). A client that does not send
-  them gets the newest image as cover, as before.
+  of the images. Every image of a recipe or draft has its position in `index`. See
+  [Cover and order of the images](recipes.md#cover-and-order-of-the-images). A client that does not send them gets the
+  newest image as cover, as before.
 - **Drafts:** new groups and rows are saved with all their fields. A second request for the amount, unit or rows of a new
   group is not needed anymore. See [Partial updates](recipes.md#partial-updates).
 - **Recipes** contain all images instead of 8, in the order chosen by the user. Groups, ingredients and instructions are sorted
@@ -89,6 +90,7 @@ Nothing to do, but good to know:
   the owner of the draft, even if an admin publishes it.
 - **Links of a disabled account** to recipes and for Bring! answer `401` until the account is enabled again.
 - **Short links** redirect with `307` instead of `308`, so that browsers do not remember links that were deleted.
+- **Changing a draft several times at once** works. Before, some of the requests failed with `500` and were lost.
 - **Upper and lower case do not matter** in usernames and email addresses.
 - **`firstLogin`** becomes `false` when the token is renewed or the account logs in again. Before, it was always `true`.
 - **Searches** take `%` and `_` literally.

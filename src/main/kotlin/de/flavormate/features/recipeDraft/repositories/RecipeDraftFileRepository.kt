@@ -51,4 +51,7 @@ class RecipeDraftFileRepository : CRepository<RecipeDraftFileEntity>(RecipeDraft
   }
 
   fun resetFailedAttempts(): Int = update("failedAttempts = 0 where failedAttempts > 0")
+
+  /** Has to be called after images of recipes were deleted, which also deletes their copies. */
+  fun renumberAll() = renumber(table = "v3__recipe_draft__file", parent = "recipe_draft_id")
 }

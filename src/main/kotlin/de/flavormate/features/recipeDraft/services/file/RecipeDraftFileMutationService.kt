@@ -3,17 +3,20 @@ package de.flavormate.features.recipeDraft.services.file
 
 import de.flavormate.exceptions.FForbiddenException
 import de.flavormate.exceptions.FNotFoundException
+import de.flavormate.features.recipeDraft.daos.models.RecipeDraftEntity
 import de.flavormate.features.recipeDraft.daos.models.RecipeDraftFileEntity
 import de.flavormate.features.recipeDraft.repositories.RecipeDraftFileRepository
 import de.flavormate.features.recipeDraft.repositories.RecipeDraftRepository
 import de.flavormate.shared.enums.FilePath
 import de.flavormate.shared.enums.ImageResolution
+import de.flavormate.shared.extensions.findByIdForUpdate
 import de.flavormate.shared.services.AuthorizationDetails
 import de.flavormate.shared.services.FileService
 import de.flavormate.shared.services.TransactionService
 import de.flavormate.utils.ImageUtils
 import jakarta.enterprise.context.RequestScoped
 import java.io.File
+import java.util.UUID
 import kotlin.io.path.name
 
 @RequestScoped
@@ -31,7 +34,7 @@ class RecipeDraftFileMutationService(
     transactionService.initialize()
 
     val draftEntity =
-      draftRepository.findById(id = id)
+      draftRepository.findByIdForUpdate(id)
         ?: throw FNotFoundException(message = "Recipe draft not found!")
 
     if (!authorizationDetails.isAdminOrOwner(target = draftEntity)) {
@@ -50,31 +53,43 @@ class RecipeDraftFileMutationService(
 
     // orphanRemoval also removes the old image from the db
     draftEntity.files.remove(fileEntity)
+    draftEntity.renumberFiles()
   }
 
   fun createRecipeDraftsIdFilesFile(
     id: String,
     file: File,
   ) {
-    val recipeDraft =
-      draftRepository.findById(id) ?: throw FNotFoundException(message = "Recipe draft not found!")
+    val fileId = UUID.randomUUID().toString()
+    requireAccess(draftRepository.findById(id))
 
-    if (!authorizationDetails.isAdminOrOwner(recipeDraft)) {
-      throw FForbiddenException(message = "You are not allowed to upload files!")
-    }
+    val path = fileService.createPath(prefix = FilePath.RecipeDraft, uuid = fileId)
 
-    val fileEntity =
+    ImageUtils.createOriginal(inputFile = file.toPath(), outputDir = path)
+
+    // Only locked after the slow conversion, so that other changes do not have to wait for it. The
+    // draft has to be loaded again, because it might have changed since.
+    draftRepository.getEntityManager().clear()
+    val recipeDraft = requireAccess(draftRepository.findByIdForUpdate(id))
+
+    fileRepository.persist(
       RecipeDraftFileEntity.create(
           account = recipeDraft.ownedBy,
           recipeDraft = recipeDraft,
-          // Uploads at the same time can get the same index, then their date decides
           index = recipeDraft.files.maxOfOrNull { it.index + 1 } ?: 0,
           temporaryFile = ImageResolution.Original.fileName.name,
         )
-        .also { fileRepository.persist(it) }
+        .apply { this.id = fileId },
+    )
+  }
 
-    val path = fileService.createPath(prefix = FilePath.RecipeDraft, uuid = fileEntity.id)
+  private fun requireAccess(draft: RecipeDraftEntity?): RecipeDraftEntity {
+    if (draft == null) throw FNotFoundException(message = "Recipe draft not found!")
 
-    ImageUtils.createOriginal(inputFile = file.toPath(), outputDir = path)
+    if (!authorizationDetails.isAdminOrOwner(draft)) {
+      throw FForbiddenException(message = "You are not allowed to upload files!")
+    }
+
+    return draft
   }
 }

@@ -21,4 +21,28 @@ abstract class CRepository<Entity : Any>(
   }
 
   fun findBySchema(schema: Int): PanacheQuery<Entity> = find("schema = ?1", schema)
+
+  /**
+   * Closes gaps in the positions of images. Works directly in the database, which also deletes
+   * images by foreign keys, unnoticed by the loaded entities.
+   */
+  protected fun renumber(
+    table: String,
+    parent: String,
+  ) {
+    getEntityManager().flush()
+    getEntityManager()
+      .createNativeStatement(
+        """
+        UPDATE $table f
+        SET index = sorted.index
+        FROM (
+          SELECT id, row_number() OVER (PARTITION BY $parent ORDER BY index, created_on, id) - 1 AS index
+          FROM $table
+        ) sorted
+        WHERE sorted.id = f.id AND sorted.index <> f.index
+        """,
+      )
+      .execute()
+  }
 }

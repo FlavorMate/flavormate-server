@@ -41,7 +41,8 @@ class StoryDraftMutationService(
 
   fun deleteStoryDraftsId(id: String) {
     val story =
-      storyDraftRepository.findById(id) ?: throw FNotFoundException(message = "Story not found!")
+      storyDraftRepository.findByIdForUpdate(id)
+        ?: throw FNotFoundException(message = "Story not found!")
 
     if (!authorizationDetails.isAdminOrOwner(story)) {
       throw FForbiddenException(message = "You are not allowed to delete this story!")
@@ -54,8 +55,9 @@ class StoryDraftMutationService(
     id: String,
     form: StoryDraftUpdateDto,
   ) {
+    // Clients save while the user types, so requests can overlap
     val entity =
-      storyDraftRepository.findById(id)
+      storyDraftRepository.findByIdForUpdate(id)
         ?: throw FNotFoundException(message = "Story draft not found!")
 
     if (!authorizationDetails.isAdminOrOwner(entity)) {

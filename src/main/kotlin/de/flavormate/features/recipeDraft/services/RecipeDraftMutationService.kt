@@ -73,7 +73,7 @@ class RecipeDraftMutationService(
     transactionService.initialize()
 
     val draft =
-      recipeDraftRepository.findById(id)
+      recipeDraftRepository.findByIdForUpdate(id)
         ?: throw FNotFoundException(message = "Recipe draft not found!")
 
     if (!authorizationDetails.isAdminOrOwner(draft)) {
@@ -102,8 +102,9 @@ class RecipeDraftMutationService(
     id: String,
     form: RecipeDraftUpdateDto,
   ) {
+    // Clients save while the user types, so requests can overlap
     val entity =
-      recipeDraftRepository.findById(id)
+      recipeDraftRepository.findByIdForUpdate(id)
         ?: throw FNotFoundException(message = "Recipe draft not found!")
 
     if (!authorizationDetails.isAdminOrOwner(entity)) {
@@ -612,5 +613,7 @@ class RecipeDraftMutationService(
     recipeRepository.persist(recipe)
 
     coverService.updateCovers()
+
+    if (removedFiles.isNotEmpty()) fileDraftRepository.renumberAll()
   }
 }
