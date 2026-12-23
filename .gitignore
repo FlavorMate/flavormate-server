@@ -3,6 +3,7 @@ buildAndDeploy.fish
 .gradle/
 build/
 BUGS.md
+TODO.md
 
 *.pem
 .kotlin/
