@@ -63,7 +63,7 @@ class BringService(
       recipeEntity.filesStartingWithCover.map {
         val path =
           UriBuilder.fromResource(BringController::class.java)
-            .path(BringController::class.java, BringController::shareFileId.name)
+            .path(BringController::class.java, BringController::bringFileId.name)
             .build(authorizationDetails.token, id, it.id)
             .toString()
         URIBuilder(server)

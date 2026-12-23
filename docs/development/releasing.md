@@ -4,7 +4,8 @@ GitHub Actions builds and publishes a release when a tag that starts with `v` is
 
 ## Before the release
 
-1. Set `version` in `build.gradle.kts`. The server reports this number at `/v3/version`. If existing clients can fail with
+1. Set `version` in `build.gradle.kts`. The server reports this number at `/v3/version`. It is also part of
+   `openapi.yaml`, which has to be [updated](testing.md#api-description). If existing clients can fail with
    the new version, raise the **major** version: the app refuses servers with another one, so it needs a release, too.
 2. Name [migrations](data-model.md#change-the-database) after the version, for example `V7.1.0_001__add_source.sql`.
 3. Add new or changed environment variables to the migration guide and the tables in the `README.md` and to

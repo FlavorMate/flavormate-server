@@ -43,7 +43,7 @@ class ValidationFilter(
   private val securedMethods by lazy {
     listOf(
       BringController::shareBring.javaMethod,
-      BringController::shareFileId.javaMethod,
+      BringController::bringFileId.javaMethod,
       RecoveryController::showPasswordResetPage.javaMethod,
       RecoveryController::handlePasswordReset.javaMethod,
       ShareController::shareWeb.javaMethod,

@@ -15,6 +15,20 @@ These endpoints need no login and are useful for checking a server:
 | `GET /v3/features`   | The enabled [optional features](../configuration/features.md) |
 | `GET /v3/oidc2`      | The configured [identity providers](../configuration/oidc.md) |
 
+## OpenAPI
+
+The API is also described as [OpenAPI](https://www.openapis.org) 3.1, for generating a client or for tools like Postman and
+Bruno:
+
+- [openapi.yaml](openapi.yaml) belongs to the version this documentation describes.
+- `GET /q/openapi` returns the description of a running server, with `?format=json` as JSON. It needs no login.
+
+These pages stay the place for everything the description cannot express, such as the order of requests.
+
+!!! tip "Generated clients"
+
+    Let the generator accept unknown values of enums, especially of `ErrorCode`. New versions can add some.
+
 ## Authentication
 
 Log in with a username and password:

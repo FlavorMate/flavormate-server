@@ -8,6 +8,7 @@ import jakarta.ws.rs.Path
 import jakarta.ws.rs.PathParam
 import jakarta.ws.rs.core.Response
 import java.net.URI
+import org.eclipse.microprofile.openapi.annotations.responses.APIResponse
 
 @RequestScoped
 @Path("/s")
@@ -16,6 +17,7 @@ class ShortenerController(
 ) {
   @GET
   @Path("/{shortPath}")
+  @APIResponse(responseCode = "307", description = "Redirect")
   fun redirectToOriginalUrl(
     @PathParam("shortPath") shortPath: String,
   ): Response {

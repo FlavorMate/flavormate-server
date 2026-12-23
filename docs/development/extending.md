@@ -72,7 +72,9 @@ If the field should also be imported, exported or shown on shared pages, continu
 4. **Return a DTO**, never an entity. Lists use `PageableDto.fromQuery`.
 5. **Sorting:** add the columns to `AllowedSorts`.
 6. **Tests:** at least the success, a foreign account (`403`) and an unknown ID (`404`).
-7. **Documentation:** [Endpoints](../api/endpoints.md) and [Requests and responses](../api/models.md).
+7. **Description:** run `ApiDescriptionTest` and [update](testing.md#api-description) `openapi.yaml`. The name of the
+   method has to be unique among all controllers, because generated clients use it.
+8. **Documentation:** [Endpoints](../api/endpoints.md) and [Requests and responses](../api/models.md).
 
 If the result depends on the language, use a `language` parameter and an `L10nMapper`. Unsupported languages are rejected
 before your code runs.

@@ -77,6 +77,20 @@ Use `NEW_PASSWORD` where a request sets a password, because the server rejects w
 The first admin exists, too: `login(ADMIN_USERNAME, ADMIN_PASSWORD)`, with the constants from
 `IsolatedEnvironmentResource`.
 
+## API description
+
+`docs/api/openapi.yaml` describes the API for clients. It is generated from the controllers and DTOs, so never edit it.
+`ApiDescriptionTest` fails if it does not match the code anymore. If the change is intended, update the file and commit it:
+
+```bash
+./gradlew test --tests "*ApiDescriptionTest"
+cp build/openapi.yaml docs/api/openapi.yaml
+```
+
+The difference in Git shows what changed for clients. Whatever they notice belongs in the
+[changelog](../api/changelog.md). `ApiDescriptionFilter` corrects what cannot be derived from the code. In development mode,
+<http://localhost:8080/q/swagger-ui> shows the description and can send requests.
+
 ## Isolation from your own configuration
 
 Tests must never use your `.env` file: the server deletes image folders its database does not know, and the test database

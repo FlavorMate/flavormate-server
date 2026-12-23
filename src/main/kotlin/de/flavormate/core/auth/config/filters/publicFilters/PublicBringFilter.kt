@@ -11,9 +11,11 @@ import kotlin.reflect.jvm.javaMethod
 @Provider
 @Singleton
 @Priority(100)
-class PublicBringFilter(tokenService: AuthTokenService) : PublicFilter(tokenService) {
+class PublicBringFilter(
+  tokenService: AuthTokenService,
+) : PublicFilter(tokenService) {
   override val securedClass by lazy { BringController::class.java }
   override val securedMethods by lazy {
-    listOf(BringController::shareBring.javaMethod, BringController::shareFileId.javaMethod)
+    listOf(BringController::shareBring.javaMethod, BringController::bringFileId.javaMethod)
   }
 }

@@ -10,6 +10,18 @@ quarkus:
   smallrye-jwt:
     enabled: true
 
+  # Description of the API at /q/openapi, see ApiDescriptionFilter
+  smallrye-openapi:
+    info-title: FlavorMate API
+    info-version: ${quarkus.application.version}
+    info-license-name: AGPL-3.0
+    info-license-url: https://www.gnu.org/licenses/agpl-3.0.html
+    operation-id-strategy: METHOD
+    auto-add-operation-summary: false
+    security-scheme: jwt
+    security-scheme-name: Token
+    security-scheme-description: The access token, or the refresh token for sessions
+
   # FlyWay
   flyway:
     migrate-at-start: true
@@ -81,6 +93,18 @@ smallrye:
       validate-unknown: false
 
 mp:
+  openapi:
+    schema:
+      # Pages and files, their classes would be described otherwise
+      io:
+        quarkus:
+          qute:
+            TemplateInstance: '{"name": "HtmlPage", "type": "string"}'
+      jakarta:
+        ws:
+          rs:
+            core:
+              StreamingOutput: '{"name": "BinaryFile", "type": "string", "format": "binary"}'
   jwt:
     verify:
       publickey:

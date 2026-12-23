@@ -5,8 +5,13 @@ import jakarta.ws.rs.core.HttpHeaders
 import jakarta.ws.rs.core.MediaType
 import jakarta.ws.rs.core.Response
 import jakarta.ws.rs.core.UriInfo
+import org.eclipse.microprofile.openapi.annotations.media.Schema
 
-/** The body of every error */
+/**
+ * The body of every error. No controller returns it, so only the annotation adds it to the API
+ * description.
+ */
+@Schema(name = "ExceptionDto")
 data class ExceptionDto(
   val request: String,
   val statusCode: Int,

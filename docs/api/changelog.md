@@ -79,6 +79,8 @@ These requests had an unexpected result before, often a `500`. Clients that send
   group is not needed anymore. See [Partial updates](recipes.md#partial-updates).
 - **Recipes** contain all images instead of 8, in the order chosen by the user. Groups, ingredients and instructions are sorted
   by `index`, also in drafts.
+- **OpenAPI:** the whole API is described in [openapi.yaml](openapi.yaml) and at `GET /q/openapi`. See
+  [OpenAPI](index.md#openapi).
 - **Error codes:** every error has a fixed `code`, so clients can show a text of their own. Errors that had no body before, such
   as a missing token or a disabled feature, have the usual one now. See [Errors](errors.md).
 - **Own account:** `displayName` can be changed with `PUT /v3/accounts/{id}`, and `POST /v3/accounts/self/delete` deletes the own

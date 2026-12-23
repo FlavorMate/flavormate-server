@@ -71,6 +71,7 @@ Under `src/main/kotlin/de/flavormate/`:
 - Times are `Instant`, so the API sends them in UTC. `LocalDateTime` has no time zone and must not be used in entities or DTOs.
 - Requests at the same time must not fail or bypass a check: load the entity with `findByIdForUpdate`, or use `LockService` if there is no row to lock yet.
 - `PUT` sets and `DELETE` removes, never toggle. A successful `DELETE` answers `204`, an unknown object `404`.
+- `docs/api/openapi.yaml` is generated, never edit it. `ApiDescriptionTest` fails if the API changed and names the command to update it. `ApiDescriptionFilter` corrects what cannot be derived from the controllers. Operations are named after the controller methods, so these have to be unique.
 - Jackson 3 is used: databind classes come from `tools.jackson.*`, annotations still from `com.fasterxml.jackson.annotation`. `CustomObjectMapper` replaces the Quarkus default mapper.
 
 ### Drafts

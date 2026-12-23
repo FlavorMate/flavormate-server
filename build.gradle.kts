@@ -24,6 +24,7 @@ dependencies {
   implementation("io.quarkus:quarkus-jdbc-postgresql")
   implementation("io.quarkus:quarkus-smallrye-health")
   implementation("io.quarkus:quarkus-smallrye-jwt")
+  implementation("io.quarkus:quarkus-smallrye-openapi")
   implementation("io.quarkus:quarkus-smallrye-jwt-build")
   implementation("io.quarkus:quarkus-kotlin")
   implementation("io.quarkus:quarkus-arc")
@@ -123,6 +124,8 @@ spotless {
   }
   format("styling") {
     target("**/*.css", "**/*.js", "**/*.json", "**/*.yaml")
+    // Generated, see ApiDescriptionTest
+    targetExclude("docs/api/openapi.yaml")
     prettier()
   }
   kotlin {

@@ -27,6 +27,12 @@ quarkus:
   mailer:
     mock: true
 
+mp:
+  openapi:
+    scan:
+      exclude:
+        classes: de.flavormate.exceptions.ExceptionTestResource
+
 flavormate:
   server:
     cors-allowed-origins: "*"
