@@ -2,7 +2,7 @@
 package de.flavormate.features.recipe.daos.models
 
 import de.flavormate.shared.models.entities.CoreEntity
-import de.flavormate.utils.NumberUtils
+import de.flavormate.utils.beautify
 import jakarta.persistence.Entity
 import jakarta.persistence.Table
 
@@ -13,8 +13,7 @@ class ServingEntity : CoreEntity() {
 
   lateinit var label: String
 
-  override fun toString(): String =
-    listOfNotNull(NumberUtils.beautify(amount), label).joinToString(" ")
+  override fun toString(): String = listOfNotNull(amount.beautify, label).joinToString(" ")
 
   fun toString(requestedAmount: Int): String = "$requestedAmount $label"
 }

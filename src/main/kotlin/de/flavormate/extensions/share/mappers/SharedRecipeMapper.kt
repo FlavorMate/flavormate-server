@@ -14,7 +14,7 @@ import de.flavormate.shared.enums.Course
 import de.flavormate.shared.enums.Diet
 import de.flavormate.shared.services.TemplateService
 import de.flavormate.utils.DurationUtils
-import de.flavormate.utils.NumberUtils
+import de.flavormate.utils.beautify
 import java.time.Duration
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -55,7 +55,7 @@ class SharedRecipeMapper(
     DurationUtils.beautify(input, templateService.messages)
 
   private fun mapServing(input: ServingEntity): String {
-    val labels = listOfNotNull(NumberUtils.beautify(input.amount), input.label)
+    val labels = listOfNotNull(input.amount.beautify(templateService.locale), input.label)
     return labels.joinToString(" ")
   }
 
@@ -67,7 +67,7 @@ class SharedRecipeMapper(
 
   private fun mapIngredient(input: IngredientEntity): String =
     listOf(
-        input.amount?.let { NumberUtils.beautify(it) },
+        input.amount?.beautify(templateService.locale),
         input.unit?.getLabel(input.amount),
         input.label,
       )

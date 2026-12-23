@@ -213,6 +213,8 @@ class ImportExportTest {
     assertThat(files.values.map { JsonPath(it).getString("name") })
       .containsExactlyInAnyOrder("First", "Second")
     assertThat(files.values.map { JsonPath(it).getString("'@type'") }).containsOnly("Recipe")
+    assertThat(files.values.map { JsonPath(it).getString("recipeYield") })
+      .containsOnly("2 portions")
   }
 
   @Test

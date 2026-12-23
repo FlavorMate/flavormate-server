@@ -7,8 +7,8 @@ The server runs these jobs by itself. Times are in the time zone of the server, 
 | Images           | Every 15 seconds           | Creates the smaller versions of newly uploaded recipe images, up to 10 recipe and 10 draft images per run |
 | Open Food Facts  | Hourly, on startup         | Loads nutrition values, if the [feature](../configuration/features.md) is on                  |
 | Highlights       | Midnight, on startup       | Picks the recipes of the day for each diet and deletes old ones                               |
-| Recipes          | Midnight, on startup       | Tidies up recipe addresses and descriptions, deletes unused nutrition values                  |
-| Tags             | Midnight, on startup       | Deletes unused tags and normalizes tag names                                                  |
+| Recipes          | Midnight, on startup       | Tidies up recipe addresses and descriptions, deletes unused nutrition values and servings                  |
+| Tags             | Midnight, on startup       | Deletes unused tags, normalizes tag names and merges tags with the same name                                                  |
 | Tokens           | Midnight, on startup       | Deletes expired tokens and login sessions                                                     |
 | Files            | 5 seconds past midnight, on startup | Deletes image folders without a database entry and database entries without a file, replaces covers that were deleted, gives failed images another try |
 

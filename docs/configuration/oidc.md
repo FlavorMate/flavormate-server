@@ -62,7 +62,7 @@ FLAVORMATE_AUTH_OIDC[0]_CLIENT_SECRET=<secret>
 
 ## Show an icon
 
-`ICON` is the name of an image in the folder `FLAVORMATE_PATHS_PROVIDERS`. With the Docker setup, that folder has to be
+`ICON` is the name of an image in the folder `FLAVORMATE_PATHS_PROVIDERS`, or its path in there, such as `icons/keycloak.png`. With the Docker setup, that folder has to be
 mounted:
 
 1. Put the image into `data/backend/providers`, for example as `keycloak.png`. It is then part of the

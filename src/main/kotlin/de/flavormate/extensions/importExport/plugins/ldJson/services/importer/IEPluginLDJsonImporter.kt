@@ -50,17 +50,16 @@ class IEPluginLDJsonImporter(
     )
   }
 
-  private fun downloadImage(url: String): File? {
-    val uri =
-      try {
-        URLUtils.cleanURL(url.replace(" ", "%20"))
-      } catch (e: FBadRequestException) {
-        Log.info("Skipping image with an invalid address: $url", e)
-        return null
-      }
+  /** The recipe is also useful without an image whose address is invalid or which is too large */
+  private fun downloadImage(url: String): File? =
+    try {
+      val uri = URLUtils.cleanURL(url.replace(" ", "%20"))
 
-    return downloadService.downloadFile(uri, context.maxImageSize)?.toFile()
-  }
+      downloadService.downloadFile(uri, context.maxImageSize)?.toFile()
+    } catch (e: FBadRequestException) {
+      Log.info("Skipping image $url", e)
+      null
+    }
 
   private fun getLanguage(input: List<IERecipeDraftInstructionGroup>): Language? {
     val text = input.flatMap { it.instructions }.mapNotNull { it.label }.joinToString("\n")

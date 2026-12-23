@@ -34,7 +34,7 @@ one takes its place. The same applies to categories and tags.
 
 - **Categories** and **units** come with the server, in German and English. The API cannot add or change them.
 - **Tags** are free text. They are saved in lower case with hyphens, so `Quick & Easy` becomes `quick-easy`. Tags that no
-  recipe uses are deleted every night.
+  recipe uses are deleted every night. Tags without any letter or number are not saved.
 
 ## Recipes of the day
 

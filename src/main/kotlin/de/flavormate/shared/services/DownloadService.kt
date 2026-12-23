@@ -2,6 +2,7 @@
 package de.flavormate.shared.services
 
 import de.flavormate.configuration.properties.FlavorMateProperties
+import de.flavormate.exceptions.FBadRequestException
 import io.quarkus.info.BuildInfo
 import io.quarkus.logging.Log
 import io.quarkus.runtime.configuration.MemorySize
@@ -13,6 +14,7 @@ import java.nio.file.Path
 import kotlin.io.path.createTempFile
 import kotlin.io.path.deleteIfExists
 import kotlin.io.path.outputStream
+import org.apache.commons.io.FileUtils
 import org.apache.hc.client5.http.classic.methods.HttpGet
 import org.apache.hc.client5.http.config.ConnectionConfig
 import org.apache.hc.client5.http.config.RequestConfig
@@ -29,15 +31,20 @@ import org.apache.hc.core5.util.Timeout
 /**
  * Downloads files from addresses that users enter.
  *
- * Every failure has the same result, so that users cannot find out what exists in the network of
- * the server. The reason is only logged.
+ * Failures have the same result, so that users cannot find out what exists in the network of the
+ * server. The reason is only logged. The exception are files that are too large: they come from an
+ * allowed address, and the user can do something about it.
  */
 @ApplicationScoped
 class DownloadService(
   private val buildInfo: BuildInfo,
   private val flavorMateProperties: FlavorMateProperties,
 ) {
-  /** Downloads a file, only over `https`. Returns null if that is not possible. */
+  /**
+   * Downloads a file, only over `https`. Returns null if that is not possible.
+   *
+   * @throws FBadRequestException if the file is larger than [maxFileSize]
+   */
   fun downloadFile(
     uriBuilder: URIBuilder,
     maxFileSize: MemorySize,
@@ -60,6 +67,10 @@ class DownloadService(
       if (uri.scheme !in schemes) throw IOException("Only $schemes is supported")
 
       createClient(schemes).use { fetch(it, uri, maxFileSize.asLongValue()) }
+    } catch (e: FileTooLargeException) {
+      Log.error("Failed to download recipes $uriBuilder", e)
+      val limit = FileUtils.byteCountToDisplaySize(maxFileSize.asLongValue())
+      throw FBadRequestException(message = "The file is too large! The limit is $limit")
     } catch (e: Exception) {
       Log.error("Failed to download recipes $uriBuilder", e)
       null
@@ -73,7 +84,7 @@ class DownloadService(
     client.execute(HttpGet(uri)) { response ->
       if (response.code != 200) throw IOException("Unexpected status ${response.code}")
 
-      if (response.entity.contentLength > maxFileSize) throw IOException("File too large")
+      if (response.entity.contentLength > maxFileSize) throw FileTooLargeException()
 
       val file = createTempFile()
 
@@ -102,7 +113,7 @@ class DownloadService(
         if (bytesRead == -1) break
 
         totalRead += bytesRead
-        if (totalRead > maxFileSize) throw IOException("File too large")
+        if (totalRead > maxFileSize) throw FileTooLargeException()
 
         output.write(buffer, 0, bytesRead)
       }
@@ -133,6 +144,8 @@ class DownloadService(
       .disableAutomaticRetries()
       .build()
   }
+
+  private class FileTooLargeException : IOException("File too large")
 
   private class SchemeRedirectStrategy(
     private val schemes: Set<String>,

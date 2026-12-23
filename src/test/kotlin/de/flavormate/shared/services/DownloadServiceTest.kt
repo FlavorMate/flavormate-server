@@ -3,6 +3,7 @@ package de.flavormate.shared.services
 
 import com.sun.net.httpserver.HttpServer
 import de.flavormate.configuration.properties.FlavorMateProperties
+import de.flavormate.exceptions.FBadRequestException
 import io.quarkus.info.BuildInfo
 import io.quarkus.runtime.configuration.MemorySize
 import java.net.InetAddress
@@ -13,6 +14,7 @@ import kotlin.io.path.deleteExisting
 import kotlin.io.path.readText
 import org.apache.hc.core5.net.URIBuilder
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
@@ -91,7 +93,9 @@ class DownloadServiceTest {
   @ValueSource(strings = ["file", "chunked"])
   fun `the size is limited`(path: String) {
     assertThat(download("http://localhost:$port/$path", "localhost", maxSize = 10)).isNotNull()
-    assertThat(download("http://localhost:$port/$path", "localhost", maxSize = 9)).isNull()
+    assertThatThrownBy { download("http://localhost:$port/$path", "localhost", maxSize = 9) }
+      .isInstanceOf(FBadRequestException::class.java)
+      .hasMessageContaining("9 bytes")
   }
 
   @Test

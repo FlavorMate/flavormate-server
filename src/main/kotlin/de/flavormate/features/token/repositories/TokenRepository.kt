@@ -64,14 +64,6 @@ class TokenRepository : PanacheRepositoryBase<TokenEntity, String> {
       .firstResult()
   }
 
-  fun findOwnShareTokens(
-    sortBy: Sort,
-    issuerId: String,
-  ): PanacheQuery<TokenEntity> {
-    val params = mapOf("tokenType" to TokenType.SHARE, "issuerId" to issuerId)
-    return find("tokenType = :tokenType and issuer.id = :issuerId", sortBy, params)
-  }
-
   fun existsValidVerifyToken(accountId: String): Boolean {
     val params =
       mapOf("type" to TokenType.VERIFY, "accountId" to accountId, "now" to LocalDateTime.now())

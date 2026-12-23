@@ -10,13 +10,6 @@ import java.util.regex.Pattern
 import kotlin.math.floor
 
 object NumberUtils {
-  fun beautify(value: Double): String? =
-    when {
-      isInteger(value) -> value.toInt().toString()
-      value < 0 -> null
-      else -> DecimalFormat("0.00").format(value)
-    }
-
   fun tryParseDouble(
     value: String,
     defaultVal: Double,
@@ -82,10 +75,14 @@ object NumberUtils {
   }
 }
 
+/** For files, independent of the language of the server */
 val Double.beautify
-  get(): String? =
-    when {
-      isInteger(this) -> this.toInt().toString()
-      this < 0 -> null
-      else -> DecimalFormat("0.00", DecimalFormatSymbols(Locale.ENGLISH)).format(this)
-    }
+  get(): String? = beautify(Locale.ENGLISH)
+
+/** Two decimal places, or none for whole numbers. Null for negative fractions. */
+fun Double.beautify(locale: Locale): String? =
+  when {
+    isInteger(this) -> toBigDecimal().setScale(0).toPlainString()
+    this < 0 -> null
+    else -> DecimalFormat("0.00", DecimalFormatSymbols.getInstance(locale)).format(this)
+  }

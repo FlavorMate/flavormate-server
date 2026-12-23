@@ -6,6 +6,7 @@ import de.flavormate.features.tag.daos.models.TagEntity
 import de.flavormate.features.tag.repositories.TagRepository
 import de.flavormate.testing.TestAccounts
 import de.flavormate.testing.createRecipe
+import de.flavormate.testing.createRecipeWithImage
 import de.flavormate.testing.getJson
 import de.flavormate.testing.getRecipe
 import de.flavormate.testing.login
@@ -62,5 +63,31 @@ class TagTest {
     assertThat(tagRepository.count("id = ?1", unusedId)).isZero()
     assertThat(getRecipe(token, recipeId).getList<String>("tags.label"))
       .containsExactly("used-$suffix")
+  }
+
+  @Test
+  fun `the tag job merges tags with the same name`() {
+    val suffix = newId()
+    val both = createRecipe(token, tags = listOf("a-$suffix", "b-$suffix"))
+    val second = createRecipeWithImage(token, tags = listOf("b-$suffix"))
+    val third = createRecipe(token, tags = listOf("c-$suffix"))
+    val nameless = createRecipe(token, tags = listOf("d-$suffix"))
+    val names = mapOf("b" to "A & $suffix", "c" to "a-$suffix", "d" to "&")
+    QuarkusTransaction.requiringNew().run {
+      for ((name, label) in names) tagRepository.findByLabel("$name-$suffix")!!.label = label
+    }
+
+    tagCron.run()
+
+    val tag = getJson(token, "/v3/tags/search?query=$suffix").getList<Map<String, Any?>>("data")
+    assertThat(tag.map { it["label"] }).containsExactly("a-$suffix")
+    assertThat(
+        getJson(token, "/v3/tags/${tag.single()["id"]}/recipes").getList<String>("data.id"),
+      )
+      .containsExactlyInAnyOrder(both, second, third)
+    // Only the second recipe has an image
+    assertThat(tag.single()["cover"].toString()).contains(second)
+    assertThat(getRecipe(token, both).getList<Any>("tags")).hasSize(1)
+    assertThat(getRecipe(token, nameless).getList<Any>("tags")).isEmpty()
   }
 }

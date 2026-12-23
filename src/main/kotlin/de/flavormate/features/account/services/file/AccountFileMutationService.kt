@@ -36,8 +36,10 @@ class AccountFileMutationService(
       throw FForbiddenException(message = "You are not allowed to delete this account!")
     }
 
+    val uuid = account.avatar?.id ?: return false
+
     transactionService.pendingOperations.add {
-      fileService.deleteFolder(prefix = FilePath.AccountAvatar, uuid = account.avatar!!.id)
+      fileService.deleteFolder(prefix = FilePath.AccountAvatar, uuid = uuid)
     }
 
     return avatarRepository.deleteByOwnedById(id)
@@ -45,7 +47,10 @@ class AccountFileMutationService(
 
   // POST
   @Transactional
-  fun createAccountsIdFile(file: File, id: String) {
+  fun createAccountsIdFile(
+    file: File,
+    id: String,
+  ) {
     transactionService.initialize()
 
     val account =
@@ -53,7 +58,7 @@ class AccountFileMutationService(
 
     if (!authorizationDetails.isAdminOrOwner(target = account)) {
       throw FForbiddenException(
-        message = "You are not allowed to upload an avatar for this account!"
+        message = "You are not allowed to upload an avatar for this account!",
       )
     }
 

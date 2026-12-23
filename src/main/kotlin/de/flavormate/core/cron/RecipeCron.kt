@@ -4,6 +4,8 @@ package de.flavormate.core.cron
 import de.flavormate.features.recipe.daos.models.RecipeEntity
 import de.flavormate.features.recipe.repositories.RecipeNutritionRepository
 import de.flavormate.features.recipe.repositories.RecipeRepository
+import de.flavormate.features.recipe.repositories.RecipeServingRepository
+import de.flavormate.features.recipeDraft.repositories.RecipeDraftServingRepository
 import de.flavormate.shared.extensions.trimToNull
 import de.flavormate.utils.URLUtils
 import io.quarkus.logging.Log
@@ -16,6 +18,8 @@ import jakarta.transaction.Transactional
 class RecipeCron(
   private val repository: RecipeRepository,
   private val nutritionRepository: RecipeNutritionRepository,
+  private val servingRepository: RecipeServingRepository,
+  private val draftServingRepository: RecipeDraftServingRepository,
 ) {
   @Scheduled(cron = "0 0 0 * * ?")
   @Startup
@@ -33,6 +37,10 @@ class RecipeCron(
     Log.info("Cleaning up orphan nutrition")
     cleanOrphanNutrition()
     Log.info("Finished cleaning up orphan nutrition")
+
+    Log.info("Cleaning up orphan servings")
+    cleanOrphanServings()
+    Log.info("Finished cleaning up orphan servings")
 
     Log.info("Finished recipe cleanup")
   }
@@ -73,5 +81,12 @@ class RecipeCron(
   fun cleanOrphanNutrition() {
     val deletedOrphans = nutritionRepository.deleteOrphan()
     Log.info("Deleted $deletedOrphans orphaned nutrition")
+  }
+
+  /** The database deletes recipes and drafts without their serving */
+  @Transactional
+  fun cleanOrphanServings() {
+    val deletedOrphans = servingRepository.deleteOrphan() + draftServingRepository.deleteOrphan()
+    Log.info("Deleted $deletedOrphans orphaned servings")
   }
 }

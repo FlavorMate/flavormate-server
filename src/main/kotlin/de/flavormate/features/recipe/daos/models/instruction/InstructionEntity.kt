@@ -4,6 +4,7 @@ package de.flavormate.features.recipe.daos.models.instruction
 import com.fasterxml.jackson.annotation.JsonIgnore
 import de.flavormate.shared.models.entities.CoreEntity
 import de.flavormate.utils.NumberUtils
+import de.flavormate.utils.beautify
 import jakarta.persistence.Entity
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
@@ -33,7 +34,7 @@ class InstructionEntity : CoreEntity() {
         val foundText = copy.substring(lIndex + 2, rIndex)
         var newValue: Double = NumberUtils.tryParseDouble(foundText, 1.0)
         newValue *= (factor)
-        copy = copy.replace(("\\[\\[$foundText]]").toRegex(), NumberUtils.beautify(newValue)!!)
+        copy = copy.replace(("\\[\\[$foundText]]").toRegex(), newValue.beautify!!)
       }
     } while (lIndex != -1)
     return copy

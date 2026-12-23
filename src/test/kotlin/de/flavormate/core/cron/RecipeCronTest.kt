@@ -2,8 +2,13 @@
 package de.flavormate.core.cron
 
 import de.flavormate.features.recipe.repositories.RecipeRepository
+import de.flavormate.features.recipe.repositories.RecipeServingRepository
+import de.flavormate.features.recipeDraft.repositories.RecipeDraftRepository
+import de.flavormate.features.recipeDraft.repositories.RecipeDraftServingRepository
 import de.flavormate.testing.TestAccounts
+import de.flavormate.testing.createDraft
 import de.flavormate.testing.createRecipe
+import de.flavormate.testing.givenToken
 import de.flavormate.testing.login
 import io.quarkus.narayana.jta.QuarkusTransaction
 import io.quarkus.test.junit.QuarkusTest
@@ -17,7 +22,36 @@ class RecipeCronTest {
 
   @Inject lateinit var recipeRepository: RecipeRepository
 
+  @Inject lateinit var servingRepository: RecipeServingRepository
+
+  @Inject lateinit var draftRepository: RecipeDraftRepository
+
+  @Inject lateinit var draftServingRepository: RecipeDraftServingRepository
+
   @Inject lateinit var accounts: TestAccounts
+
+  @Test
+  fun `servings are deleted after their recipe or draft`() {
+    val token = login(accounts.create()).access
+    val recipes = List(2) { createRecipe(token) }
+    val drafts = List(2) { createDraft(token) }
+    val servings = inTransaction { recipes.map { recipeRepository.findById(it)!!.serving.id } }
+    val draftServings = inTransaction { drafts.map { draftRepository.findById(it)!!.serving.id } }
+    givenToken(token).delete("/v3/recipes/${recipes[0]}").then().statusCode(200)
+    givenToken(token).delete("/v3/recipe-drafts/${drafts[0]}").then().statusCode(200)
+
+    recipeCron.run()
+
+    inTransaction {
+      assertThat(servings.map { servingRepository.findById(it) != null })
+        .containsExactly(false, true)
+      assertThat(draftServings.map { draftServingRepository.findById(it) != null })
+        .containsExactly(false, true)
+    }
+  }
+
+  private fun <T : Any> inTransaction(run: () -> T): T =
+    QuarkusTransaction.requiringNew().call { run() }
 
   @Test
   fun `cleans all recipes in one run`() {

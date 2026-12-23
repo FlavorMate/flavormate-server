@@ -15,10 +15,8 @@ import jakarta.enterprise.context.ApplicationScoped
 import jakarta.transaction.Transactional
 import java.nio.file.Files
 import java.nio.file.Paths
-import java.util.*
-import kotlin.io.path.pathString
+import kotlin.io.path.deleteIfExists
 import kotlin.jvm.optionals.getOrNull
-import org.apache.commons.io.FilenameUtils
 
 /**
  * Copies the identity providers from the configuration into the database at startup.
@@ -94,16 +92,17 @@ class OIDCConfig(
   private fun processIcon(iconPath: String?): ByteArray? {
     if (iconPath == null) return null
 
-    val icon = Paths.get(iconPath)
+    val sourcePath = Paths.get(flavorMateProperties.paths().providers()).resolve(iconPath)
 
-    val sourcePath = Paths.get(flavorMateProperties.paths().providers()).resolve(icon)
+    // Not named after the icon, which may be in a subfolder
+    val targetPath = Files.createTempFile("oidc-icon", MimeTypes.WEBP_EXTENSION)
 
-    val targetPath =
-      Files.createTempDirectory(UUID.randomUUID().toString())
-        .resolve(FilenameUtils.removeExtension(icon.pathString) + MimeTypes.WEBP_EXTENSION)
+    try {
+      ImageUtils.scaleMagick(sourcePath, targetPath, ImageResolution.P256.resolution)
 
-    ImageUtils.scaleMagick(sourcePath, targetPath, ImageResolution.P256.resolution)
-
-    return Files.readAllBytes(targetPath)
+      return Files.readAllBytes(targetPath)
+    } finally {
+      targetPath.deleteIfExists()
+    }
   }
 }

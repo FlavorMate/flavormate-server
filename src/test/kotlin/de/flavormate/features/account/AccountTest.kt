@@ -201,6 +201,19 @@ class AccountTest {
       .containsExactly(recipeId)
   }
 
+  @Test
+  fun `deleting an avatar that does not exist changes nothing`() {
+    val deleted =
+      givenToken(token)
+        .delete("/v3/accounts/${account.id}/avatar")
+        .then()
+        .statusCode(200)
+        .extract()
+        .asString()
+
+    assertThat(deleted).isEqualTo("false")
+  }
+
   // A single test, because creating all sizes of an avatar takes several seconds
   @Test
   fun `avatars can be replaced and deleted by their account only`() {

@@ -14,9 +14,15 @@ Both directions are [optional features](../configuration/features.md) and handle
 [`FLAVORMATE_SERVER_MAX_BODY_SIZE`](../configuration/environment.md#server), so 2 GB by default. Each file and each of its
 folders counts 4 KB more. A larger import is answered with `400`. Split it into several ones.
 
+**Downloads are limited, too.** A web page or ZIP file that is larger than `FLAVORMATE_SERVER_MAX_BODY_SIZE` is answered
+with `400`. If only an image of a web page is too large or cannot be loaded, the recipe is imported without it.
+
 **Exports are always ZIP files**, also for a single recipe. Files and folders are named after the recipe. Characters that
 are not allowed in file names, such as `/`, are replaced with `_`, and long names are cut. The recipe itself keeps its
 name.
+
+**Check for `errors.txt`.** If single recipes cannot be exported, the ZIP file contains the others and a file `errors.txt`
+with the names of the missing ones. If no recipe can be exported, the answer is `500`.
 
 ## Ingredients
 

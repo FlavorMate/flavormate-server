@@ -43,13 +43,30 @@ class EncryptionServiceTest {
   }
 
   @Test
-  fun `does not reveal the text with another key`() {
+  fun `fails with another key`() {
     val otherService = createService(ByteArray(32) { 2 })
+    val encrypted = service.encrypt("client-secret")
 
-    // A wrong key is only detected by its padding, so it might also return garbage
-    val result = runCatching { otherService.decrypt(service.encrypt("client-secret")) }
+    assertThatThrownBy { otherService.decrypt(encrypted) }
+      .isInstanceOf(IllegalStateException::class.java)
+  }
 
-    assertThat(result.getOrNull()).isNotEqualTo("client-secret")
+  @Test
+  fun `detects every change`() {
+    val encrypted = service.encrypt("secret")
+    val data = Base64.getDecoder().decode(encrypted.removePrefix(EncryptionService.PREFIX))
+
+    for (index in data.indices) {
+      val changed = data.copyOf().also { it[index] = (it[index] + 1).toByte() }
+
+      assertThatThrownBy {
+          service.decrypt(
+            EncryptionService.PREFIX + Base64.getEncoder().encodeToString(changed),
+          )
+        }
+        .describedAs("byte $index")
+        .isInstanceOf(IllegalStateException::class.java)
+    }
   }
 
   private fun createService(key: ByteArray): EncryptionService {

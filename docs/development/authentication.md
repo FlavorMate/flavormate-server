@@ -94,7 +94,7 @@ rights as small as possible.
 - Every new way to set a password or an email address has to call `ValidatorUtils.requireSecurePassword` or
   `ValidatorUtils.requireEmail`. The page for resetting a password repeats the requirements in `recovery.html`.
 - Client secrets of identity providers are encrypted with `FLAVORMATE_DB_ENCRYPTION_KEY`, because the server has to send
-  them to the provider.
+  them to the provider. `EncryptionService` uses AES-GCM, which rejects values that were changed in the database.
 - Tokens are stored as SHA-256 hashes.
 - Short links need the full address with the token to redirect to it. It is encrypted like the client secrets, and the short
   path is hashed with the same key. The database deletes a short link together with its token.

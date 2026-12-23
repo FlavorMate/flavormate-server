@@ -16,16 +16,13 @@ import de.flavormate.extensions.importExport.plugins.flavormate.models.IEFlavorM
 import de.flavormate.extensions.importExport.plugins.flavormate.services.exporter.IEFlavorMateExporter
 import de.flavormate.extensions.importExport.plugins.flavormate.services.importer.IEPluginFlavorMateDownloader
 import de.flavormate.extensions.importExport.plugins.flavormate.services.importer.IEPluginFlavorMateImporter
+import de.flavormate.extensions.importExport.utils.ExportUtils
 import de.flavormate.shared.enums.Language
 import de.flavormate.shared.services.DownloadService
-import de.flavormate.utils.FileUtils
 import de.flavormate.utils.ZipUtils
-import io.quarkus.logging.Log
 import jakarta.enterprise.context.ApplicationScoped
 import java.nio.file.Files
 import java.nio.file.Path
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
 import kotlin.io.path.*
 import kotlin.streams.asSequence
 
@@ -161,37 +158,18 @@ class IEPluginFlavormate(
   ): Path {
     val exporter = IEFlavorMateExporter()
 
-    val zipContent = workDirectory.resolve("zipContent").createDirectories()
+    return ExportUtils.createZip(inputs, workDirectory) { input, recipeFolder ->
+      recipeFolder.createDirectories()
 
-    for (input in inputs) {
-      runCatching {
-        val recipeFolder = zipContent.resolve(FileUtils.createExportName(input.label, input.id))
-        val fileFolder = recipeFolder.resolve("files")
+      val recipe = exporter.export(input)
+      context.objectMapper.writeValue(recipeFolder.resolve("recipe.json").toFile(), recipe)
 
-        val recipeFile = recipeFolder.resolve("recipe.json")
+      for (image in input.files) {
+        val imageFile =
+          recipeFolder.resolve("files").resolve(image.parentFile.name + "." + image.extension)
 
-        val recipe = exporter.export(input)
-
-        context.objectMapper.writeValue(recipeFile.createParentDirectories().toFile(), recipe)
-
-        for (image in input.files) {
-          val imageFile = fileFolder.resolve(image.parentFile.name + "." + image.extension)
-
-          image.copyTo(imageFile.createParentDirectories().toFile())
-        }
+        image.copyTo(imageFile.createParentDirectories().toFile())
       }
-        .onFailure { Log.error("Failed to export recipe ${input.id}", it) }
     }
-
-    val zipFile =
-      workDirectory.resolve(
-        "Export ${
-                    LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss"))
-                }.zip",
-      )
-
-    ZipUtils.zipFile(sourceDir = zipContent, zipFile = zipFile)
-
-    return zipFile
   }
 }

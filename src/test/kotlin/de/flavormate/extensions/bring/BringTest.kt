@@ -39,7 +39,7 @@ class BringTest {
       )
     assertThat(json.getString("'@type'")).isEqualTo("Recipe")
     assertThat(json.getString("name")).isEqualTo("Bread")
-    assertThat(json.getString("recipeYield")).isEqualTo("2.0 portions")
+    assertThat(json.getString("recipeYield")).isEqualTo("2 portions")
     assertThat(json.getList<String>("recipeIngredient"))
       .containsExactlyInAnyOrder("500 Flour", "Salt")
   }

@@ -77,19 +77,11 @@ class IEPluginPlainText : IEPlugin {
     inputs: List<IERecipe>,
     workDirectory: Path,
     context: IEPluginContext,
-  ): Path {
-    val content = workDirectory.resolve("content").createDirectories()
-
-    for (recipe in inputs) {
+  ): Path =
+    ExportUtils.createZip(inputs, workDirectory, extension = ".txt") { recipe, target ->
       val ingredients = recipe.ingredientGroups.flatMap { it.ingredients }.map { it.label }
-      val text = (listOf(recipe.label) + ingredients).joinToString("\n")
-      content.resolve("${recipe.id}.txt").writeText(text)
+      target.writeText((listOf(recipe.label) + ingredients).joinToString("\n"))
     }
-
-    val zipFile = workDirectory.resolve("export.zip")
-    ZipUtils.zipFile(sourceDir = content, zipFile = zipFile)
-    return zipFile
-  }
 }
 ```
 
@@ -119,8 +111,8 @@ A file with the lines `Bread`, `500 gram flour` and `2 fresh eggs` becomes a dra
   the plugin does not support. Reject them with `FBadRequestException`.
 - **Load addresses with `DownloadService`.** `downloadFile` accepts only `https`, `downloadPage` also `http`. Both set
   timeouts, limit the size and block [internal addresses](../configuration/features.md#import). They return `null` if
-  something goes wrong. Inject it through the constructor, and use no other HTTP client,
-  because users could reach the server's network through it.
+  something goes wrong, and throw an `FBadRequestException` if the file is too large. Inject it through the constructor,
+  and use no other HTTP client, because users could reach the server's network through it.
 - **Unpack ZIP files with `ZipUtils.unzipDir` and `context.unzipLimit`.** Otherwise a small file could fill the disk.
 - **Read JSON with `context.objectMapper`.**
 - **Write temporary files to `workDirectory`.** The server deletes it afterwards.
@@ -134,11 +126,11 @@ If `import()` throws an exception, nothing is imported, not even the other files
 
 ## Export
 
-Write everything to `workDirectory` and return the path of a single ZIP file, for example created with
-`ZipUtils.zipFile`. The server delivers it and deletes the folder. The name of the file is passed on.
+Write everything to `workDirectory` and return the path of a single ZIP file. The server delivers it and deletes the
+folder. The name of the file is passed on.
 
-Recipe names can contain characters that are not allowed in file names. `FileUtils.createExportName(label, id)` returns a
-safe name.
+`ExportUtils.createZip` does most of the work. It passes on each recipe with the path of its file or folder, whose name is
+safe for every recipe name. If a recipe fails, it is left out and named in `errors.txt`.
 
 ## Test it
 

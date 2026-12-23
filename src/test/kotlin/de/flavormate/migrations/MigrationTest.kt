@@ -2,11 +2,17 @@
 package de.flavormate.migrations
 
 import db.migration.V6_3_4_005__protect_short_links
+import db.migration.V6_3_4_007__detect_changed_secrets
+import de.flavormate.configuration.properties.FlavorMateProperties
 import de.flavormate.core.encryption.services.EncryptionService
 import de.flavormate.utils.JwtUtils
 import io.quarkus.test.junit.QuarkusTest
 import jakarta.inject.Inject
 import java.sql.Connection
+import java.util.Base64
+import javax.crypto.Cipher
+import javax.crypto.spec.IvParameterSpec
+import javax.crypto.spec.SecretKeySpec
 import javax.sql.DataSource
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
@@ -18,6 +24,8 @@ class MigrationTest {
   @Inject lateinit var dataSource: DataSource
 
   @Inject lateinit var encryptionService: EncryptionService
+
+  @Inject lateinit var properties: FlavorMateProperties
 
   @Test
   fun `existing short links are protected and keep working`() =
@@ -86,6 +94,57 @@ class MigrationTest {
         .hasMessageContaining("v3__ext__auth__oidc_mapping__unique")
     }
 
+  @Test
+  fun `old encrypted values are converted`() {
+    val current = encryptionService.encrypt("/current")
+
+    inOldSchema(
+      """
+      CREATE TABLE v3__ext__auth__oidc_provider (id text PRIMARY KEY, client_secret text);
+      CREATE TABLE v3__ext__url_shortener (id text PRIMARY KEY, original_path text NOT NULL);
+      INSERT INTO v3__ext__auth__oidc_provider
+      VALUES ('1', '${encryptCbc("secret")}'), ('2', NULL), ('3', 'unreadable');
+      INSERT INTO v3__ext__url_shortener
+      VALUES ('1', '${encryptCbc("/old")}'), ('2', '$current'), ('3', 'unreadable');
+      """,
+    ) {
+      V6_3_4_007__detect_changed_secrets().migrate(this, properties)
+
+      val secrets =
+        query("SELECT * FROM v3__ext__auth__oidc_provider ORDER BY id").map { it["client_secret"] }
+      assertThat(encryptionService.decrypt(secrets[0])).isEqualTo("secret")
+      assertThat(secrets.drop(1)).containsExactly(null, null)
+
+      val paths =
+        query("SELECT * FROM v3__ext__url_shortener ORDER BY id").map { it["original_path"] }
+      assertThat(paths.map(encryptionService::decrypt)).containsExactly("/old", "/current")
+      assertThat(paths[1]).isEqualTo(current)
+    }
+  }
+
+  @Test
+  fun `nobody counts as new after the first login was reset`() =
+    inOldSchema(
+      """
+      CREATE TABLE v3__account (id text PRIMARY KEY, first_login bool DEFAULT true NOT NULL);
+      INSERT INTO v3__account VALUES ('1'), ('2');
+      """,
+    ) {
+      runScript("V6.3.4_006__reset_first_login.sql")
+
+      assertThat(query("SELECT * FROM v3__account").map { it["first_login"] }).containsOnly("f")
+    }
+
+  /** The way values were encrypted before AES-GCM */
+  private fun encryptCbc(text: String): String {
+    val key = Base64.getDecoder().decode(properties.database().encryptionKey())
+    val iv = ByteArray(16) { it.toByte() }
+    val cipher = Cipher.getInstance("AES/CBC/PKCS5Padding")
+    cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(key, "AES"), IvParameterSpec(iv))
+
+    return Base64.getEncoder().encodeToString(iv + cipher.doFinal(text.toByteArray()))
+  }
+
   private fun inOldSchema(
     setup: String,
     test: Connection.() -> Unit,
@@ -111,7 +170,7 @@ class MigrationTest {
     createStatement().use { it.execute(sql.replace("public.", "")) }
   }
 
-  private fun Connection.query(sql: String): List<Map<String, String>> =
+  private fun Connection.query(sql: String): List<Map<String, String?>> =
     createStatement().use { statement ->
       statement.executeQuery(sql).use { rows ->
         buildList {

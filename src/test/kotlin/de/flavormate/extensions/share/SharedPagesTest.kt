@@ -3,6 +3,7 @@ package de.flavormate.extensions.share
 
 import de.flavormate.testing.IsolatedEnvironmentResource.Companion.SERVER_URL
 import de.flavormate.testing.SeededIds.CATEGORY_CAKES
+import de.flavormate.testing.SeededIds.UNIT_GRAM_EN
 import de.flavormate.testing.TestAccounts
 import de.flavormate.testing.TestIngredient
 import de.flavormate.testing.createRecipe
@@ -13,6 +14,7 @@ import io.restassured.RestAssured.given
 import io.restassured.path.json.JsonPath
 import jakarta.inject.Inject
 import org.assertj.core.api.Assertions.assertThat
+import org.hamcrest.Matchers.containsString
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
@@ -50,6 +52,24 @@ class SharedPagesTest {
 
     val bringPage = getPage(create(token, "/v3/bring/$recipeId"))
     assertThat(labels.sortedBy { bringPage.indexOf(it) }).isEqualTo(labels)
+  }
+
+  @ParameterizedTest
+  @CsvSource("de, '0,50'", "en, 0.50")
+  fun `amounts use the format of the language`(
+    language: String,
+    amount: String,
+  ) {
+    val token = login(accounts.create()).access
+    val ingredient = TestIngredient("Salt", 0.5, UNIT_GRAM_EN)
+    val url = getShareUrl(token, createRecipe(token, ingredients = listOf(ingredient)))
+
+    given()
+      .header("Accept-Language", language)
+      .get(url.removePrefix(SERVER_URL))
+      .then()
+      .statusCode(200)
+      .body(containsString("$amount g"))
   }
 
   @ParameterizedTest

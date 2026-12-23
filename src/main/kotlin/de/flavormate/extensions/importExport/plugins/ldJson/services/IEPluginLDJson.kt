@@ -15,17 +15,12 @@ import de.flavormate.extensions.importExport.plugins.ldJson.models.LDJsonRecipe
 import de.flavormate.extensions.importExport.plugins.ldJson.services.exporter.IEPluginLDJsonExporter
 import de.flavormate.extensions.importExport.plugins.ldJson.services.importer.IEPluginLDJsonDownloader
 import de.flavormate.extensions.importExport.plugins.ldJson.services.importer.IEPluginLDJsonImporter
+import de.flavormate.extensions.importExport.utils.ExportUtils
 import de.flavormate.shared.enums.Language
 import de.flavormate.shared.services.DownloadService
 import de.flavormate.shared.services.LanguageDetectorService
-import de.flavormate.utils.FileUtils
-import de.flavormate.utils.ZipUtils
-import io.quarkus.logging.Log
 import jakarta.enterprise.context.ApplicationScoped
 import java.nio.file.Path
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
-import kotlin.io.path.createDirectories
 import tools.jackson.module.kotlin.readValue
 
 @ApplicationScoped
@@ -96,31 +91,10 @@ class IEPluginLDJson(
     workDirectory: Path,
     context: IEPluginContext,
   ): Path {
-    val zipContent = workDirectory.resolve("zipContent").createDirectories()
-
     val exporter = IEPluginLDJsonExporter()
 
-    for (input in inputs) {
-      runCatching {
-        val ldJson = exporter.export(input)
-
-        val ldJsonFile =
-          zipContent.resolve("${FileUtils.createExportName(input.label, input.id)}.json")
-
-        context.objectMapper.writeValue(ldJsonFile.toFile(), ldJson)
-      }
-        .onFailure { Log.error("Failed to export recipe ${input.id}", it) }
+    return ExportUtils.createZip(inputs, workDirectory, extension = ".json") { input, target ->
+      context.objectMapper.writeValue(target.toFile(), exporter.export(input))
     }
-
-    val zipFile =
-      workDirectory.resolve(
-        "Export ${
-                    LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss"))
-                }.zip",
-      )
-
-    ZipUtils.zipFile(sourceDir = zipContent, zipFile = zipFile)
-
-    return zipFile
   }
 }
