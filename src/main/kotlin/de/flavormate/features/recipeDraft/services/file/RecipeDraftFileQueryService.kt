@@ -41,10 +41,10 @@ class RecipeDraftFileQueryService(
       draftEntity.files.find { it.id == file }
         ?: throw FNotFoundException(message = "File not found")
 
-    return fileService.streamFile(
+    return fileService.streamImage(
       prefix = FilePath.RecipeDraft,
       uuid = fileEntity.id,
-      fileName = if (fileEntity.isTemporary) ImageResolution.Original.path else resolution.path,
+      resolution = if (fileEntity.isTemporary) ImageResolution.Original else resolution,
     )
   }
 

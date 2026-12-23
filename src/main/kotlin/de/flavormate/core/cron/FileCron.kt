@@ -15,6 +15,7 @@ import de.flavormate.shared.services.FileService
 import de.flavormate.utils.DatabaseUtils
 import de.flavormate.utils.ImageUtils
 import de.flavormate.utils.MimeTypes
+import de.flavormate.utils.WebpUtils
 import io.quarkus.logging.Log
 import io.quarkus.narayana.jta.QuarkusTransaction
 import io.quarkus.runtime.Startup
@@ -33,7 +34,8 @@ import org.apache.commons.io.FileUtils
  * Keeps the files folder and the database in sync, at startup and every night.
  *
  * Deletes folders that no database entry refers to as well as entries without files, and creates
- * the image sizes of old entries. Covers whose image was deleted are replaced.
+ * the image sizes of old entries. Covers whose image was deleted are replaced, and enlarged
+ * versions of small images removed.
  *
  * New folders and entries are skipped for an hour. Images are saved before or after their entry, so
  * one of them can be missing for a moment, and for longer during a large import.
@@ -84,6 +86,10 @@ class FileCron(
     createMissingThumbnails()
 
     Log.info("Finished generating missing thumbnails")
+
+    removeEnlargedImages(FilePath.AccountAvatar, fileAccountRepository)
+    removeEnlargedImages(FilePath.Recipe, fileRecipeRepository)
+    removeEnlargedImages(FilePath.RecipeDraft, fileRecipeDraftRepository)
 
     resetFailedImages()
   }
@@ -270,7 +276,7 @@ class FileCron(
         .listDirectoryEntries()
         .filter { it.isRegularFile() && it.name != ImageResolution.Original.path.name }
         .forEach { it.deleteExisting() }
-      file.schema = 2
+      file.schema = CURRENT_SCHEMA
     }
   }
 
@@ -285,7 +291,7 @@ class FileCron(
         .listDirectoryEntries()
         .filter { it.isRegularFile() && it.name != ImageResolution.Original.path.name }
         .forEach { it.deleteExisting() }
-      file.schema = 2
+      file.schema = CURRENT_SCHEMA
     }
   }
 
@@ -300,11 +306,58 @@ class FileCron(
         .listDirectoryEntries()
         .filter { it.isRegularFile() && it.name != ImageResolution.Original.path.name }
         .forEach { it.deleteExisting() }
-      file.schema = 2
+      file.schema = CURRENT_SCHEMA
     }
+  }
+
+  /**
+   * Up to version 6, all resolutions were created, even if they are larger than the image. Their
+   * entries have the schema `2`.
+   */
+  private fun removeEnlargedImages(
+    prefix: FilePath,
+    repository: CRepository<*>,
+  ) {
+    var count = 0
+
+    while (true) {
+      val ids = QuarkusTransaction.requiringNew().call { repository.findIdsBySchema(2, BATCH_SIZE) }
+      if (ids.isEmpty()) break
+
+      for (id in ids) {
+        // Only wastes space, so the image is not tried again
+        runCatching { count += removeEnlargedImages(fileService.readPath(prefix, id)) }
+          .onFailure { Log.warn("Could not remove the enlarged versions of the image $id", it) }
+      }
+
+      QuarkusTransaction.requiringNew().run { repository.updateSchema(ids, CURRENT_SCHEMA) }
+    }
+
+    if (count > 0) Log.info("Removed $count enlarged versions of images in ${prefix.path}")
+  }
+
+  private fun removeEnlargedImages(folder: Path): Int {
+    val size = WebpUtils.readSize(folder.resolve(ImageResolution.Original.path))
+
+    return SHAPES.flatMap { it - ImageResolution.neededFor(size, it).toSet() }
+      .count { folder.resolve(it.path).deleteIfExists() }
   }
 
   private companion object {
     val MIN_AGE: Duration = Duration.ofHours(1)
+
+    const val BATCH_SIZE = 500
+
+    /**
+     * `1`: other file names, `2`: all resolutions, `3`: only the ones the image is large enough for
+     */
+    const val CURRENT_SCHEMA = 3
+
+    val SHAPES =
+      listOf(
+        ImageResolution.planeResolutions,
+        ImageResolution.wideResolutions,
+        ImageResolution.scaledResolutions,
+      )
   }
 }

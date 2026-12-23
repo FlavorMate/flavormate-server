@@ -3,6 +3,7 @@ package de.flavormate.features.account
 
 import de.flavormate.features.account.repositories.AccountRepository
 import de.flavormate.shared.enums.FilePath
+import de.flavormate.shared.enums.ImageResolution
 import de.flavormate.shared.services.FileService
 import de.flavormate.testing.IsolatedEnvironmentResource.Companion.ADMIN_PASSWORD
 import de.flavormate.testing.IsolatedEnvironmentResource.Companion.ADMIN_USERNAME
@@ -24,6 +25,7 @@ import io.quarkus.narayana.jta.QuarkusTransaction
 import io.quarkus.test.junit.QuarkusTest
 import jakarta.inject.Inject
 import java.time.Instant
+import kotlin.io.path.exists
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -221,7 +223,7 @@ class AccountTest {
     givenToken(token).delete("/v3/accounts/${account.id}/avatar").then().statusCode(404)
   }
 
-  // A single test, because creating all sizes of an avatar takes several seconds
+  // A single test, because creating the sizes of an avatar takes a moment
   @Test
   fun `avatars can be replaced and deleted by their account only`() {
     val path = "/v3/accounts/${account.id}/avatar"
@@ -239,6 +241,11 @@ class AccountTest {
       .then()
       .statusCode(200)
       .contentType("image/webp")
+    // The image has 64 x 48 pixels, so there are no larger versions
+    val folder = fileService.readPath(FilePath.AccountAvatar, second)
+    assertThat(ImageResolution.planeResolutions.filter { folder.resolve(it.path).exists() })
+      .containsExactly(ImageResolution.P16, ImageResolution.P32, ImageResolution.P64)
+    givenToken(otherToken).get("$path/$second?resolution=P3072").then().statusCode(200)
 
     // A file that is not an image keeps the current avatar
     givenToken(token).multiPart("file", TestImages.createBroken()).post(path).then().statusCode(400)

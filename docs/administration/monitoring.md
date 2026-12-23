@@ -61,7 +61,8 @@ Errors of single requests are not in the log by default. See
 
 ## Disk space
 
-The files folder grows with each image, because every recipe image is stored in many sizes. Watch the free space of the
+The files folder grows with each image, because every recipe image is stored in many sizes,
+up to its own one. Watch the free space of the
 disk that contains `FLAVORMATE_PATHS_FILES` and the one with the database.
 
 ## Memory

@@ -17,6 +17,9 @@ The server runs these jobs by itself. Times are in the time zone of the server, 
     It compares the files folder with the database. Never start a server whose database does not belong to its files
     folder. See [Backup](backup.md#restore-a-backup) for the safe order when restoring.
 
+After an update from version 6, the files job once removes the versions of small images that are larger than the image itself.
+They only took up space.
+
 The files job skips folders and database entries that are less than an hour old, because an upload or import could still be
 running. What is left over from a failed upload is therefore deleted in one of the next runs.
 

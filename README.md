@@ -41,6 +41,11 @@ Nextcloud, add its host to the new property.
 Recipes exported in the FlavorMate format by version 7 lose the amounts of their ingredients when they are imported by a
 server with version 6. Files of older servers can still be imported.
 
+### Image sizes:
+
+The server no longer stores enlarged versions of small images. On its first start it removes the existing ones, which can free
+a lot of disk space. If you want to go back to version 6, restore the images from your backup together with the database.
+
 ### Environment Changes:
 
 The following properties have been added:
