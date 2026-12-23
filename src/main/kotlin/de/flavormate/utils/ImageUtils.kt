@@ -22,6 +22,8 @@ object ImageUtils {
    * - 16/9 => a set of different resolutions with a blurred background if the original image is not
    *   16/9
    * - Scaled => a set of different resolutions keeping the original aspect ratio
+   *
+   * Sizes that would only enlarge the image are left out, see [ImageResolution.neededFor].
    */
   fun createDynamicImage(
     inputFile: Path,
@@ -36,15 +38,17 @@ object ImageUtils {
       scaleMagick(input = inputFile, output = outputFile, dimensions = entry.resolution)
     }
 
+    val size = WebpUtils.readSize(outputDir.resolve(ImageResolution.Original.path))
+
     // Create 16/9 images
-    for (entry in ImageResolution.wideResolutions) {
+    for (entry in ImageResolution.neededFor(size, ImageResolution.wideResolutions)) {
       val outputFile = outputDir.resolve(entry.path)
       outputFile.parent.createDirectories()
       resizeMagick(input = inputFile, output = outputFile, dimensions = entry.resolution)
     }
 
     // Create scaled images
-    for (entry in ImageResolution.scaledResolutions) {
+    for (entry in ImageResolution.neededFor(size, ImageResolution.scaledResolutions)) {
       val outputFile = outputDir.resolve(entry.path)
       outputFile.parent.createDirectories()
       scaleMagick(input = inputFile, output = outputFile, dimensions = entry.resolution)
@@ -56,6 +60,8 @@ object ImageUtils {
    * - Original => a scaled version of the original image if it's bigger than the max resolution
    * - 1/1 => a set of different resolutions with a blurred background if the original image is not
    *   1/1
+   *
+   * Sizes that would only enlarge the image are left out, see [ImageResolution.neededFor].
    */
   fun createPlaneImage(
     inputFile: Path,
@@ -70,8 +76,10 @@ object ImageUtils {
       scaleMagick(input = inputFile, output = outputFile, dimensions = entry.resolution)
     }
 
+    val size = WebpUtils.readSize(outputDir.resolve(ImageResolution.Original.path))
+
     // Create 1:1 images
-    for (entry in ImageResolution.planeResolutions) {
+    for (entry in ImageResolution.neededFor(size, ImageResolution.planeResolutions)) {
       val outputFile = outputDir.resolve(entry.path)
       outputFile.parent.createDirectories()
       resizeMagick(input = inputFile, output = outputFile, dimensions = entry.resolution)

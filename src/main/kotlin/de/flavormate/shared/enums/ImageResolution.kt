@@ -1,6 +1,7 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.shared.enums
 
+import de.flavormate.utils.ImageSize
 import de.flavormate.utils.MimeTypes
 import java.nio.file.Path
 import java.nio.file.Paths
@@ -48,10 +49,31 @@ enum class ImageResolution(
   S3072(width = 3072, height = 3072, folder = "scaled", fileStem = "s3072");
 
   companion object {
+    // Sorted from small to large
     val planeResolutions = ImageResolution.entries.filter { it.name.startsWith("P") }.toList()
     val scaledResolutions = ImageResolution.entries.filter { it.name.startsWith("S") }.toList()
     val wideResolutions = ImageResolution.entries.filter { it.name.startsWith("W") }.toList()
+
+    /**
+     * The [resolutions] that are created for an image. The largest one is the first that shows it
+     * without making it smaller. Even larger ones would only be enlarged copies.
+     */
+    fun neededFor(
+      size: ImageSize,
+      resolutions: List<ImageResolution>,
+    ): List<ImageResolution> {
+      val largest = resolutions.indexOfFirst { size.width <= it.width && size.height <= it.height }
+
+      return if (largest == -1) resolutions else resolutions.take(largest + 1)
+    }
   }
+
+  /** This resolution and all smaller ones of the same shape, from large to small */
+  val withSmaller: List<ImageResolution>
+    get() =
+      listOf(planeResolutions, scaledResolutions, wideResolutions)
+        .firstOrNull { this in it }
+        ?.let { it.take(it.indexOf(this) + 1).reversed() } ?: listOf(this)
 
   val resolution: String
     get() = "${width}x$height"

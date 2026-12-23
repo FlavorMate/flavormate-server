@@ -77,15 +77,10 @@ class ShareService(
     val file =
       recipe.files.find { it.id == fileId } ?: throw FNotFoundException(message = "File not found")
 
-    return fileService.streamFile(
+    return fileService.streamImage(
       prefix = FilePath.Recipe,
       uuid = file.id,
-      fileName =
-        if (file.isTemporary) {
-          ImageResolution.Original.path
-        } else {
-          resolution?.path ?: ImageResolution.Original.path
-        },
+      resolution = resolution.takeUnless { file.isTemporary } ?: ImageResolution.Original,
     )
   }
 

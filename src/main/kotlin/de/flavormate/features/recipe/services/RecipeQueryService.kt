@@ -46,10 +46,10 @@ class RecipeQueryService(
 
     val cover = recipe.coverFile ?: throw FNotFoundException(message = "Recipe has no cover")
 
-    return fileService.streamFile(
+    return fileService.streamImage(
       prefix = FilePath.Recipe,
       uuid = cover.id,
-      fileName = if (cover.isTemporary) ImageResolution.Original.path else resolution.path,
+      resolution = if (cover.isTemporary) ImageResolution.Original else resolution,
     )
   }
 
@@ -64,10 +64,10 @@ class RecipeQueryService(
       fileRepository.findById(id = file)?.takeIf { it.recipe.id == id }
         ?: throw FNotFoundException(message = "File not found")
 
-    return fileService.streamFile(
+    return fileService.streamImage(
       prefix = FilePath.Recipe,
       uuid = fileEntity.id,
-      fileName = if (fileEntity.isTemporary) ImageResolution.Original.path else resolution.path,
+      resolution = if (fileEntity.isTemporary) ImageResolution.Original else resolution,
     )
   }
 

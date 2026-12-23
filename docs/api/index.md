@@ -106,6 +106,9 @@ Image endpoints return WebP and take a `resolution` parameter:
 Right after an upload, the original is returned whatever resolution you ask for. The other sizes follow within
 seconds.
 
+Small images are not enlarged. If a resolution does not exist for an image, the largest one of the same shape is returned, so
+the result can be smaller than requested. Scale it to the space it should fill instead of relying on its size.
+
 ## Errors
 
 Errors raised by the server have this form:

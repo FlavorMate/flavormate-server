@@ -85,6 +85,8 @@ These requests had an unexpected result before, often a `500`. Clients that send
 
 Nothing to do, but good to know:
 
+- **Images can be smaller than the requested `resolution`,** because small images are not enlarged anymore. The proportions stay
+  the same. See [Images](index.md#images).
 - **Live updates arrive after the change was saved.** A client can load the content at once and does not have to wait.
 - **Every account has its own draft** of a recipe or story. Before, an admin and the owner shared one. A new recipe belongs to
   the owner of the draft, even if an admin publishes it.

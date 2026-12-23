@@ -31,6 +31,7 @@ import java.nio.file.attribute.FileTime
 import java.time.Duration
 import java.time.Instant
 import kotlin.io.path.createDirectories
+import kotlin.io.path.createParentDirectories
 import kotlin.io.path.deleteExisting
 import kotlin.io.path.exists
 import kotlin.io.path.setLastModifiedTime
@@ -150,7 +151,10 @@ class RecipeImageTest {
     val recipeId = createRecipeWithImage(token)
     val fileId = getRecipe(token, recipeId).getString("cover.id")
     val folder = fileService.readPath(FilePath.Recipe, fileId)
-    val resolutions = ImageResolution.wideResolutions + ImageResolution.scaledResolutions
+    // The image has 64 x 48 pixels
+    val resolutions = listOf(ImageResolution.W160, ImageResolution.S32, ImageResolution.S64)
+    val tooLarge =
+      ImageResolution.wideResolutions + ImageResolution.scaledResolutions - resolutions.toSet()
     assertThat(resolutions).noneMatch { folder.resolve(it.path).exists() }
 
     // Other tests might have left images behind, and each run only handles ten of them
@@ -160,12 +164,52 @@ class RecipeImageTest {
     }
 
     assertThat(resolutions).allMatch { folder.resolve(it.path).exists() }
-    givenToken(token)
-      .get("/v3/recipes/$recipeId/files/$fileId?resolution=W640")
-      .then()
-      .statusCode(200)
-      .contentType(WEBP)
+    assertThat(tooLarge).noneMatch { folder.resolve(it.path).exists() }
+    val path = "/v3/recipes/$recipeId/files/$fileId"
+    val largest = download("$path?resolution=W160")
+    assertThat(download("$path?resolution=W3840")).isEqualTo(largest)
+    assertThat(download("/v3/recipes/$recipeId/cover?resolution=W640")).isEqualTo(largest)
+    assertThat(download("$path?resolution=Original")).isNotEqualTo(largest)
   }
+
+  private fun download(path: String): ByteArray =
+    givenToken(token).get(path).then().statusCode(200).contentType(WEBP).extract().asByteArray()
+
+  /** Up to version 6, all resolutions were created */
+  @Test
+  fun `the file job removes enlarged versions of old images`() {
+    val draftId = createDraft(token)
+    val fileId = uploadDraftImage(token, draftId, width = 900)
+    val broken = uploadDraftImage(token, draftId).also { breakImage(it) }
+    val folder = fileService.readPath(FilePath.RecipeDraft, fileId)
+    val resolutions = ImageResolution.wideResolutions + ImageResolution.scaledResolutions
+    for (resolution in resolutions) {
+      folder.resolve(resolution.path).createParentDirectories().writeText("image")
+    }
+    setSchema(listOf(fileId, broken), 2)
+
+    fileCron.run()
+
+    // The image has 900 x 48 pixels, so W960 and S1024 already show all of it
+    val tooLarge =
+      ImageResolution.wideResolutions.dropWhile { it != ImageResolution.W1280 } +
+        ImageResolution.scaledResolutions.dropWhile { it != ImageResolution.S2048 }
+    assertThat(resolutions.filterNot { folder.resolve(it.path).exists() })
+      .containsExactlyInAnyOrderElementsOf(tooLarge)
+    assertThat(fileService.original(FilePath.RecipeDraft, fileId)).exists()
+    // Every image is only checked once
+    assertThat(findBySchema(2)).doesNotContain(fileId, broken)
+  }
+
+  private fun setSchema(
+    ids: List<String>,
+    schema: Int,
+  ) = QuarkusTransaction.requiringNew().run { draftFileRepository.updateSchema(ids, schema) }
+
+  private fun findBySchema(schema: Int): List<String> =
+    QuarkusTransaction.requiringNew().call {
+      draftFileRepository.findIdsBySchema(schema, Int.MAX_VALUE)
+    }
 
   @Test
   fun `images copied to a draft get smaller versions`() {

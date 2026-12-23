@@ -4,6 +4,7 @@ package de.flavormate.shared.services
 import de.flavormate.configuration.properties.FlavorMateProperties
 import de.flavormate.exceptions.FNotFoundException
 import de.flavormate.shared.enums.FilePath
+import de.flavormate.shared.enums.ImageResolution
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.ws.rs.core.StreamingOutput
 import java.nio.file.Path
@@ -39,7 +40,7 @@ class FileService(
   ): Path =
     rootPath(prefix).resolve(uuid.substring(0, 2)).resolve(uuid.substring(2, 4)).resolve(uuid)
 
-  fun streamFile(
+  private fun streamFile(
     prefix: FilePath,
     uuid: String,
     fileName: Path,
@@ -49,6 +50,21 @@ class FileService(
     if (!file.exists()) throw FNotFoundException(message = "File not found")
 
     return de.flavormate.utils.FileUtils.streamFile(file)
+  }
+
+  /**
+   * Small images do not exist in large resolutions. The largest one that exists is served then, and
+   * the original if there is none.
+   */
+  fun streamImage(
+    prefix: FilePath,
+    uuid: String,
+    resolution: ImageResolution,
+  ): StreamingOutput {
+    val folder = readPath(prefix, uuid)
+    val existing = resolution.withSmaller.firstOrNull { folder.resolve(it.path).exists() }
+
+    return streamFile(prefix, uuid, (existing ?: ImageResolution.Original).path)
   }
 
   fun deleteFolder(

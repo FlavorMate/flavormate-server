@@ -18,7 +18,8 @@ class RecipeDraftFileEntity : OwnedEntity() {
   /** Position within the images, starting at 0 */
   var index: Int = 0
 
-  var schema: Int = 2
+  /** How the files are stored, see [de.flavormate.core.cron.FileCron] */
+  var schema: Int = 3
 
   @Column(name = "temporary_file") var temporaryFile: String? = null
 

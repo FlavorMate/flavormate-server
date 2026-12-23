@@ -14,14 +14,17 @@ class AccountFileQueryService(
   private val repository: AccountFileRepository,
   private val fileService: FileService,
 ) {
-  fun getAccountsIdFile(id: String, resolution: ImageResolution): StreamingOutput {
+  fun getAccountsIdFile(
+    id: String,
+    resolution: ImageResolution,
+  ): StreamingOutput {
     val avatar =
       repository.findByOwnedById(id = id) ?: throw FNotFoundException(message = "Avatar not found")
 
-    return fileService.streamFile(
+    return fileService.streamImage(
       prefix = FilePath.AccountAvatar,
       uuid = avatar.id,
-      fileName = resolution.path,
+      resolution = resolution,
     )
   }
 }

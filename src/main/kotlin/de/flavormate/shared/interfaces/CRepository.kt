@@ -3,6 +3,7 @@ package de.flavormate.shared.interfaces
 
 import io.quarkus.hibernate.orm.panache.kotlin.PanacheQuery
 import io.quarkus.hibernate.orm.panache.kotlin.PanacheRepositoryBase
+import io.quarkus.panache.common.Page
 import java.time.Instant
 import kotlin.reflect.KClass
 
@@ -21,6 +22,20 @@ abstract class CRepository<Entity : Any>(
   }
 
   fun findBySchema(schema: Int): PanacheQuery<Entity> = find("schema = ?1", schema)
+
+  fun findIdsBySchema(
+    schema: Int,
+    limit: Int,
+  ): List<String> =
+    find("select id from ${clazz.simpleName} where schema = ?1", schema)
+      .page(Page.ofSize(limit))
+      .project(String::class.java)
+      .list()
+
+  fun updateSchema(
+    ids: List<String>,
+    schema: Int,
+  ): Int = update("schema = ?1 where id in ?2", schema, ids)
 
   /**
    * Closes gaps in the positions of images. Works directly in the database, which also deletes
