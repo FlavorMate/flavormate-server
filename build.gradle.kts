@@ -61,7 +61,7 @@ dependencies {
 
 group = "de.flavormate"
 
-version = "6.3.3"
+version = "6.4.0"
 
 java {
   sourceCompatibility = JavaVersion.VERSION_25

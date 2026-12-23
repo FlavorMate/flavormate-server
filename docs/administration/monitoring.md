@@ -35,7 +35,7 @@ docker compose logs -f backend
 A successful start ends with a line like this:
 
 ```text
-flavormate 6.3.3 on JVM (powered by Quarkus ...) started in 2.415s. Listening on: http://0.0.0.0:8080
+flavormate 6.4.0 on JVM (powered by Quarkus ...) started in 2.415s. Listening on: http://0.0.0.0:8080
 ```
 
 The [background jobs](jobs.md) report what they did, at startup and at midnight. Look out for these errors:
@@ -46,7 +46,7 @@ The [background jobs](jobs.md) report what they did, at startup and at midnight.
 | `Failed to convert image`                 | An image of an import is broken. The recipe was imported without it                |
 | `Failed to download recipes`              | A web page, image or ZIP file could not be loaded during an import, or its address is [blocked](../configuration/features.md#import) |
 | `Failed to export recipe`                 | This recipe is missing in an export, whose `errors.txt` names it                   |
-| `Removed the unreadable client secret` or `Deleted the unreadable short link` | Only during the update to 6.3.4. The value was encrypted with another `FLAVORMATE_DB_ENCRYPTION_KEY` and did not work before either |
+| `Removed the unreadable client secret` or `Deleted the unreadable short link` | Only during the update to 6.4.0. The value was encrypted with another `FLAVORMATE_DB_ENCRYPTION_KEY` and did not work before either |
 | `Failed to fetch product from OFF`        | Open Food Facts did not answer correctly. The product is tried again in a later run |
 | `Could not process item`                  | A nightly job skipped an entry                                                     |
 | `Identity provider ... did not answer correctly` or `... answered` | A login failed because of the provider or its [configuration](../configuration/oidc.md), e.g. a wrong client secret |
