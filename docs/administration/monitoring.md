@@ -53,6 +53,9 @@ The [background jobs](jobs.md) report what they did, at startup and at midnight.
 | `Could not send the mail for a password reset` | The mail server cannot be reached or refused the mail, see [Emails do not arrive](troubleshooting.md#emails-do-not-arrive) |
 | `Operation after a commit failed`         | A change was saved, but its image files could not be copied or deleted. Check permissions and disk space |
 
+Clients that lose their connection to the [live updates](../api/live-updates.md) are normal and only logged at the level
+`DEBUG`.
+
 Errors of single requests are not in the log by default. See
 [Find the cause of an error](troubleshooting.md#find-the-cause-of-an-error).
 
