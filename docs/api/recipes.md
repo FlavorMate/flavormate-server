@@ -148,8 +148,8 @@ In a draft, `cover` contains the image only if somebody chose it. A published re
 the choice and the order are kept when the recipe is edited again. If the chosen image is deleted, the newest one is the
 cover again.
 
-An upload does not return the ID of the new image. Load the draft again to get it. Images that are uploaded at the same time
-appear in the order in which the server finishes them. To get a certain order, upload them one after the other or send
+An upload returns the new image with its `id`, `index` and `path`, just as it appears in `files`. Images that are uploaded at
+the same time appear in the order in which the server finishes them. To get a certain order, upload them one after the other or send
 `files` afterwards.
 
 Publishing gives new images other IDs, so read them from the recipe or the new draft.

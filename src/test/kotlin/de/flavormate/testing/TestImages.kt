@@ -40,15 +40,15 @@ fun uploadDraftImage(
   token: String,
   draftId: String,
   width: Int = 64,
-): String {
-  val before = getDraft(token, draftId).getList<String>("files.id")
+): String =
   givenToken(token)
     .multiPart("file", TestImages.create(width = width))
     .post("/v3/recipe-drafts/$draftId/files")
     .then()
-    .statusCode(204)
-  return (getDraft(token, draftId).getList<String>("files.id") - before.toSet()).single()
-}
+    .statusCode(200)
+    .extract()
+    .jsonPath()
+    .getString("id")
 
 /** Creates and publishes a recipe with one image, returns its id */
 fun createRecipeWithImage(

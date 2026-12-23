@@ -17,6 +17,7 @@ What a request returns depends on its kind, unless this page says otherwise:
 | Request                                     | Answer                                          |
 |---------------------------------------------|-------------------------------------------------|
 | Creates a recipe, book, story or draft      | `200` and its ID as plain text                  |
+| Uploads an image                            | `200` and the new [image](#conventions)         |
 | Changes something                           | `204` without content                           |
 | Deletes something                           | `204` without content, `404` if it does not exist |
 | Asks a question, e.g. "is it in this book?" | `200` and `true` or `false` as plain text       |

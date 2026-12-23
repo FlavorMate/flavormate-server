@@ -5,6 +5,8 @@ import de.flavormate.exceptions.FForbiddenException
 import de.flavormate.exceptions.FNotFoundException
 import de.flavormate.features.recipeDraft.daos.models.RecipeDraftEntity
 import de.flavormate.features.recipeDraft.daos.models.RecipeDraftFileEntity
+import de.flavormate.features.recipeDraft.dtos.mappers.RecipeDraftFileEntityRecipeDraftFileDtoMapper
+import de.flavormate.features.recipeDraft.dtos.models.RecipeDraftFileDto
 import de.flavormate.features.recipeDraft.repositories.RecipeDraftFileRepository
 import de.flavormate.features.recipeDraft.repositories.RecipeDraftRepository
 import de.flavormate.shared.enums.FilePath
@@ -59,7 +61,7 @@ class RecipeDraftFileMutationService(
   fun createRecipeDraftsIdFilesFile(
     id: String,
     file: File,
-  ) {
+  ): RecipeDraftFileDto {
     val fileId = UUID.randomUUID().toString()
     requireAccess(draftRepository.findById(id))
 
@@ -72,15 +74,17 @@ class RecipeDraftFileMutationService(
     draftRepository.getEntityManager().clear()
     val recipeDraft = requireAccess(draftRepository.findByIdForUpdate(id))
 
-    fileRepository.persist(
+    val entity =
       RecipeDraftFileEntity.create(
           account = recipeDraft.ownedBy,
           recipeDraft = recipeDraft,
           index = recipeDraft.files.maxOfOrNull { it.index + 1 } ?: 0,
           temporaryFile = ImageResolution.Original.fileName.name,
         )
-        .apply { this.id = fileId },
-    )
+        .apply { this.id = fileId }
+    fileRepository.persist(entity)
+
+    return RecipeDraftFileEntityRecipeDraftFileDtoMapper.mapNotNullBasic(entity)
   }
 
   private fun requireAccess(draft: RecipeDraftEntity?): RecipeDraftEntity {

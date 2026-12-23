@@ -184,7 +184,7 @@ class RecipeCoverTest {
         (uploads + deletions).map { executor.submit(it) }.map { it.get() }
       }
 
-    assertThat(statuses).containsOnly(204)
+    assertThat(statuses).containsExactly(200, 200, 200, 204, 204, 204)
     val uploaded = draftImages(draftId)
     assertThat(uploaded).hasSize(3).doesNotContainAnyElementsOf(images)
     val order = uploaded.reversed()

@@ -60,7 +60,7 @@ See [Creating and editing recipes](recipes.md).
 | `POST /v3/recipe-drafts/{id}`                | Publish a draft. Takes `force`, see [Somebody else changed it](recipes.md#somebody-else-changed-it) |
 | `DELETE /v3/recipe-drafts/{id}`              | Delete a draft                    |
 | `GET /v3/recipe-drafts/{id}/files`           | List images                       |
-| `POST /v3/recipe-drafts/{id}/files`          | Upload an image, form field `file` |
+| `POST /v3/recipe-drafts/{id}/files`          | Upload an image, form field `file`. Returns the image |
 | `GET /v3/recipe-drafts/{id}/files/{file}`    | One image. Takes `resolution`     |
 | `DELETE /v3/recipe-drafts/{id}/files/{file}` | Delete an image                   |
 
@@ -122,7 +122,7 @@ See [Creating and editing recipes](recipes.md).
 | `GET /v3/accounts/{id}/recipes`         | List its recipes                     |
 | `GET /v3/accounts/{id}/stories`         | List its stories                     |
 | `GET /v3/accounts/{id}/avatar/{file}`   | Avatar. Takes `resolution`           |
-| `POST /v3/accounts/{id}/avatar`         | Upload an avatar, form field `file`  |
+| `POST /v3/accounts/{id}/avatar`         | Upload an avatar, form field `file`. Returns the image |
 | `DELETE /v3/accounts/{id}/avatar`       | Delete the avatar                    |
 
 ## Administration
