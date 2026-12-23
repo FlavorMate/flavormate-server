@@ -1,0 +1,48 @@
+/* Licensed under AGPLv3 2024 - 2026 */
+package de.flavormate.shared.services
+
+import de.flavormate.core.auth.repositories.AccountSessionRepository
+import de.flavormate.exceptions.FConflictException
+import de.flavormate.exceptions.FNotFoundException
+import de.flavormate.features.account.dao.models.AccountEntity
+import de.flavormate.features.account.repositories.AccountRepository
+import de.flavormate.features.role.enums.RoleTypes
+import de.flavormate.shared.extensions.findByIdForUpdate
+import jakarta.enterprise.context.ApplicationScoped
+
+/**
+ * Deletes accounts with everything that belongs to them. Checking whether the account may be
+ * deleted is up to the caller. Image files are removed by the nightly files job.
+ */
+@ApplicationScoped
+class AccountDeleteService(
+  private val accountRepository: AccountRepository,
+  private val accountSessionRepository: AccountSessionRepository,
+  private val coverService: CoverService,
+  private val lockService: LockService,
+) {
+  fun deleteAccount(id: String) {
+    val account =
+      accountRepository.findByIdForUpdate(id)
+        ?: throw FNotFoundException(message = "Account not found!")
+
+    requireOtherAdmin(account)
+
+    // Everything else is deleted by the database, but sessions block the deletion of their account
+    accountSessionRepository.deleteByAccountId(id)
+    accountRepository.deleteById(id)
+    coverService.updateCovers()
+  }
+
+  /** The server creates an admin only if there are no accounts, so one has to remain. */
+  fun requireOtherAdmin(account: AccountEntity) {
+    if (account.roles.none { it.role == RoleTypes.Admin }) return
+
+    lockService.lock("admins")
+    if (!accountRepository.existsActiveAdminExcept(account.id)) {
+      throw FConflictException(
+        message = "The last admin cannot be disabled, deleted or lose this role!",
+      )
+    }
+  }
+}

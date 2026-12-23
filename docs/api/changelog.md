@@ -74,6 +74,8 @@ These requests had an unexpected result before, often a `500`. Clients that send
   group is not needed anymore. See [Partial updates](recipes.md#partial-updates).
 - **Recipes** contain all images instead of 8, in the order chosen by the user. Groups, ingredients and instructions are sorted
   by `index`, also in drafts.
+- **Own account:** `displayName` can be changed with `PUT /v3/accounts/{id}`, and `POST /v3/accounts/self/delete` deletes the own
+  account. See [Account](models.md#account).
 - **Roles:** admins can give and take away `Admin`, `Import` and `Export` with `PUT` and
   `DELETE /v3/admin/account/{id}/roles/{role}`. Accounts without `Import` or `Export` exist from now on, so hide these functions if
   `roles` of `GET /v3/accounts/self` does not contain them. The access token has to be renewed after a change.

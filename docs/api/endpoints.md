@@ -115,6 +115,7 @@ See [Creating and editing recipes](recipes.md).
 |-----------------------------------------|--------------------------------------|
 | `GET /v3/accounts`                      | List accounts                        |
 | `GET /v3/accounts/self`                 | Your own account                     |
+| `POST /v3/accounts/self/delete`         | Delete your own account. Needs the [password](models.md#account) |
 | `GET /v3/accounts/search`               | Search accounts. Takes `query`       |
 | `GET /v3/accounts/{id}`                 | One account                          |
 | `PUT /v3/accounts/{id}`                 | Change an account                    |

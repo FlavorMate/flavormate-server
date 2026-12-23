@@ -4,6 +4,7 @@ package de.flavormate.features.account.dtos.models
 import de.flavormate.shared.enums.Diet
 
 data class AccountUpdateDto(
+  val displayName: String?,
   val diet: Diet?,
   val email: String?,
   val oldPassword: String?,

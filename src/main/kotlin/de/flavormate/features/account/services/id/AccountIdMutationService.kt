@@ -9,8 +9,10 @@ import de.flavormate.exceptions.FConflictException
 import de.flavormate.exceptions.FForbiddenException
 import de.flavormate.exceptions.FNotFoundException
 import de.flavormate.features.account.dao.models.AccountEntity
+import de.flavormate.features.account.dtos.models.AccountDeleteDto
 import de.flavormate.features.account.dtos.models.AccountUpdateDto
 import de.flavormate.features.account.repositories.AccountRepository
+import de.flavormate.shared.services.AccountDeleteService
 import de.flavormate.shared.services.AuthorizationDetails
 import de.flavormate.shared.services.LockService
 import de.flavormate.shared.services.TemplateService
@@ -26,6 +28,7 @@ import jakarta.enterprise.context.RequestScoped
 
 @RequestScoped
 class AccountIdMutationService(
+  private val accountDeleteService: AccountDeleteService,
   private val accountRepository: AccountRepository,
   private val authorizationDetails: AuthorizationDetails,
   private val flavorMateProperties: FlavorMateProperties,
@@ -46,6 +49,10 @@ class AccountIdMutationService(
 
     if (!authorizationDetails.isAdminOrOwner(account)) {
       throw FForbiddenException(message = "You are not allowed to update this account!")
+    }
+
+    if (form.displayName != null) {
+      account.displayName = ValidatorUtils.requireNotBlank(form.displayName, "displayName")
     }
 
     if (form.diet != null) {
@@ -72,6 +79,14 @@ class AccountIdMutationService(
     }
 
     accountRepository.persist(account)
+  }
+
+  fun deleteAccountsSelf(form: AccountDeleteDto) {
+    val account = authorizationDetails.accountRequired
+
+    requirePassword(account, form.password)
+
+    accountDeleteService.deleteAccount(account.id)
   }
 
   private fun requirePassword(

@@ -12,6 +12,7 @@ import de.flavormate.testing.TestAccounts
 import de.flavormate.testing.TestImages
 import de.flavormate.testing.createRecipe
 import de.flavormate.testing.getJson
+import de.flavormate.testing.getRecipe
 import de.flavormate.testing.givenJson
 import de.flavormate.testing.givenToken
 import de.flavormate.testing.login
@@ -328,5 +329,55 @@ class AccountTest {
     }
     assertThat(Instant.parse(getJson(token, "/v3/accounts/self").getString("createdOn")))
       .isBefore(Instant.now().plusSeconds(60))
+  }
+
+  @Test
+  fun `the display name can be changed`() {
+    val path = "/v3/accounts/${account.id}"
+    val recipeId = createRecipe(token)
+
+    givenJson(otherToken, mapOf("displayName" to "Ben")).put(path).then().statusCode(403)
+    givenJson(token, mapOf("displayName" to " ")).put(path).then().statusCode(400)
+    givenJson(token, mapOf("displayName" to " Anna ")).put(path).then().statusCode(204)
+    // Other changes keep it
+    givenJson(token, mapOf("diet" to "Vegan")).put(path).then().statusCode(204)
+
+    assertThat(getJson(token, "/v3/accounts/self").getString("displayName")).isEqualTo("Anna")
+    assertThat(getRecipe(otherToken, recipeId).getString("ownedBy.displayName")).isEqualTo("Anna")
+    // The username stays
+    requestLogin(account.username, account.password).then().statusCode(200)
+  }
+
+  @Test
+  fun `accounts can delete themselves with their password`() {
+    val path = "/v3/accounts/self/delete"
+    val recipeId = createRecipe(token)
+    val tokens = login(account)
+
+    givenJson(token, mapOf("password" to "wrong")).post(path).then().statusCode(409)
+    givenJson(token, mapOf<String, Any>()).post(path).then().statusCode(400)
+    getRecipe(otherToken, recipeId)
+
+    givenJson(token, mapOf("password" to account.password)).post(path).then().statusCode(204)
+
+    requestLogin(account.username, account.password).then().statusCode(401)
+    assertThat(requestRefresh(tokens).statusCode).isIn(401, 404)
+    assertThat(accountRepository.count("id = ?1", account.id)).isZero()
+    givenToken(otherToken).get("/v3/recipes/$recipeId?language=en").then().statusCode(404)
+    // The access token is still valid, but there is nothing left to use it for
+    givenToken(token).get("/v3/accounts/self").then().statusCode(404)
+    givenToken(token).post("/v3/recipe-drafts").then().statusCode(404)
+  }
+
+  @Test
+  fun `the last admin cannot delete itself`() {
+    val admin = login(ADMIN_USERNAME, ADMIN_PASSWORD).access
+
+    givenJson(admin, mapOf("password" to ADMIN_PASSWORD))
+      .post("/v3/accounts/self/delete")
+      .then()
+      .statusCode(409)
+
+    requestLogin(ADMIN_USERNAME, ADMIN_PASSWORD).then().statusCode(200)
   }
 }

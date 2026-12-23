@@ -182,10 +182,15 @@ logs in again.
 
 | Field                        | Description                                                                             |
 |------------------------------|-----------------------------------------------------------------------------------------|
+| `displayName`                | Name that others see. `400` if it is empty. The username cannot be changed              |
 | `diet`                       | Preferred diet                                                                          |
 | `email`                      | New address. `400` if it is not valid, `409` if another account uses it, regardless of upper and lower case. Needs `oldPassword`, except for admins who change another account |
 | `newPassword`                | New password. Needs `oldPassword`. `400` if the new one does not meet the [requirements](../administration/accounts.md#passwords-and-sessions). Ends all other sessions |
 | `oldPassword`                | The current password. `400` if it is missing but needed, `409` if it is wrong |
+
+`POST /v3/accounts/self/delete` takes `{"password": "..."}` and deletes the own account with everything that belongs to it,
+such as recipes, books and stories. This cannot be undone. It answers `204`, `409` if the password is wrong, and also `409`
+for the last admin. Drop all tokens afterwards.
 
 If the address changes, the old one gets a mail about it. This needs registration or password recovery to be
 [turned on](../configuration/features.md).

@@ -50,6 +50,13 @@ To lock somebody out without a new password:
   `POST /v3/auth/logout/all`, see [Login and sessions](../api/endpoints.md#login-and-sessions),
 - **as an admin**, disable the account. While it is disabled, no session can be renewed.
 
+## Delete the own account
+
+Every account can delete itself with its password. Its recipes, books, stories and images are deleted, too. The last admin
+has to give another account the role first.
+
+The files of its images are removed by the next [files job](jobs.md). Backups still contain the account.
+
 ## Transfer recipes before deleting an account
 
 Deleting an account deletes its recipes, books, stories and images. A recipe can be transferred to another account
