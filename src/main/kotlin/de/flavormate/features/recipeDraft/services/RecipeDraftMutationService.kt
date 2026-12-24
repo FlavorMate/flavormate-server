@@ -448,6 +448,7 @@ class RecipeDraftMutationService(
       if (draft.course == null) add("course")
       if (draft.diet == null) add("diet")
       if (draft.serving.amount == null || draft.serving.label == null) add("serving")
+      if (draft.totalTime.isZero) add("prepTime/cookTime/restTime")
       if (!hasIngredients) add("ingredientGroups")
       if (!hasInstructions) add("instructionGroups")
     }

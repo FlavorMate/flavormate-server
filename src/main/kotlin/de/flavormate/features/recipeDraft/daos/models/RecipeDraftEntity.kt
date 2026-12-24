@@ -60,6 +60,9 @@ class RecipeDraftEntity : OwnedEntity() {
   @JdbcTypeCode(SqlTypes.INTERVAL_SECOND)
   var restTime: Duration = Duration.ZERO
 
+  val totalTime: Duration
+    get() = prepTime.plus(cookTime).plus(restTime)
+
   @ManyToOne(cascade = [CascadeType.ALL])
   @JoinColumn(name = "serving_id", referencedColumnName = "id", nullable = false)
   lateinit var serving: RecipeDraftServingEntity

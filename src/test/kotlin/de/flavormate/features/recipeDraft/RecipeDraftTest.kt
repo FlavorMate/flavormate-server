@@ -32,6 +32,7 @@ import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 import org.assertj.core.api.Assertions.assertThat
 import org.hamcrest.Matchers.containsString
+import org.hamcrest.Matchers.equalTo
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
@@ -384,9 +385,28 @@ class RecipeDraftTest {
         .getString("message")
     assertThat(message)
       .contains("label", "course", "diet", "serving", "ingredientGroups", "instructionGroups")
+      .contains("prepTime", "cookTime", "restTime")
 
     fillDraft(token, id)
     publishDraft(token, id)
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = ["prepTime", "cookTime", "restTime"])
+  fun `one duration is enough for publishing`(field: String) {
+    val id = createDraft(token)
+    fillDraft(token, id)
+    updateDraft(token, id, "cookTime" to "PT0S")
+
+    givenToken(token)
+      .post("/v3/recipe-drafts/$id")
+      .then()
+      .statusCode(400)
+      .body("code", equalTo("DRAFT_INCOMPLETE"))
+
+    updateDraft(token, id, field to "PT5M")
+    assertThat(getRecipe(token, publishDraft(token, id)).duration(field))
+      .isEqualTo(Duration.ofMinutes(5))
   }
 
   @ParameterizedTest

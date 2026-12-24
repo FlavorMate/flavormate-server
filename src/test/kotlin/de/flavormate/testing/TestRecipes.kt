@@ -89,6 +89,7 @@ fun fillDraft(
     "label" to label,
     "diet" to diet,
     "course" to course,
+    "cookTime" to "PT20M",
     "serving" to mapOf("amount" to 2, "label" to "portions"),
     "categories" to categories,
     "tags" to tags,

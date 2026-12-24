@@ -42,6 +42,7 @@ A draft can be saved with any fields missing, but publishing it needs:
 
 - `label`, `course` and `diet`
 - `serving` with `amount` and `label`
+- `prepTime`, `cookTime` or `restTime`. One of them is enough
 - at least one entry in `ingredientGroups` and `instructionGroups`, and a `label` for each ingredient and instruction.
   Groups without rows are allowed
 
