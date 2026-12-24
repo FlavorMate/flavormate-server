@@ -31,7 +31,9 @@ class AccountDeleteService(
 
     // Everything else is deleted by the database, but sessions block the deletion of their account
     accountSessionRepository.deleteByAccountId(id)
-    accountRepository.deleteById(id)
+    // Not deleteById(): Hibernate would delete the avatar itself and remove its owner first, which
+    // the database rejects
+    accountRepository.delete("id = ?1", id)
     coverService.updateCovers()
   }
 

@@ -1,6 +1,7 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.features.account
 
+import de.flavormate.features.account.repositories.AccountFileRepository
 import de.flavormate.features.account.repositories.AccountRepository
 import de.flavormate.shared.enums.FilePath
 import de.flavormate.shared.enums.ImageResolution
@@ -35,6 +36,8 @@ class AccountTest {
   @Inject lateinit var accounts: TestAccounts
 
   @Inject lateinit var accountRepository: AccountRepository
+
+  @Inject lateinit var accountFileRepository: AccountFileRepository
 
   @Inject lateinit var fileService: FileService
 
@@ -380,6 +383,19 @@ class AccountTest {
     // The access token is still valid, but there is nothing left to use it for
     givenToken(token).get("/v3/accounts/self").then().statusCode(404)
     givenToken(token).post("/v3/recipe-drafts").then().statusCode(404)
+  }
+
+  @Test
+  fun `accounts with an avatar can be deleted`() {
+    val avatar = uploadAvatar()
+
+    givenJson(token, mapOf("password" to account.password))
+      .post("/v3/accounts/self/delete")
+      .then()
+      .statusCode(204)
+
+    assertThat(accountRepository.count("id = ?1", account.id)).isZero()
+    assertThat(accountFileRepository.count("id = ?1", avatar)).isZero()
   }
 
   @Test
