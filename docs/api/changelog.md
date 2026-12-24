@@ -106,6 +106,7 @@ Nothing to do, but good to know:
 - **Links of a disabled account** to recipes and for Bring! answer `401` until the account is enabled again.
 - **Short links** redirect with `307` instead of `308`, so that browsers do not remember links that were deleted.
 - **Changing a draft several times at once** works. Before, some of the requests failed with `500` and were lost.
+- **Deleting an account with an avatar** works. Before, the request could fail with `500`.
 - **Upper and lower case do not matter** in usernames and email addresses.
 - **`firstLogin`** becomes `false` when the token is renewed or the account logs in again. Before, it was always `true`.
 - **Searches** take `%` and `_` literally.
