@@ -5,4 +5,5 @@ enum class CommonWebSocketType {
   NewHighlights,
   NewStories,
   NewRecipes,
+  NewRatings,
 }

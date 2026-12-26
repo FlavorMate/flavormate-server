@@ -59,34 +59,27 @@ class IEPluginLDJsonDownloader(
     // Extract all <script> tags containing ld+json data
     val jsonLdElements: Elements = html.select("script[type=application/ld+json]")
 
-    // Loop through each script tag and check for Recipe objects
-    for (jsonLdElement in jsonLdElements) {
-      var json: String = jsonLdElement.html()
-
-      json = json.stripHTMLTags()
-
-      // Parse the JSON into a generic JsonNode first
-      val rootNode =
-        try {
-          objectMapper.readTree(json)
-        } catch (e: JacksonException) {
-          // Another script might still contain the recipe
-          Log.debug("Skipping invalid ld+json of $uriBuilder", e)
-          continue
-        }
-
-      val recipeNode: JsonNode? = findRecipeNode(rootNode)
-
-      if (recipeNode != null) {
-        return objectMapper.treeToValue<LDJsonRecipe>(recipeNode).apply {
-          this.url = uriBuilder.toString()
-        }
+    // Parse them into generic JsonNodes first
+    val rootNodes = jsonLdElements.mapNotNull { jsonLdElement ->
+      try {
+        objectMapper.readTree(jsonLdElement.html().stripHTMLTags())
+      } catch (e: JacksonException) {
+        // Another script might still contain the recipe
+        Log.debug("Skipping invalid ld+json of $uriBuilder", e)
+        null
       }
     }
-    throw FNotFoundException(
-      message = "The page contains no recipe!",
-      code = ErrorCode.NO_RECIPES_FOUND,
-    )
+
+    val recipeNode =
+      rootNodes.firstNotNullOfOrNull(::findRecipeNode)
+        ?: throw FNotFoundException(
+          message = "The page contains no recipe!",
+          code = ErrorCode.NO_RECIPES_FOUND,
+        )
+
+    val recipe = LDJsonReferences(rootNodes).resolve(recipeNode)
+
+    return objectMapper.treeToValue<LDJsonRecipe>(recipe).apply { this.url = uriBuilder.toString() }
   }
 
   private fun findRecipeNode(node: JsonNode): JsonNode? {

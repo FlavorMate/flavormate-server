@@ -42,6 +42,23 @@ class BookRepository : PanacheRepositoryBase<BookEntity, String> {
     )
   }
 
+  fun findIdsByOwner(id: String): List<String> =
+    find(
+        query = "select b.id from BookEntity b where b.ownedById = :id",
+        params = mapOf("id" to id),
+      )
+      .project(String::class.java)
+      .list()
+
+  /** Books of others that contain recipes of the account or to which it has subscribed */
+  fun findOthersWithContentOf(accountId: String): List<BookEntity> =
+    find(
+        query =
+          "select b from BookEntity b where b.ownedById <> :id and (exists (select 1 from b.recipes r where r.ownedById = :id) or exists (select 1 from b.subscriber s where s.id = :id))",
+        params = mapOf("id" to accountId),
+      )
+      .list()
+
   fun countOwn(id: String): PanacheQuery<Long> {
     val params = mapOf("id" to id)
 
