@@ -2,6 +2,7 @@
 package de.flavormate.extensions.ratings
 
 import de.flavormate.testing.TestAccounts
+import de.flavormate.testing.awaitLiveUpdate
 import de.flavormate.testing.createRecipe
 import de.flavormate.testing.getJson
 import de.flavormate.testing.givenJson
@@ -52,6 +53,42 @@ class RatingsTest {
     assertThat(ratings.getInt("total")).isEqualTo(1)
     assertThat(ratings.getDouble("average")).isEqualTo(3.0)
     assertThat(ratings.getString("ownRating")).isNull()
+  }
+
+  @Test
+  fun `clients are told when ratings change`() {
+    val token = login(accounts.create()).access
+    val other = accounts.create()
+    val otherToken = login(other).access
+    val recipeId = createRecipe(token)
+
+    fun totalAfter(action: () -> Unit) =
+      awaitLiveUpdate(
+        token,
+        "/v3/websocket/common",
+        onMessage = {
+          val response = givenToken(token).get("/v3/ratings/$recipeId")
+          // There is no content without ratings
+          if (response.statusCode == 204) 0 else response.jsonPath().getInt("total")
+        },
+        action,
+      )
+
+    assertThat(totalAfter { rate(otherToken, recipeId, 4) }).isEqualTo("NewRatings" to 1)
+    val deleted = totalAfter {
+      givenToken(otherToken).delete("/v3/ratings/$recipeId").then().statusCode(204)
+    }
+    assertThat(deleted).isEqualTo("NewRatings" to 0)
+
+    // Together with their account
+    rate(otherToken, recipeId, 4)
+    val accountDeleted = totalAfter {
+      givenJson(otherToken, mapOf("password" to other.password))
+        .post("/v3/accounts/self/delete")
+        .then()
+        .statusCode(204)
+    }
+    assertThat(accountDeleted).isEqualTo("NewRatings" to 0)
   }
 
   @Test

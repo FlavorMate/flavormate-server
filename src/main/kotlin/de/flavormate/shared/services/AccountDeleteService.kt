@@ -8,6 +8,7 @@ import de.flavormate.exceptions.FNotFoundException
 import de.flavormate.features.account.dao.models.AccountEntity
 import de.flavormate.features.account.repositories.AccountRepository
 import de.flavormate.features.book.repositories.BookRepository
+import de.flavormate.features.recipe.repositories.RecipeRatingRepository
 import de.flavormate.features.recipe.repositories.RecipeRepository
 import de.flavormate.features.role.enums.RoleTypes
 import de.flavormate.features.story.repositories.StoryRepository
@@ -29,6 +30,7 @@ class AccountDeleteService(
   private val lockService: LockService,
   private val bookRepository: BookRepository,
   private val recipeRepository: RecipeRepository,
+  private val ratingRepository: RecipeRatingRepository,
   private val storyRepository: StoryRepository,
   private val commonConnections: CommonWebSocketService,
   private val bookConnections: BookWebSocketService,
@@ -59,10 +61,12 @@ class AccountDeleteService(
     val otherBooks = bookRepository.findOthersWithContentOf(id)
     val hasRecipes = recipeRepository.count("ownedById = ?1", id) > 0
     val hasStories = storyRepository.count("ownedById = ?1", id) > 0
+    val hasRatings = ratingRepository.count("id.accountId = ?1", id) > 0
 
     transactionService.pendingOperations.add {
       if (hasRecipes) commonConnections.sendMessage(CommonWebSocketType.NewRecipes)
       if (hasStories) commonConnections.sendMessage(CommonWebSocketType.NewStories)
+      if (hasRatings) commonConnections.sendMessage(CommonWebSocketType.NewRatings)
       ownBooks.forEach(bookConnections::sendDeleted)
       otherBooks.forEach(bookConnections::sendUpdated)
     }

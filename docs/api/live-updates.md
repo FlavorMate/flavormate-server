@@ -53,6 +53,9 @@ python live.py "$TOKEN"
 | `NewRecipes`    | A recipe was published or deleted, also together with its account. Publishing includes changes |
 | `NewStories`    | A story was published or deleted, also together with its account                          |
 | `NewHighlights` | The [recipes of the day](../usage/content.md#recipes-of-the-day) were picked, at midnight |
+| `NewRatings`    | A recipe was rated, or a rating was changed or deleted, also together with its account    |
+
+New versions can add messages, so ignore those you do not know.
 
 `/v3/websocket/book/{id}` sends only `Updated`, when:
 

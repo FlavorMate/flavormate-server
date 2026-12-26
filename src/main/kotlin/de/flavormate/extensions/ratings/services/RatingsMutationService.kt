@@ -7,7 +7,10 @@ import de.flavormate.extensions.ratings.daos.RatingEntity
 import de.flavormate.extensions.ratings.dtos.RecipeRatingFormDto
 import de.flavormate.features.recipe.repositories.RecipeRatingRepository
 import de.flavormate.features.recipe.repositories.RecipeRepository
+import de.flavormate.features.websocket.enums.CommonWebSocketType
+import de.flavormate.features.websocket.services.CommonWebSocketService
 import de.flavormate.shared.services.AuthorizationDetails
+import de.flavormate.shared.services.TransactionService
 import jakarta.enterprise.context.RequestScoped
 
 @RequestScoped
@@ -15,6 +18,8 @@ class RatingsMutationService(
   private val authorizationDetails: AuthorizationDetails,
   private val recipeRepository: RecipeRepository,
   private val ratingRepository: RecipeRatingRepository,
+  private val connections: CommonWebSocketService,
+  private val transactionService: TransactionService,
 ) {
   fun putRecipesIdRating(
     recipeId: String,
@@ -36,6 +41,8 @@ class RatingsMutationService(
     rating.rating = form.rating
 
     ratingRepository.persist(rating)
+
+    announceChange()
   }
 
   fun deleteRecipesIdRating(recipeId: String) {
@@ -43,7 +50,18 @@ class RatingsMutationService(
 
     val account = authorizationDetails.accountRequired
 
-    ratingRepository.deleteByAccountAndRecipe(accountId = account.id, recipeId = recipeId)
+    val deleted =
+      ratingRepository.deleteByAccountAndRecipe(accountId = account.id, recipeId = recipeId)
+
+    if (deleted > 0) announceChange()
+  }
+
+  private fun announceChange() {
+    transactionService.initialize()
+
+    transactionService.pendingOperations.add {
+      connections.sendMessage(CommonWebSocketType.NewRatings)
+    }
   }
 
   companion object {

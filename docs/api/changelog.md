@@ -92,6 +92,7 @@ These requests had an unexpected result before, often a `500`. Clients that send
 - **Health check:** `GET /q/health` answers `200` if the server and its database work, otherwise `503`.
 - **Books:** `Updated` is also sent when a book is renamed, shown, hidden or deleted, and everyone who can see a book can
   connect to it. The owner can list the subscribers of a private book, too.
+- **Ratings:** `/v3/websocket/common` sends `NewRatings` when a rating changes. See [Live updates](live-updates.md#messages).
 - **Sorting** works for the results of the recipe search and for category groups.
 - **Exports** have their name in the usual header `Content-Disposition`. The header `filename` stays.
 
@@ -102,7 +103,7 @@ Nothing to do, but good to know:
 - **Images can be smaller than the requested `resolution`,** because small images are not enlarged anymore. The proportions stay
   the same. See [Images](index.md#images).
 - **Live updates arrive after the change was saved.** A client can load the content at once and does not have to wait.
-- **Deleting an account** sends live updates for its recipes, stories and books. Before, other clients kept showing them.
+- **Deleting an account** sends live updates for its recipes, stories, ratings and books. Before, other clients kept showing them.
 - **Every account has its own draft** of a recipe or story. Before, an admin and the owner shared one. A new recipe belongs to
   the owner of the draft, even if an admin publishes it.
 - **Links of a disabled account** to recipes and for Bring! answer `401` until the account is enabled again.
