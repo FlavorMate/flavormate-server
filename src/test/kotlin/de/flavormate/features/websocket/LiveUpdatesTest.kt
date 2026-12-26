@@ -156,6 +156,68 @@ class LiveUpdatesTest {
   }
 
   @Test
+  fun `recipes of deleted accounts are gone`() {
+    val other = accounts.create()
+    val otherToken = login(other).access
+    val recipeId = createRecipe(otherToken)
+    val bookId = createBook(token)
+    givenToken(token).put("/v3/books/$bookId/recipes/$recipeId").then().statusCode(204)
+
+    fun recipes() = getJson(token, "/v3/books/$bookId/recipes").getList<String>("data.id")
+    assertThat(recipes()).containsExactly(recipeId)
+
+    // Both messages belong to the same deletion
+    val (bookMessage, recipesInBook) =
+      awaitLiveUpdate(token, "/v3/websocket/book/$bookId", onMessage = { recipes() }) {
+        val (message, status) =
+          awaitLiveUpdate(
+            token,
+            "/v3/websocket/common",
+            onMessage = { givenToken(token).get("/v3/recipes/$recipeId?language=en").statusCode },
+          ) {
+            givenJson(otherToken, mapOf("password" to other.password))
+              .post("/v3/accounts/self/delete")
+              .then()
+              .statusCode(204)
+          }
+        assertThat(message).isEqualTo("NewRecipes")
+        assertThat(status).isEqualTo(404)
+      }
+
+    assertThat(bookMessage).isEqualTo("Updated")
+    assertThat(recipesInBook).isEmpty()
+  }
+
+  @Test
+  fun `books of deleted accounts are closed and their subscriptions end`() {
+    val admin = login(ADMIN_USERNAME, ADMIN_PASSWORD).access
+    val other = accounts.create()
+    val otherToken = login(other).access
+    val deletedBook = createBook(otherToken, visible = true)
+    val subscribedBook = createBook(token, visible = true)
+    givenToken(otherToken).put("/v3/books/$subscribedBook/subscriber").then().statusCode(204)
+
+    fun subscribers() =
+      getJson(token, "/v3/books/$subscribedBook/subscribers").getList<String>("data.id")
+    assertThat(subscribers()).containsExactly(other.id)
+
+    val updated =
+      awaitLiveUpdate(
+        token,
+        "/v3/websocket/book/$subscribedBook",
+        onMessage = { subscribers() },
+      ) {
+        val code =
+          awaitLiveUpdatesClosed(token, "/v3/websocket/book/$deletedBook") {
+            givenToken(admin).delete("/v3/admin/account/${other.id}").then().statusCode(204)
+          }
+        assertThat(code).isEqualTo(1008)
+      }
+
+    assertThat(updated).isEqualTo("Updated" to emptyList<String>())
+  }
+
+  @Test
   fun `only access tokens can connect`() {
     val bookId = createBook(token)
     val recipe = RecipeEntity()

@@ -102,6 +102,7 @@ Nothing to do, but good to know:
 - **Images can be smaller than the requested `resolution`,** because small images are not enlarged anymore. The proportions stay
   the same. See [Images](index.md#images).
 - **Live updates arrive after the change was saved.** A client can load the content at once and does not have to wait.
+- **Deleting an account** sends live updates for its recipes, stories and books. Before, other clients kept showing them.
 - **Every account has its own draft** of a recipe or story. Before, an admin and the owner shared one. A new recipe belongs to
   the owner of the draft, even if an admin publishes it.
 - **Links of a disabled account** to recipes and for Bring! answer `401` until the account is enabled again.
@@ -118,3 +119,4 @@ Nothing to do, but good to know:
   amounts of the ingredients when they import such a file.
 - **Imports** leave out images that are broken or too large, and import the rest of the recipe. **Exports** list recipes that
   failed in a file `errors.txt` in the ZIP file. See [Import and export](../usage/import-export.md).
+- **Imports from websites** include images that the recipe only refers to, for example on chefkoch.de.

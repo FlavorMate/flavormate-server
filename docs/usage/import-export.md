@@ -71,7 +71,7 @@ imported. These rules apply to files and web pages, values that do not follow th
 | `recipeYield`        | A text with a number, such as `4 servings` or `Serves 4`. `4-6 servings` becomes 4  |
 | `suitableForDiet`    | `https://schema.org/VeganDiet` and `https://schema.org/VegetarianDiet`, also with `http` or only the name |
 | `inLanguage`         | `de` or `en`, also with a region such as `de-DE`                                    |
-| `image`              | Addresses starting with `https://`                                                  |
+| `image`              | Addresses starting with `https://`. On web pages, also a reference (`@id`) to an image elsewhere on the page |
 | `recipeCategory`     | Names of existing categories. Others are left out                                   |
 
 Rest time and course are not part of the format. Fill them in before publishing the draft.

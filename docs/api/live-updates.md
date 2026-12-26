@@ -50,8 +50,8 @@ python live.py "$TOKEN"
 
 | Message         | Sent when                                                                                 |
 |-----------------|-------------------------------------------------------------------------------------------|
-| `NewRecipes`    | A recipe was published or deleted. Publishing includes changes                            |
-| `NewStories`    | A story was published or deleted                                                          |
+| `NewRecipes`    | A recipe was published or deleted, also together with its account. Publishing includes changes |
+| `NewStories`    | A story was published or deleted, also together with its account                          |
 | `NewHighlights` | The [recipes of the day](../usage/content.md#recipes-of-the-day) were picked, at midnight |
 
 `/v3/websocket/book/{id}` sends only `Updated`, when:
@@ -59,6 +59,7 @@ python live.py "$TOKEN"
 - a recipe was added to or removed from the book
 - somebody subscribed or unsubscribed
 - the book was renamed, made visible or private, or deleted
+- an account was deleted that owned the book, had subscribed to it or owned recipes in it
 
 Whoever makes the change receives the message, too.
 
