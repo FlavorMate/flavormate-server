@@ -11,7 +11,7 @@ FlavorMate backend: a self-hosted recipe management server in Kotlin on Quarkus 
 ./gradlew build -x test              # build only; CI runs this and the tests in separate jobs
 ./gradlew spotlessApply              # format (ktlint + ktfmt Google style, prettier, flexmark)
 ./gradlew spotlessCheck
-./gradlew test                       # needs Docker: tests use a postgres:18-alpine dev service
+./gradlew test                       # needs Docker, or an empty PostgreSQL: see docs/development/testing.md
 ./gradlew test --tests "*AuthControllerTest"      # one class
 ./gradlew test --tests "*AuthControllerTest.login*" # some of its tests
 
@@ -30,7 +30,7 @@ docker build -f src/main/docker/Dockerfile.jvm -t flavormate .
 
 ### Running locally
 
-Dev services are disabled outside tests, so you need your own PostgreSQL. Configuration comes from `FLAVORMATE_*` environment variables, which Quarkus also reads from a git-ignored `.env`. `examples/.env.template` is a starting point but is incomplete: it lacks `FLAVORMATE_DB_ENCRYPTION_KEY` (required, `openssl rand -base64 32`) and some feature flags. `src/main/resources/application.yaml` is the authoritative list, and the README documents each variable. `FLAVORMATE_AUTH_PUBLIC_KEY` and `FLAVORMATE_AUTH_PRIVATE_KEY` are paths to `.pem` files.
+Dev services are disabled outside tests, so you need your own PostgreSQL. Configuration comes from `FLAVORMATE_*` environment variables, which Quarkus also reads from a git-ignored `.env`. `examples/.env.template` is the starting point: required variables are active, optional ones commented out, because the server does not start with empty ones. Its paths and database host are those of the Docker setup. `src/main/resources/application.yaml` is the authoritative list, and the README documents each variable. `FLAVORMATE_AUTH_PUBLIC_KEY` and `FLAVORMATE_AUTH_PRIVATE_KEY` are paths to `.pem` files.
 
 `FLAVORMATE_SERVER_PATH` feeds `quarkus.http.root-path`, which Quarkus fixes at build time. Setting it only at runtime does not move the API; it has to be set when running the Gradle build.
 
@@ -48,7 +48,7 @@ Write for people running a server or using the API, and check statements against
 
 ### Branches and releases
 
-Work happens on `dev` and is merged to `main` by PR. The version is set in `build.gradle.kts`. Pushing a `v*` tag builds and publishes the jar and the multi-arch GHCR image. New or changed environment variables get an entry in the README's migration guide and configuration tables.
+Work happens on `dev` and is merged to `main` by PR. The version is set in `build.gradle.kts`. Pushing a `v*` tag builds and publishes the jar and the multi-arch GHCR image. Every push to `dev` that passes the tests publishes the image with the tag `dev`, so never change a migration that was pushed to `dev`, add a new one instead. New or changed environment variables get an entry in the README's migration guide and configuration tables.
 
 ## Architecture
 
@@ -66,8 +66,12 @@ Under `src/main/kotlin/de/flavormate/`:
 - Entities extend `CoreEntity` (string UUID id) → `TracedEntity` (version, timestamps) → `OwnedEntity` (`ownedBy`). They are created through `create(...)` companion functions.
 - Mapping is hand-written in `object`s extending `BasicMapper`, `OwnedMapper` or `L10nMapper` (`shared/interfaces/Mapper.kt`). Use `L10nMapper` when output depends on the request's `language`, as with categories.
 - List endpoints take a `Pagination` bean and return `PageableDto.fromQuery(...)`. Sortable columns must be whitelisted in `shared/constants/AllowedSorts.kt`.
-- Errors are thrown as `F*Exception` (`exceptions/FException.kt`) and converted to `ExceptionDto`. Any other exception reaches the client only as a generic message and is logged at debug level.
+- Errors are thrown as `F*Exception` (`exceptions/FException.kt`) and converted to `ExceptionDto`. Pass a `code` from `ErrorCode` if a client could react to it, and list new ones in `docs/api/errors.md`. Any other exception reaches the client only as a generic message and is logged at debug level.
 - Role checks use `@RolesAllowed(RoleTypes.X_VALUE)` on controllers. Ownership is checked by hand in mutation services with `AuthorizationDetails.isAdminOrOwner(entity)`.
+- Times are `Instant`, so the API sends them in UTC. `LocalDateTime` has no time zone and must not be used in entities or DTOs.
+- Requests at the same time must not fail or bypass a check: load the entity with `findByIdForUpdate`, or use `LockService` if there is no row to lock yet.
+- `PUT` sets and `DELETE` removes, never toggle. A successful `DELETE` answers `204`, an unknown object `404`.
+- `docs/api/openapi.yaml` is generated, never edit it. `ApiDescriptionTest` fails if the API changed and names the command to update it. `ApiDescriptionFilter` corrects what cannot be derived from the controllers. Operations are named after the controller methods, so these have to be unique.
 - Jackson 3 is used: databind classes come from `tools.jackson.*`, annotations still from `com.fasterxml.jackson.annotation`. `CustomObjectMapper` replaces the Quarkus default mapper.
 
 ### Drafts

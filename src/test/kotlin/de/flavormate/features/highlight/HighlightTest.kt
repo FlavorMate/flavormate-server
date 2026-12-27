@@ -29,7 +29,7 @@ class HighlightTest {
     highlightCron.run()
     assertThat(dates(token)).isEqualTo(expectedDates())
 
-    givenToken(token).delete("/v3/recipes/$recipeId").then().statusCode(200)
+    givenToken(token).delete("/v3/recipes/$recipeId").then().statusCode(204)
     highlightCron.run()
     assertThat(dates(token)).isEqualTo(expectedDates())
   }

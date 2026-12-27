@@ -2,7 +2,7 @@
 package de.flavormate.extensions.importExport.services
 
 import de.flavormate.exceptions.FBadRequestException
-import de.flavormate.exceptions.FInternalErrorException
+import de.flavormate.exceptions.FNotFoundException
 import de.flavormate.extensions.importExport.interfaces.IEPlugin
 import de.flavormate.extensions.importExport.models.IEPluginContext
 import de.flavormate.extensions.importExport.models.inputSource.IEInputSource
@@ -15,6 +15,13 @@ import java.nio.file.Path
 import kotlin.io.path.copyTo
 import org.apache.commons.io.FileUtils
 
+/**
+ * Finds the import and export plugins and runs them.
+ *
+ * Every CDI bean that implements [IEPlugin] is available automatically. Plugins never see database
+ * entities: this class converts them from and to neutral models, and creates and deletes the
+ * working directory of each run.
+ */
 @ApplicationScoped
 class IEPluginManager(
   private val plugins: Instance<IEPlugin>,
@@ -30,20 +37,20 @@ class IEPluginManager(
 
   fun getPluginById(id: String): IEPlugin? = plugins.find { it.metadata.id == id }
 
-  fun findImportPluginByMimeType(mimeType: String): IEPlugin? =
-    plugins.find {
-      it.metadata.import.isNotEmpty() && it.metadata.importMimeTypes.contains(mimeType.lowercase())
-    }
+  fun findImportPluginByMimeType(mimeType: String): IEPlugin? = plugins.find {
+    it.metadata.import.isNotEmpty() && it.metadata.importMimeTypes.contains(mimeType.lowercase())
+  }
 
-  fun findImportPluginByExtension(extension: String): IEPlugin? =
-    plugins.find {
-      it.metadata.import.isNotEmpty() &&
-        it.metadata.importExtensions.contains(extension.lowercase().removePrefix("."))
-    }
+  fun findImportPluginByExtension(extension: String): IEPlugin? = plugins.find {
+    it.metadata.import.isNotEmpty() &&
+      it.metadata.importExtensions.contains(extension.lowercase().removePrefix("."))
+  }
 
-  fun import(pluginId: String, input: List<IEInputSource>): List<RecipeDraftEntity> {
-    val plugin =
-      getPluginById(pluginId) ?: throw FInternalErrorException("Plugin $pluginId not found")
+  fun import(
+    pluginId: String,
+    input: List<IEInputSource>,
+  ): List<RecipeDraftEntity> {
+    val plugin = getPluginById(pluginId) ?: throw FNotFoundException("Plugin $pluginId not found")
 
     if (plugin.metadata.import.isEmpty()) {
       throw FBadRequestException("Plugin $pluginId does not support import")
@@ -61,9 +68,11 @@ class IEPluginManager(
     return drafts.getOrThrow()
   }
 
-  fun export(pluginId: String, recipes: List<RecipeEntity>): Path {
-    val plugin =
-      getPluginById(pluginId) ?: throw FInternalErrorException("Plugin $pluginId not found")
+  fun export(
+    pluginId: String,
+    recipes: List<RecipeEntity>,
+  ): Path {
+    val plugin = getPluginById(pluginId) ?: throw FNotFoundException("Plugin $pluginId not found")
 
     if (!plugin.metadata.export) {
       throw FBadRequestException("Plugin $pluginId does not support export")

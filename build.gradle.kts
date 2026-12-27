@@ -22,7 +22,9 @@ dependencies {
   implementation("io.quarkus:quarkus-hibernate-orm")
   implementation("io.quarkus:quarkus-hibernate-validator")
   implementation("io.quarkus:quarkus-jdbc-postgresql")
+  implementation("io.quarkus:quarkus-smallrye-health")
   implementation("io.quarkus:quarkus-smallrye-jwt")
+  implementation("io.quarkus:quarkus-smallrye-openapi")
   implementation("io.quarkus:quarkus-smallrye-jwt-build")
   implementation("io.quarkus:quarkus-kotlin")
   implementation("io.quarkus:quarkus-arc")
@@ -46,7 +48,7 @@ dependencies {
   implementation(libs.jackson.module.kotlin)
   implementation(libs.nanoid)
   implementation(libs.ksoup.general)
-  implementation(libs.ksoup.network)
+  implementation(libs.ksoup.io)
   implementation(libs.apache.http.client5)
   implementation(libs.apache.tika.core)
   implementation(libs.apache.tika.langdetect)
@@ -61,7 +63,7 @@ dependencies {
 
 group = "de.flavormate"
 
-version = "6.3.3"
+version = "7.0.0"
 
 java {
   sourceCompatibility = JavaVersion.VERSION_25
@@ -88,8 +90,6 @@ kotlin {
   compilerOptions {
     jvmTarget = JvmTarget.JVM_25
     javaParameters = true
-
-    freeCompilerArgs.set(listOf("-Xannotation-default-target=param-property"))
   }
 }
 
@@ -124,6 +124,8 @@ spotless {
   }
   format("styling") {
     target("**/*.css", "**/*.js", "**/*.json", "**/*.yaml")
+    // Generated, see ApiDescriptionTest
+    targetExclude("docs/api/openapi.yaml")
     prettier()
   }
   kotlin {

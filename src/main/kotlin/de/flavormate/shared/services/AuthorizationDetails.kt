@@ -6,6 +6,7 @@ import de.flavormate.features.account.dao.models.AccountEntity
 import de.flavormate.features.account.repositories.AccountRepository
 import de.flavormate.features.role.enums.RoleTypes
 import de.flavormate.shared.models.entities.OwnedEntity
+import de.flavormate.utils.JwtUtils
 import de.flavormate.utils.ValidatorUtils
 import io.quarkus.security.identity.SecurityIdentity
 import jakarta.enterprise.context.RequestScoped
@@ -43,6 +44,10 @@ class AuthorizationDetails(
 
   val email: String?
     get() = jwt.getClaim<String>("email")
+
+  /** The session of an access token. Other tokens don't have one. */
+  val sessionId: String?
+    get() = jwt.getClaim<String>(JwtUtils.SESSION_CLAIM)
 
   val userAgent: String?
     get() = httpHeaders.getHeaderString("User-Agent").takeIf(ValidatorUtils::validateUserAgent)

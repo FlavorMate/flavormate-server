@@ -60,6 +60,9 @@ class RecipeDraftEntity : OwnedEntity() {
   @JdbcTypeCode(SqlTypes.INTERVAL_SECOND)
   var restTime: Duration = Duration.ZERO
 
+  val totalTime: Duration
+    get() = prepTime.plus(cookTime).plus(restTime)
+
   @ManyToOne(cascade = [CascadeType.ALL])
   @JoinColumn(name = "serving_id", referencedColumnName = "id", nullable = false)
   lateinit var serving: RecipeDraftServingEntity
@@ -82,9 +85,22 @@ class RecipeDraftEntity : OwnedEntity() {
   )
   lateinit var files: MutableList<RecipeDraftFileEntity>
 
+  /** The image chosen as cover, `null` to select it automatically. */
+  @Column(name = "cover_file") var coverFileId: String? = null
+
+  /** The images in the order chosen by the user */
+  val sortedFiles
+    get() = files.sortedWith(compareBy({ it.index }, { it.createdOn }))
+
+  /** Has to be called after images were removed, so that their positions have no gaps. */
+  fun renumberFiles() = sortedFiles.forEachIndexed { index, file -> file.index = index }
+
   var url: String? = null
 
   @Column(name = "origin_id") var originId: String? = null
+
+  /** Revision of the origin when the draft was created. `null` in drafts of older versions. */
+  @Column(name = "origin_revision") var originRevision: Long? = null
 
   /**
    * Companion object for the `RecipeDraftEntity` class.

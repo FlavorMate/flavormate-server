@@ -33,7 +33,10 @@ class BookIdQueryService(
     return BookDtoMapper.mapNotNullBasic(entity)
   }
 
-  fun getBooksIdRecipes(id: String, pagination: Pagination): PageableDto<RecipeDtoPreview> {
+  fun getBooksIdRecipes(
+    id: String,
+    pagination: Pagination,
+  ): PageableDto<RecipeDtoPreview> {
     val entity =
       repository.findById(id = id)
         ?: throw FNotFoundException(message = "Book with id $id not found")
@@ -52,12 +55,15 @@ class BookIdQueryService(
     )
   }
 
-  fun getBooksIdSubscribers(id: String, pagination: Pagination): PageableDto<AccountPreviewDto> {
+  fun getBooksIdSubscribers(
+    id: String,
+    pagination: Pagination,
+  ): PageableDto<AccountPreviewDto> {
     val entity =
       repository.findById(id = id)
         ?: throw FNotFoundException(message = "Book with id $id not found")
 
-    if (!authorizationDetails.isAdminOrOwner(entity) || !entity.visible) {
+    if (!authorizationDetails.isAdminOrOwner(entity)) {
       throw FForbiddenException(message = "You are not allowed to access this book!")
     }
 
@@ -88,7 +94,10 @@ class BookIdQueryService(
     return repository.findSubscriber(id = id, accountId = self.id)
   }
 
-  fun getBooksIdContainsRecipe(bookId: String, recipeId: String): Boolean {
+  fun getBooksIdContainsRecipe(
+    bookId: String,
+    recipeId: String,
+  ): Boolean {
     val book = repository.findById(bookId) ?: throw FNotFoundException(message = "Book not found")
 
     if (!authorizationDetails.isAdminOrOwner(book) && !book.visible) {

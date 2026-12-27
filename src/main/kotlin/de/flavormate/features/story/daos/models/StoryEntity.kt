@@ -20,6 +20,9 @@ class StoryEntity : OwnedEntity() {
   @JoinColumn(name = "recipe_id", referencedColumnName = "id", nullable = false)
   lateinit var recipe: RecipeEntity
 
+  /** How often a draft was published. Unlike [version], it ignores changes such as transfers. */
+  var revision: Long = 0
+
   companion object {
     fun create(account: AccountEntity): StoryEntity =
       StoryEntity().apply {

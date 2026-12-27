@@ -60,10 +60,10 @@ class BringService(
       recipeRepository.findById(id) ?: throw FNotFoundException(message = "Recipe not found")
 
     val images =
-      recipeEntity.files.map {
+      recipeEntity.filesStartingWithCover.map {
         val path =
           UriBuilder.fromResource(BringController::class.java)
-            .path(BringController::class.java, BringController::shareFileId.name)
+            .path(BringController::class.java, BringController::bringFileId.name)
             .build(authorizationDetails.token, id, it.id)
             .toString()
         URIBuilder(server)

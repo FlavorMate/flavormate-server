@@ -3,6 +3,9 @@
 The server is configured with environment variables. It also reads them from a `.env` file in the directory it is started
 in. Changes take effect after a restart.
 
+Remove variables you do not need, or put a `#` in front of them. If one is there without a value, for example
+`FLAVORMATE_FEATURE_SHARE=`, the server may not start and reports `is defined as the empty String`.
+
 ## Server
 
 | Variable                                 | Required | Default | Description                                                             |
@@ -26,7 +29,7 @@ in. Changes take effect after a restart.
 |--------------------------------------------------|----------|---------|--------------------------------------------------------|
 | `FLAVORMATE_GENERAL_ADMIN_DISPLAY_NAME`          | Yes      | -       | Display name of the first admin account                |
 | `FLAVORMATE_GENERAL_ADMIN_USERNAME`              | Yes      | -       | Its username                                           |
-| `FLAVORMATE_GENERAL_ADMIN_PASSWORD`              | Yes      | -       | Its password                                           |
+| `FLAVORMATE_GENERAL_ADMIN_PASSWORD`              | Yes      | -       | Its password. It is not checked, so choose a strong one |
 | `FLAVORMATE_GENERAL_ADMIN_EMAIL`                 | Yes      | -       | Its email address                                      |
 | `FLAVORMATE_GENERAL_HIGHLIGHTS_DAYS_TO_GENERATE` | -        | `14`    | Number of days for which recipes of the day are kept   |
 
@@ -45,7 +48,8 @@ existing account.
 | `FLAVORMATE_DB_ENCRYPTION_KEY` | Yes      | -       | Base64-encoded 256-bit AES key that encrypts sensitive values |
 
 Create the encryption key once with `openssl rand -base64 32` and keep it. Values encrypted with it, currently the client
-secrets of OIDC providers, cannot be read with a different key.
+secrets of OIDC providers and all short links, cannot be read with a different key. Links that were shared before stop
+working then.
 
 ## Paths
 
@@ -89,9 +93,18 @@ All of these are `false` by default. [Optional features](features.md) explains w
 `FLAVORMATE_FEATURE_OPEN_FOOD_FACTS`, `FLAVORMATE_FEATURE_RATINGS`, `FLAVORMATE_FEATURE_RECOVERY`,
 `FLAVORMATE_FEATURE_REGISTRATION`, `FLAVORMATE_FEATURE_SHARE`, `FLAVORMATE_FEATURE_STORY`
 
+## Import
+
+| Variable                          | Required | Default | Description                                                                |
+|-----------------------------------|----------|---------|----------------------------------------------------------------------------|
+| `FLAVORMATE_IMPORT_ALLOWED_HOSTS` | -        | -       | Comma-separated hosts of your own network that [imports](features.md#import) may access, e.g. `cloud.example.org,192.168.1.20` |
+
 ## Mail
 
-Needed for [registration and password recovery](features.md).
+Needed for [registration and password recovery](features.md). If one of them is on, the server also tells users about a
+[changed email address](../administration/accounts.md#passwords-and-sessions). For a mail server with its own certificate
+authority, see
+[Private certificates](certificates.md).
 
 | Variable                      | Default     | Description                                                |
 |-------------------------------|-------------|------------------------------------------------------------|

@@ -20,6 +20,61 @@ tailored just for you.
 ## Migration Guides
 
 <details>
+<summary>7.0.0</summary>
+
+### Update the app:
+
+The app and the server need the same major version. Apps with version 6 report that this server is incompatible, so
+everyone who uses your server needs version 7 of the app.
+
+### Change the docker image
+
+Change the image tag from `ghcr.io/flavormate/flavormate-server:6` to `ghcr.io/flavormate/flavormate-server:7`
+
+### Imports from your own network:
+
+Imports can no longer access the server itself and its network. If you import from a server in your own network, e.g. a
+Nextcloud, add its host to the new property.
+
+### Exports for older servers:
+
+Recipes exported in the FlavorMate format by version 7 lose the amounts of their ingredients when they are imported by a
+server with version 6. Files of older servers can still be imported.
+
+### Image sizes:
+
+The server no longer stores enlarged versions of small images. On its first start it removes the existing ones, which can free
+a lot of disk space. If you want to go back to version 6, restore the images from your backup together with the database.
+
+### Health check:
+
+The Docker image now checks by itself whether the server and its database work. Remove the `healthcheck` of the backend from
+your `docker-compose.yaml`, because it replaces the new one and does not notice a missing database.
+
+### Logins:
+
+Upper and lower case no longer matter in usernames. If two of your accounts differ only in that, e.g. `Anna` and `anna`, their
+users have to enter the name exactly as in the account list.
+
+A login at an identity provider belongs to only one account now. If it was linked to several, only the oldest link is kept.
+
+### Technical information:
+
+`/q/info` now needs the access token of an admin. If a monitoring tool uses it, change it to `/q/health`.
+
+### Environment Changes:
+
+The following properties have been added:
+
+**Import**
+
+|           new property            | required |                                 note                                  |
+|-----------------------------------|----------|-----------------------------------------------------------------------|
+| `FLAVORMATE_IMPORT_ALLOWED_HOSTS` | no       | Comma separated list of hosts in your network that imports may access |
+
+</details>
+
+<details>
 <summary>6.0.0</summary>
 
 ### Environment Changes:
@@ -36,6 +91,21 @@ The following properties have been added:
 </details>
 
 <details>
+<summary>5.0.0</summary>
+
+### Environment Changes:
+
+The following properties have been added:
+
+**Server**
+
+|           new property            | required |                                            note                                             |
+|-----------------------------------|----------|---------------------------------------------------------------------------------------------|
+| `FLAVORMATE_SERVER_MAX_BODY_SIZE` | no       | The largest request the server accepts, e.g. for image uploads and imports, `1G` by default |
+
+</details>
+
+<details>
 <summary>3.4.0</summary>
 
 ### Environment Changes:
@@ -48,14 +118,14 @@ The following properties have been added:
 |--------------------------------|----------|-------------------------------------------------------|
 | `FLAVORMATE_DB_ENCRYPTION_KEY` | yes      | 256 AES Key (base64) used to encrypt database entries |
 
-> Create the `FLAVORMATE_DB_ENCRYPTION_KEY` with `openssl rand -base64 32`
->
-> </details>
->
-> <details>
-> <summary>3.3.0</summary>
->
-  ### Environment Changes:
+Create the `FLAVORMATE_DB_ENCRYPTION_KEY` with `openssl rand -base64 32`
+
+</details>
+
+<details>
+<summary>3.3.0</summary>
+
+### Environment Changes:
 
 The following properties have been added:
 
@@ -357,13 +427,13 @@ You must have these dependencies installed:
 <details>
 <summary>Server</summary>
 
-|                  Key                   | Required |                                    Description                                     |          Example           | Default |
-|----------------------------------------|----------|------------------------------------------------------------------------------------|----------------------------|---------|
-| FLAVORMATE_SERVER_URL                  | Yes      | The url the server is accessible                                                   | `http://flavormate.intern` | -       |
-| FLAVORMATE_SERVER_PATH                 | -        | The path the server uses. Useful when hosting frontend and backend on the same url | `/api`                     | `/`     |
-| FLAVORMATE_SERVER_PORT                 | -        | The port the server uses                                                           | `8095`                     | `8080`  |
-| FLAVORMATE_SERVER_CORS_ALLOWED_ORIGINS | -        | Comma separated list of allowed origins                                            | `http://localhost:3000`    | -       |
-| FLAVORMATE_SERVER_MAX_BODY_SIZE        | -        | The largest request the server accepts, e.g. for image uploads and imports         | `100M`                     | `1G`    |
+|                  Key                   | Required |                                   Description                                    |          Example           | Default |
+|----------------------------------------|----------|----------------------------------------------------------------------------------|----------------------------|---------|
+| FLAVORMATE_SERVER_URL                  | Yes      | The url the server is accessible                                                 | `http://flavormate.intern` | -       |
+| FLAVORMATE_SERVER_PATH                 | -        | The path the server uses. Only works when set while building the server yourself | `/api`                     | `/`     |
+| FLAVORMATE_SERVER_PORT                 | -        | The port the server uses                                                         | `8095`                     | `8080`  |
+| FLAVORMATE_SERVER_CORS_ALLOWED_ORIGINS | -        | Comma separated list of allowed origins                                          | `http://localhost:3000`    | -       |
+| FLAVORMATE_SERVER_MAX_BODY_SIZE        | -        | The largest request the server accepts, e.g. for image uploads and imports       | `100M`                     | `1G`    |
 
 </details>
 
@@ -418,6 +488,15 @@ You must have these dependencies installed:
 | FLAVORMATE_FEATURE_SHARE           | -        | Enables the ability to share recipes                                       | `true`  | `false` |
 | FLAVORMATE_FEATURE_IMPORT          | -        | Enables the ability to import recipes                                      | `true`  | `false` |
 | FLAVORMATE_FEATURE_EXPORT          | -        | Enables the ability to export recipes                                      | `true`  | `false` |
+
+</details>
+
+<details>
+<summary>Import</summary>
+
+|               Key               | Required |                              Description                              |             Example              | Default |
+|---------------------------------|----------|-----------------------------------------------------------------------|----------------------------------|---------|
+| FLAVORMATE_IMPORT_ALLOWED_HOSTS | -        | Comma separated list of hosts in your network that imports may access | `cloud.example.org,192.168.1.20` | -       |
 
 </details>
 
@@ -494,7 +573,16 @@ FlavorMate supports plugins that let you import recipes into the app and export 
 - **Export**
   - Exported recipes are always a `.zip` archive
 
-FlavorMate currently ships with two plugins:
+FlavorMate currently ships with three plugins:
+
+### FlavorMate Plugin
+
+|     Import      | Export |
+|-----------------|--------|
+| Yes (Web, File) | Yes    |
+
+Use this plugin to move recipes including their images between FlavorMate servers. Each recipe is stored in its own
+folder inside a `.zip` archive.
 
 ### LD+JSON Plugin
 

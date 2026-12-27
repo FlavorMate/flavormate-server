@@ -11,6 +11,7 @@ import de.flavormate.extensions.importExport.models.inputSource.UrlInputSource
 import de.flavormate.features.recipe.repositories.RecipeRepository
 import de.flavormate.shared.enums.Language
 import jakarta.enterprise.context.RequestScoped
+import jakarta.ws.rs.core.HttpHeaders
 import jakarta.ws.rs.core.Response
 import jakarta.ws.rs.core.StreamingOutput
 import java.io.File
@@ -34,7 +35,11 @@ class IEService(
     return exporters.map { IEPluginMetadataMapper.map(it.metadata, language) }
   }
 
-  fun import(pluginId: String, files: List<File>?, urls: List<String>?): List<String> {
+  fun import(
+    pluginId: String,
+    files: List<File>?,
+    urls: List<String>?,
+  ): List<String> {
     val inputs = mutableListOf<IEInputSource>()
 
     files?.forEach { inputs.add(FileInputSource(file = it)) }
@@ -48,7 +53,10 @@ class IEService(
     return drafts.map { it.id }
   }
 
-  fun export(pluginId: String, recipeIds: List<String>): Response {
+  fun export(
+    pluginId: String,
+    recipeIds: List<String>,
+  ): Response {
     if (recipeIds.isEmpty()) {
       throw FBadRequestException("No recipes provided")
     }
@@ -67,7 +75,8 @@ class IEService(
     }
 
     return Response.ok(stream)
-      .header("Content-Disposition", "attachment")
+      .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"${zipFile.fileName}\"")
+      // The app reads the name from here
       .header("filename", "${zipFile.fileName}")
       .build()
   }

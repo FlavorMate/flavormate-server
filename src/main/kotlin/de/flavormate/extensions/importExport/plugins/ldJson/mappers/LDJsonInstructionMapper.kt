@@ -9,141 +9,63 @@ import de.flavormate.extensions.importExport.plugins.ldJson.models.types.step.LD
 
 object LDJsonInstructionMapper {
   /**
-   * Maps a list of `LDJsonStep` elements to a list of `IERecipeDraftInstructionGroup` objects by
-   * determining their grouping structure and applying the appropriate transformation.
+   * Turns sections into groups. Steps between them become groups without a label.
    *
-   * If the input does not contain any grouped elements, it creates a single instruction group. If
-   * the input contains single instruction groups, these are flattened and combined into one group.
-   * Otherwise, multiple instruction groups are created based on the grouping structure in the
-   * input.
-   *
-   * @param input A list of `LDJsonStep` elements representing the instructional steps to be
-   *   grouped. This list may contain elements of types such as `LDJsonHowToStep` and
-   *   `LDJsonHowToSection`.
-   * @return A list of `IERecipeDraftInstructionGroup` instances that represent the transformed and
-   *   grouped instructions derived from the input steps.
+   * Some websites put every step into a section of its own. If these have no names, they are just a
+   * list of steps and become a single group.
    */
-  fun mapInstructionGroups(input: List<LDJsonStep>): List<IERecipeDraftInstructionGroup> =
-    when {
-      !containsGroups(input) -> createSingleGroup(input)
-      hasSingleInstructionGroups(input) -> createFlattenedGroup(flattenGroups(input))
-      else -> createMultipleGroups(flattenGroups(input))
+  fun mapInstructionGroups(input: List<LDJsonStep>): List<IERecipeDraftInstructionGroup> {
+    val sections = createSections(input)
+
+    val isPlainList = sections.all { it.name == null && it.itemListElement.size <= 1 }
+
+    if (isPlainList) return listOf(mapGroup(null, sections.flatMap { it.itemListElement }, 0))
+
+    return sections.mapIndexed { index, it -> mapGroup(it.name, it.itemListElement, index) }
+  }
+
+  /** Puts steps outside of sections into sections and removes nested ones. */
+  private fun createSections(input: List<LDJsonStep>): List<LDJsonHowToSection> {
+    val sections = mutableListOf<LDJsonHowToSection>()
+    val looseSteps = mutableListOf<LDJsonStep>()
+
+    fun addLooseSteps() {
+      if (looseSteps.isEmpty()) return
+
+      sections.add(LDJsonHowToSection(null, null, looseSteps.toList()))
+      looseSteps.clear()
     }
 
-  /**
-   * Checks if the given list of [LDJsonStep] contains any elements of type [LDJsonHowToSection].
-   *
-   * @param input A list of [LDJsonStep] objects to be checked.
-   * @return True if the list contains at least one [LDJsonHowToSection]; otherwise, false.
-   */
-  private fun containsGroups(input: List<LDJsonStep>): Boolean =
-    input.any { it is LDJsonHowToSection }
+    for (step in input) {
+      if (step !is LDJsonHowToSection) {
+        looseSteps.add(step)
+        continue
+      }
 
-  /**
-   * Checks whether the provided list of [LDJsonStep] contains any objects that represent single
-   * instruction groups. This is determined by verifying if the element is either an
-   * [LDJsonHowToStep] or an [LDJsonHowToSection] containing at most one instructional element.
-   *
-   * @param input A list of [LDJsonStep] objects to evaluate. This may include instances of
-   *   [LDJsonHowToStep] and [LDJsonHowToSection].
-   * @return True if any element in the list qualifies as a single instruction group; false
-   *   otherwise.
-   */
-  private fun hasSingleInstructionGroups(input: List<LDJsonStep>): Boolean =
-    input.any {
-      it is LDJsonHowToStep || ((it as? LDJsonHowToSection)?.itemListElement?.size ?: 0) <= 1
-    }
+      addLooseSteps()
 
-  /**
-   * Flattens a list of [LDJsonStep] objects by checking if any of the steps are of type
-   * [LDJsonHowToSection]. If an element is a [LDJsonHowToSection], it creates a new section with a
-   * flattened list of its item elements. Otherwise, the Original step is retained.
-   *
-   * @param input A list of [LDJsonStep] objects to be flattened. This list may contain instances of
-   *   [LDJsonHowToSection] that themselves hold nested [LDJsonStep] objects.
-   * @return A new list of [LDJsonStep] objects where any [LDJsonHowToSection] instances have been
-   *   replaced with a flattened version, while other step types are kept unchanged.
-   */
-  private fun flattenGroups(input: List<LDJsonStep>): List<LDJsonStep> =
-    input.map { step ->
-      when (step) {
-        is LDJsonHowToSection -> LDJsonHowToSection(step.name, step.position, step.flatten())
-        else -> step
+      val steps = step.flatten()
+      if (step.name != null || steps.isNotEmpty()) {
+        sections.add(LDJsonHowToSection(step.name, step.position, steps))
       }
     }
 
-  /**
-   * Creates a single instruction group from a list of LDJsonStep objects.
-   *
-   * @param steps A list of LDJsonStep instances that represent the steps to be included in the
-   *   instruction group.
-   * @return A list containing a single IERecipeDraftInstructionGroup, where the steps are mapped to
-   *   instruction items and indexed sequentially.
-   */
-  private fun createSingleGroup(steps: List<LDJsonStep>): List<IERecipeDraftInstructionGroup> =
-    IERecipeDraftInstructionGroup(
-        label = null,
-        index = 0,
-        instructions =
-          steps.mapIndexed { index, it -> mapInstructionGroupItem(it as LDJsonHowToStep, index) },
-      )
-      .let { listOf(it) }
+    addLooseSteps()
 
-  private fun createFlattenedGroup(steps: List<LDJsonStep>): List<IERecipeDraftInstructionGroup> =
-    IERecipeDraftInstructionGroup(
-        label = null,
-        index = 0,
-        instructions =
-          steps.flatMapIndexed { index, step ->
-            when (step) {
-              is LDJsonHowToSection -> {
-                step.itemListElement.map { mapInstructionGroupItem(it as LDJsonHowToStep, index) }
-              }
+    return sections
+  }
 
-              else -> {
-                listOf(mapInstructionGroupItem(step as LDJsonHowToStep, index))
-              }
-            }
-          },
-      )
-      .let { listOf(it) }
-
-  /**
-   * Creates a list of `IERecipeDraftInstructionGroup` from a list of `LDJsonStep` elements by
-   * processing each step and grouping related instructions into structured groups.
-   *
-   * @param steps A list of `LDJsonStep` elements representing the steps to be converted into
-   *   instruction groups.
-   * @return A list of `IERecipeDraftInstructionGroup` where each group contains a label, index, and
-   *   a list of instructions.
-   */
-  private fun createMultipleGroups(steps: List<LDJsonStep>): List<IERecipeDraftInstructionGroup> =
-    steps.mapIndexedNotNull { index, step ->
-      (step as? LDJsonHowToSection)?.let { section ->
-        IERecipeDraftInstructionGroup(
-          label = section.name,
-          index = index,
-          instructions =
-            section.itemListElement.mapIndexed { index, it ->
-              mapInstructionGroupItem(it as LDJsonHowToStep, index)
-            },
-        )
-      }
-    }
-
-  /**
-   * Maps an `LDJsonHowToStep` object and its positional index to an instance of
-   * `IERecipeDraftInstructionGroupItem`.
-   *
-   * @param input Represents an individual step or text data from LD+JSON (supports HowToStep or
-   *   Text schema).
-   * @param index Positional index of the step in the sequence.
-   * @return A new instance of `IERecipeDraftInstructionGroupItem`, populated with the step's label
-   *   and index values.
-   */
-  private fun mapInstructionGroupItem(
-    input: LDJsonHowToStep,
+  private fun mapGroup(
+    label: String?,
+    steps: List<LDJsonStep>,
     index: Int,
-  ): IERecipeDraftInstructionGroupItem =
-    IERecipeDraftInstructionGroupItem(label = input.text, index = index)
+  ) =
+    IERecipeDraftInstructionGroup(
+      label = label,
+      index = index,
+      instructions =
+        steps.filterIsInstance<LDJsonHowToStep>().mapIndexed { stepIndex, step ->
+          IERecipeDraftInstructionGroupItem(label = step.text, index = stepIndex)
+        },
+    )
 }

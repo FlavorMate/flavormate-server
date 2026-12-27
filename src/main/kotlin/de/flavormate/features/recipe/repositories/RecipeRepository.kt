@@ -38,8 +38,7 @@ class RecipeRepository : PanacheRepositoryBase<RecipeEntity, String> {
     val params = mapOf("query" to query)
 
     return find(
-      query =
-        "select r from RecipeEntity r where lower(r.label) like lower(concat('%', :query, '%'))",
+      query = "select r from RecipeEntity r where locate(lower(:query), lower(r.label)) > 0",
       sort = sort,
       params = params,
     )

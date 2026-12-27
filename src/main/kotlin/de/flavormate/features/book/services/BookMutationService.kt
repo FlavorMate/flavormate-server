@@ -5,6 +5,7 @@ import de.flavormate.features.book.daos.models.BookEntity
 import de.flavormate.features.book.dtos.models.BookCreateDto
 import de.flavormate.features.book.repositories.BookRepository
 import de.flavormate.shared.services.AuthorizationDetails
+import de.flavormate.utils.ValidatorUtils
 import jakarta.enterprise.context.RequestScoped
 
 @RequestScoped
@@ -15,7 +16,8 @@ class BookMutationService(
   fun create(form: BookCreateDto): String {
     val self = authorizationDetails.accountRequired
     val book =
-      BookEntity.create(account = self, label = form.label).also { bookRepository.persist(it) }
+      BookEntity.create(account = self, label = ValidatorUtils.requireNotBlank(form.label, "label"))
+        .also { bookRepository.persist(it) }
 
     return book.id
   }

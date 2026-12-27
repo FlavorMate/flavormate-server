@@ -5,6 +5,10 @@ import com.fasterxml.jackson.annotation.JsonIncludeProperties
 import de.flavormate.features.account.dao.models.AccountEntity
 import jakarta.persistence.*
 
+/**
+ * An entity that belongs to an account. Mutation services have to check the owner themselves with
+ * [de.flavormate.shared.services.AuthorizationDetails.isAdminOrOwner].
+ */
 @MappedSuperclass
 open class OwnedEntity : TracedEntity() {
   @ManyToOne(fetch = FetchType.LAZY)

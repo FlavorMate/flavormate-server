@@ -12,7 +12,7 @@ class LDJsonInstantDeserializer : LDJsonDeserializer<Instant>() {
   override fun handleObject(node: JsonNode): Instant? = null
 
   override fun handleString(node: JsonNode): Instant? =
-    parseAsInstant(node.textValue()) ?: parseAsLocalDate(node.textValue())
+    parseAsInstant(node.stringValue()) ?: parseAsLocalDate(node.stringValue())
 
   override fun handleNumber(node: JsonNode): Instant? = null
 

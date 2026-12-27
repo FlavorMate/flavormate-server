@@ -15,18 +15,25 @@ class RecipeDraftService(
   fun getRecipeDrafts(pagination: Pagination) =
     queryService.getRecipeDrafts(pagination = pagination)
 
-  fun getRecipeDraftsId(id: String, language: String) =
-    queryService.getRecipeDraftsId(id = id, language = language)
+  fun getRecipeDraftsId(
+    id: String,
+    language: String,
+  ) = queryService.getRecipeDraftsId(id = id, language = language)
 
   // POST
   @Transactional fun postRecipeDrafts(): String = mutationService.initializeDraft()
 
   @Transactional
-  fun postRecipeDraftsId(id: String): String = mutationService.createOrUpdateRecipe(id = id)
+  fun postRecipeDraftsId(
+    id: String,
+    force: Boolean,
+  ): String = mutationService.createOrUpdateRecipe(id = id, force = force)
 
   @Transactional fun deleteRecipeDraftsId(id: String) = mutationService.delete(id = id)
 
   @Transactional
-  fun putRecipeDraftsId(id: String, form: RecipeDraftUpdateDto) =
-    mutationService.updateDraft(id = id, form = form)
+  fun putRecipeDraftsId(
+    id: String,
+    form: RecipeDraftUpdateDto,
+  ) = mutationService.updateDraft(id = id, form = form)
 }

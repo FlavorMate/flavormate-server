@@ -9,7 +9,6 @@ object SessionDtoSessionEntityMapper : BasicMapper<SessionEntity, SessionDto>() 
   override fun mapNotNullBasic(input: SessionEntity): SessionDto =
     SessionDto(
       id = input.id,
-      tokenHash = input.tokenHash,
       createdAt = input.createdOn,
       lastModifiedAt = input.lastModifiedOn,
       expiresAt = input.expiresAt,

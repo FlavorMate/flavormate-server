@@ -1,6 +1,8 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.core.cron
 
+import de.flavormate.core.auth.dao.models.SessionEntity
+import de.flavormate.core.auth.repositories.AccountSessionRepository
 import de.flavormate.features.account.repositories.AccountRepository
 import de.flavormate.features.token.daos.TokenEntity
 import de.flavormate.features.token.enums.TokenType
@@ -20,6 +22,8 @@ class TokenCronTest {
 
   @Inject lateinit var tokenRepository: TokenRepository
 
+  @Inject lateinit var sessionRepository: AccountSessionRepository
+
   @Inject lateinit var accountRepository: AccountRepository
 
   @Inject lateinit var accounts: TestAccounts
@@ -36,6 +40,34 @@ class TokenCronTest {
     assertThat(exists(valid)).isTrue()
     assertThat(exists(unlimited)).isTrue()
   }
+
+  @Test
+  fun `only deletes expired sessions`() {
+    val expired = createSession(Duration.ofMinutes(-1))
+    val valid = createSession(Duration.ofMinutes(1))
+
+    tokenCron.run()
+
+    assertThat(sessionExists(expired)).isFalse()
+    assertThat(sessionExists(valid)).isTrue()
+  }
+
+  private fun createSession(expiresIn: Duration): String {
+    val accountId = accounts.create().id
+
+    return QuarkusTransaction.requiringNew().call {
+      SessionEntity.create(
+          tokenHash = UUID.randomUUID().toString(),
+          expiresIn = expiresIn,
+          account = accountRepository.findById(accountId)!!,
+          userAgent = null,
+        )
+        .also { sessionRepository.persist(it) }
+        .id
+    }
+  }
+
+  private fun sessionExists(id: String): Boolean = sessionRepository.count("id = ?1", id) > 0
 
   private fun createToken(duration: Duration?): String {
     val accountId = accounts.create().id

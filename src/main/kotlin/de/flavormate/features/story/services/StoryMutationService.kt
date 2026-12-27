@@ -9,6 +9,7 @@ import de.flavormate.features.storyDraft.repositories.StoryDraftRepository
 import de.flavormate.features.websocket.enums.CommonWebSocketType
 import de.flavormate.features.websocket.services.CommonWebSocketService
 import de.flavormate.shared.services.AuthorizationDetails
+import de.flavormate.shared.services.TransactionService
 import jakarta.enterprise.context.RequestScoped
 
 @RequestScoped
@@ -17,8 +18,11 @@ class StoryMutationService(
   private val storyDraftRepository: StoryDraftRepository,
   private val authorizationDetails: AuthorizationDetails,
   private val connections: CommonWebSocketService,
+  private val transactionService: TransactionService,
 ) {
-  fun deleteStoriesId(id: String): Boolean {
+  fun deleteStoriesId(id: String) {
+    transactionService.initialize()
+
     val story = storyRepository.findById(id) ?: throw FNotFoundException("Story not found!")
 
     if (!authorizationDetails.isAdminOrOwner(story)) {
@@ -26,9 +30,11 @@ class StoryMutationService(
     }
 
     // Refreshes the frontend stories list
-    connections.sendMessage(CommonWebSocketType.NewStories)
+    transactionService.pendingOperations.add {
+      connections.sendMessage(CommonWebSocketType.NewStories)
+    }
 
-    return storyRepository.deleteById(id)
+    storyRepository.deleteById(id)
   }
 
   // Returns the created draft id
@@ -40,11 +46,11 @@ class StoryMutationService(
       throw FForbiddenException(message = "You are not allowed to create a draft for this story!")
     }
 
-    val originEntity = storyDraftRepository.findByOriginId(id)
+    val self = authorizationDetails.accountRequired
+
+    val originEntity = storyDraftRepository.findByOriginIdAndOwnedBy(id, accountId = self.id)
 
     if (originEntity != null) return originEntity.id
-
-    val self = authorizationDetails.accountRequired
 
     val entity =
       StoryDraftEntityStoryEntityMapper.mapNotNullOwned(input = story, account = self).also {

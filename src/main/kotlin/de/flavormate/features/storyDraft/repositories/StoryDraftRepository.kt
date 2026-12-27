@@ -12,11 +12,18 @@ class StoryDraftRepository : PanacheRepositoryBase<StoryDraftEntity, String> {
   override fun findAll(sort: Sort): PanacheQuery<StoryDraftEntity> =
     find(query = "select s from StoryDraftEntity s", sort = sort)
 
-  fun findByOriginId(id: String): StoryDraftEntity? = find("originId = ?1", id).firstResult()
+  /** Every account has its own draft of a story */
+  fun findByOriginIdAndOwnedBy(
+    id: String,
+    accountId: String,
+  ): StoryDraftEntity? = find("originId = ?1 and ownedById = ?2", id, accountId).firstResult()
 
   fun existsByOriginId(id: String): Boolean = count("originId = ?1", id) > 0
 
-  fun findAllByOwnedBy(id: String, sort: Sort): PanacheQuery<StoryDraftEntity> {
+  fun findAllByOwnedBy(
+    id: String,
+    sort: Sort,
+  ): PanacheQuery<StoryDraftEntity> {
     val params = mapOf("id" to id)
 
     return find(

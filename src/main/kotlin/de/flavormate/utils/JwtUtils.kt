@@ -8,15 +8,21 @@ import java.security.MessageDigest
 import java.time.Duration
 
 object JwtUtils {
+  /** The id of the session an access token was issued for */
+  const val SESSION_CLAIM = "sid"
+
   fun generateToken(
     issuer: String,
     accountId: String,
     roles: Set<RoleTypes>,
     duration: Duration?,
+    sessionId: String? = null,
   ): String {
     val tokenBuilder = Jwt.issuer(issuer).subject(accountId).groups(roles.mapToSet { it.name })
 
     duration?.also { tokenBuilder.expiresIn(it) }
+
+    sessionId?.also { tokenBuilder.claim(SESSION_CLAIM, it) }
 
     return tokenBuilder.sign()
   }

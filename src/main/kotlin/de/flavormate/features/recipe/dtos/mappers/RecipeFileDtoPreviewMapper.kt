@@ -13,6 +13,7 @@ object RecipeFileDtoPreviewMapper : BasicMapper<RecipeFileEntity, RecipeFileDtoP
   override fun mapNotNullBasic(input: RecipeFileEntity): RecipeFileDtoPreview =
     RecipeFileDtoPreview(
       id = input.id,
+      index = input.index,
       path =
         UriBuilder.fromResource(RecipeController::class.java)
           .path(RecipeController::class.java, RecipeController::getRecipesFilesId.name)
@@ -27,6 +28,7 @@ object RecipeFileDtoPreviewMapper : BasicMapper<RecipeFileEntity, RecipeFileDtoP
   ): RecipeFileDtoPreview =
     RecipeFileDtoPreview(
       id = input.id,
+      index = input.index,
       path =
         URIBuilder(server)
           .appendPath(path)

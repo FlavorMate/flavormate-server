@@ -14,12 +14,10 @@ class SearchRepository : PanacheRepositoryBase<SearchEntity, String> {
     ownerId: String,
     language: String,
     filter: List<SearchFilter>,
-  ): PanacheQuery<SearchEntity> {
-    val pattern = "%${q.lowercase()}%"
-
-    return find(
+  ): PanacheQuery<SearchEntity> =
+    find(
       """
-      lower(label) like ?1
+      locate(lower(?1), lower(label)) > 0
       and (
            source <> ?5
            or bookVisible = true
@@ -35,12 +33,11 @@ class SearchRepository : PanacheRepositoryBase<SearchEntity, String> {
       order by length(lower(label)), lower(label)
       """
         .trimIndent(),
-      pattern,
+      q,
       ownerId,
       language,
       filter,
       SearchFilter.Book,
       SearchFilter.Category,
     )
-  }
 }

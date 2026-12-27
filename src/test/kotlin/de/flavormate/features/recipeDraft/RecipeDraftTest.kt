@@ -2,6 +2,8 @@
 package de.flavormate.features.recipeDraft
 
 import de.flavormate.features.recipeDraft.repositories.RecipeDraftRepository
+import de.flavormate.testing.IsolatedEnvironmentResource.Companion.ADMIN_PASSWORD
+import de.flavormate.testing.IsolatedEnvironmentResource.Companion.ADMIN_USERNAME
 import de.flavormate.testing.SeededIds.CATEGORY_CAKES
 import de.flavormate.testing.SeededIds.CATEGORY_COOKIES
 import de.flavormate.testing.SeededIds.UNIT_GRAM_EN
@@ -19,13 +21,18 @@ import de.flavormate.testing.givenToken
 import de.flavormate.testing.login
 import de.flavormate.testing.newId
 import de.flavormate.testing.publishDraft
+import de.flavormate.testing.uniqueLabel
 import de.flavormate.testing.updateDraft
 import io.quarkus.narayana.jta.QuarkusTransaction
 import io.quarkus.test.junit.QuarkusTest
 import io.restassured.path.json.JsonPath
 import jakarta.inject.Inject
 import java.time.Duration
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
 import org.assertj.core.api.Assertions.assertThat
+import org.hamcrest.Matchers.containsString
+import org.hamcrest.Matchers.equalTo
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
@@ -95,6 +102,19 @@ class RecipeDraftTest {
     givenJson(token, mapOf("url" to url)).put("/v3/recipe-drafts/$id").then().statusCode(400)
 
     assertThat(getDraft(token, id).getString("url")).isEqualTo("https://example.org/soup")
+  }
+
+  @Test
+  fun `a rejected update saves nothing`() {
+    val id = createDraft(token)
+    updateDraft(token, id, "label" to "Soup")
+
+    givenJson(token, mapOf("label" to "Cake", "url" to "javascript:alert(1)"))
+      .put("/v3/recipe-drafts/$id")
+      .then()
+      .statusCode(400)
+
+    assertThat(getDraft(token, id).getString("label")).isEqualTo("Soup")
   }
 
   @Test
@@ -192,6 +212,97 @@ class RecipeDraftTest {
       .doesNotContain(group["id"])
   }
 
+  @Test
+  fun `new groups and rows are saved with all their values`() {
+    val id = createDraft(token)
+    val flour =
+      mapOf(
+        "id" to newId(),
+        "label" to "Flour",
+        "index" to 1,
+        "amount" to 500,
+        "unit" to UNIT_GRAM_EN,
+        "nutrition" to mapOf("energyKcal" to 340),
+      )
+    val salt = mapOf("id" to newId(), "label" to "Salt", "index" to 0)
+    val step = mapOf("id" to newId(), "label" to "Mix")
+
+    updateDraft(
+      token,
+      id,
+      "ingredientGroups" to
+        listOf(mapOf("id" to newId(), "label" to "Dough", "ingredients" to listOf(flour, salt))),
+      "instructionGroups" to listOf(mapOf("id" to newId(), "instructions" to listOf(step))),
+    )
+
+    val draft = getDraft(token, id)
+    assertThat(draft.getString("ingredientGroups[0].label")).isEqualTo("Dough")
+    assertThat(draft.sortedIds("ingredientGroups[0].ingredients"))
+      .containsExactly(salt["id"], flour["id"])
+    val row = draft.row("ingredientGroups[0].ingredients", "Flour")
+    assertThat((row["amount"] as Number).toDouble()).isEqualTo(500.0)
+    assertThat((row["unit"] as Map<*, *>)["id"]).isEqualTo(UNIT_GRAM_EN)
+    assertThat(((row["nutrition"] as Map<*, *>)["energyKcal"] as Number).toDouble())
+      .isEqualTo(340.0)
+    assertThat(draft.sortedIds("instructionGroups[0].instructions")).containsExactly(step["id"])
+  }
+
+  @Test
+  fun `deleting unknown groups and rows changes nothing`() {
+    val id = createDraft(token)
+    val group = mapOf("id" to newId())
+    val unknown = listOf(mapOf("id" to newId(), "delete" to true))
+    updateDraft(
+      token,
+      id,
+      "ingredientGroups" to listOf(group),
+      "instructionGroups" to listOf(group),
+    )
+
+    updateDraft(token, id, "ingredientGroups" to unknown, "instructionGroups" to unknown)
+    updateDraft(
+      token,
+      id,
+      "ingredientGroups" to listOf(group + ("ingredients" to unknown)),
+      "instructionGroups" to listOf(group + ("instructions" to unknown)),
+    )
+
+    val draft = getDraft(token, id)
+    assertThat(draft.getList<Any>("ingredientGroups")).hasSize(1)
+    assertThat(draft.getList<Any>("ingredientGroups[0].ingredients")).isEmpty()
+    assertThat(draft.getList<Any>("instructionGroups")).hasSize(1)
+    assertThat(draft.getList<Any>("instructionGroups[0].instructions")).isEmpty()
+  }
+
+  /** The app sends the number of rows as index of a new row */
+  @ParameterizedTest
+  @ValueSource(booleans = [true, false])
+  fun `rows added after a deletion are the last ones`(sendIndex: Boolean) {
+    val id = createDraft(token)
+    val group = mapOf("id" to newId())
+    val rows = List(4) { newId() }
+    val added = newId()
+    updateInstructions(id, group, *rows.map { mapOf("id" to it) }.toTypedArray())
+    updateInstructions(
+      id,
+      group,
+      mapOf("id" to rows[0], "delete" to true),
+      mapOf("id" to rows[2], "delete" to true),
+    )
+
+    updateInstructions(
+      id,
+      group,
+      if (sendIndex) mapOf("id" to added, "index" to 2) else mapOf("id" to added),
+    )
+
+    val draft = getDraft(token, id)
+    assertThat(draft.sortedIds("instructionGroups[0].instructions"))
+      .containsExactly(rows[1], rows[3], added)
+    assertThat(draft.getList<Int>("instructionGroups[0].instructions.index"))
+      .containsExactlyInAnyOrder(0, 1, 2)
+  }
+
   // Access
 
   @Test
@@ -213,7 +324,7 @@ class RecipeDraftTest {
     val id = createDraft(token)
     updateDraft(token, id, "categories" to listOf(CATEGORY_CAKES))
 
-    givenToken(token).delete("/v3/recipe-drafts/$id").then().statusCode(200)
+    givenToken(token).delete("/v3/recipe-drafts/$id").then().statusCode(204)
 
     givenToken(token).get("/v3/recipe-drafts/$id?language=en").then().statusCode(404)
   }
@@ -274,9 +385,28 @@ class RecipeDraftTest {
         .getString("message")
     assertThat(message)
       .contains("label", "course", "diet", "serving", "ingredientGroups", "instructionGroups")
+      .contains("prepTime", "cookTime", "restTime")
 
     fillDraft(token, id)
     publishDraft(token, id)
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = ["prepTime", "cookTime", "restTime"])
+  fun `one duration is enough for publishing`(field: String) {
+    val id = createDraft(token)
+    fillDraft(token, id)
+    updateDraft(token, id, "cookTime" to "PT0S")
+
+    givenToken(token)
+      .post("/v3/recipe-drafts/$id")
+      .then()
+      .statusCode(400)
+      .body("code", equalTo("DRAFT_INCOMPLETE"))
+
+    updateDraft(token, id, field to "PT5M")
+    assertThat(getRecipe(token, publishDraft(token, id)).duration(field))
+      .isEqualTo(Duration.ofMinutes(5))
   }
 
   @ParameterizedTest
@@ -293,6 +423,20 @@ class RecipeDraftTest {
     )
 
     givenToken(token).post("/v3/recipe-drafts/$id").then().statusCode(400)
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = ["ingredientGroups", "instructionGroups"])
+  fun `empty groups can be published and edited again`(field: String) {
+    val id = createDraft(token)
+    fillDraft(token, id)
+    updateDraft(token, id, field to listOf(mapOf("id" to newId(), "label" to "Empty")))
+
+    val recipeId = publishDraft(token, id)
+    assertThat(getRecipe(token, recipeId).getList<String>("$field.label")).contains("Empty")
+
+    assertThat(publishDraft(token, editRecipe(token, recipeId))).isEqualTo(recipeId)
+    assertThat(getRecipe(token, recipeId).getList<String>("$field.label")).contains("Empty")
   }
 
   @Test
@@ -371,6 +515,57 @@ class RecipeDraftTest {
     assertThat(getDraft(token, draftId).getString("label")).isEqualTo("Unfinished")
   }
 
+  @Test
+  fun `everybody edits a recipe in their own draft`() {
+    val recipeId = createRecipe(token, label = "Original", categories = listOf(CATEGORY_CAKES))
+    val adminToken = adminToken()
+    val adminDraftId = editRecipe(adminToken, recipeId)
+    updateDraft(adminToken, adminDraftId, "label" to "Changed by the admin")
+
+    val draftId = editRecipe(token, recipeId)
+
+    assertThat(draftId).isNotEqualTo(adminDraftId)
+    val draft = getDraft(token, draftId)
+    assertThat(draft.getString("label")).isEqualTo("Original")
+    assertThat(draft.getList<String>("categories.id")).containsExactly(CATEGORY_CAKES)
+    updateDraft(token, draftId, "label" to "Changed by the owner")
+    assertThat(publishDraft(token, draftId)).isEqualTo(recipeId)
+    assertThat(getRecipe(token, recipeId).getString("label")).isEqualTo("Changed by the owner")
+    assertThat(editRecipe(adminToken, recipeId)).isEqualTo(adminDraftId)
+  }
+
+  @Test
+  fun `previous owners can't publish their draft of a transferred recipe`() {
+    val recipeId = createRecipe(token, label = "Original")
+    val draftId = editRecipe(token, recipeId)
+    updateDraft(token, draftId, "label" to "Changed")
+    val newOwner = accounts.create()
+    givenJson(adminToken(), mapOf("newOwner" to newOwner.id))
+      .put("/v3/recipes/$recipeId/transfer")
+      .then()
+      .statusCode(204)
+
+    givenToken(token).post("/v3/recipe-drafts/$draftId").then().statusCode(403)
+
+    assertThat(getRecipe(token, recipeId).getString("label")).isEqualTo("Original")
+    val newOwnerToken = login(newOwner).access
+    assertThat(getDraft(newOwnerToken, editRecipe(newOwnerToken, recipeId)).getString("label"))
+      .isEqualTo("Original")
+  }
+
+  @Test
+  fun `recipes belong to the owner of the draft`() {
+    val owner = accounts.create()
+    val draftId = createDraft(login(owner).access)
+    fillDraft(login(owner).access, draftId)
+
+    val recipeId = publishDraft(adminToken(), draftId)
+
+    assertThat(getRecipe(token, recipeId).getString("ownedBy.id")).isEqualTo(owner.id)
+  }
+
+  private fun adminToken() = login(ADMIN_USERNAME, ADMIN_PASSWORD).access
+
   private fun updateInstructions(
     draftId: String,
     group: Map<String, Any>,
@@ -413,4 +608,151 @@ class RecipeDraftTest {
         TestIngredient("Salt"),
       )
   }
+
+  @Test
+  fun `unknown categories and units are rejected`() {
+    val id = createDraft(token)
+    val ingredient = mapOf("id" to newId(), "label" to "Salt", "unit" to "unknown")
+
+    for (form in
+      listOf(
+        mapOf("categories" to listOf(CATEGORY_CAKES, "unknown")),
+        mapOf(
+          "ingredientGroups" to listOf(mapOf("id" to newId(), "ingredients" to listOf(ingredient))),
+        ),
+      )) {
+      givenJson(token, form)
+        .put("/v3/recipe-drafts/$id")
+        .then()
+        .statusCode(400)
+        .body("message", containsString("unknown"))
+    }
+
+    assertThat(getDraft(token, id).getList<Any>("categories")).isEmpty()
+    assertThat(getDraft(token, id).getList<Any>("ingredientGroups")).isEmpty()
+  }
+
+  @Test
+  fun `negative values are rejected`() {
+    val id = createDraft(token)
+    val ingredient = mapOf("id" to newId(), "label" to "Salt", "amount" to -1)
+
+    for (form in
+      listOf(
+        mapOf("prepTime" to "-PT5M"),
+        mapOf("cookTime" to "-PT5M"),
+        mapOf("restTime" to "-PT5M"),
+        mapOf("serving" to mapOf("amount" to -3)),
+        mapOf(
+          "ingredientGroups" to listOf(mapOf("id" to newId(), "ingredients" to listOf(ingredient))),
+        ),
+      )) {
+      givenJson(token, form).put("/v3/recipe-drafts/$id").then().statusCode(400)
+    }
+    updateDraft(token, id, "prepTime" to "PT0S", "serving" to mapOf("amount" to 0))
+  }
+
+  @Test
+  fun `changes of somebody else are not overwritten by accident`() {
+    val recipeId = createRecipe(token, label = "Original")
+    val draftId = editRecipe(token, recipeId)
+    updateDraft(token, draftId, "label" to "Changed by the owner")
+    val adminToken = adminToken()
+    val adminDraftId = editRecipe(adminToken, recipeId)
+    updateDraft(adminToken, adminDraftId, "description" to "Changed by the admin")
+    publishDraft(adminToken, adminDraftId)
+
+    givenToken(token).post("/v3/recipe-drafts/$draftId").then().statusCode(409)
+
+    assertThat(getRecipe(token, recipeId).getString("label")).isEqualTo("Original")
+    assertThat(getDraft(token, draftId).getString("label")).isEqualTo("Changed by the owner")
+
+    givenToken(token).post("/v3/recipe-drafts/$draftId?force=true").then().statusCode(200)
+
+    val recipe = getRecipe(token, recipeId)
+    assertThat(recipe.getString("label")).isEqualTo("Changed by the owner")
+    assertThat(recipe.getString("description")).isNull()
+  }
+
+  @Test
+  fun `changing only the ingredients is a change, too`() {
+    val recipeId = createRecipe(token)
+    val draftId = editRecipe(token, recipeId)
+    val adminToken = adminToken()
+    val adminDraftId = editRecipe(adminToken, recipeId)
+    val group = mapOf("id" to newId(), "ingredients" to listOf(ingredient("Pepper")))
+    updateDraft(adminToken, adminDraftId, "ingredientGroups" to listOf(group))
+    publishDraft(adminToken, adminDraftId)
+
+    givenToken(token).post("/v3/recipe-drafts/$draftId").then().statusCode(409)
+  }
+
+  @Test
+  fun `a transfer does not count as a change of the recipe`() {
+    val recipeId = createRecipe(token)
+    val adminToken = adminToken()
+    val adminDraftId = editRecipe(adminToken, recipeId)
+    givenJson(adminToken, mapOf("newOwner" to accounts.create().id))
+      .put("/v3/recipes/$recipeId/transfer")
+      .then()
+      .statusCode(204)
+
+    assertThat(publishDraft(adminToken, adminDraftId)).isEqualTo(recipeId)
+  }
+
+  @Test
+  fun `drafts of older versions can be published`() {
+    val recipeId = createRecipe(token)
+    val draftId = editRecipe(token, recipeId)
+    val adminToken = adminToken()
+    publishDraft(adminToken, editRecipe(adminToken, recipeId))
+    QuarkusTransaction.requiringNew().run {
+      draftRepository.findById(draftId)!!.originRevision = null
+    }
+
+    assertThat(publishDraft(token, draftId)).isEqualTo(recipeId)
+  }
+
+  @Test
+  fun `publishing twice at the same time creates one recipe`() {
+    val label = uniqueLabel("Twice")
+    val draftId = createDraft(token)
+    fillDraft(token, draftId, label = label)
+
+    val statuses =
+      Executors.newFixedThreadPool(4).use { executor ->
+        List(4) {
+            executor.submit(
+              Callable { givenToken(token).post("/v3/recipe-drafts/$draftId").statusCode },
+            )
+          }
+          .map { it.get() }
+      }
+
+    assertThat(statuses).containsExactlyInAnyOrder(200, 404, 404, 404)
+    assertThat(getJson(token, "/v3/recipes/search?query=$label").getList<Any>("data")).hasSize(1)
+  }
+
+  @Test
+  fun `of two different drafts published at the same time only one wins`() {
+    val recipeId = createRecipe(token)
+    val adminToken = adminToken()
+    val drafts =
+      listOf(token to editRecipe(token, recipeId), adminToken to editRecipe(adminToken, recipeId))
+
+    val statuses =
+      Executors.newFixedThreadPool(2).use { executor ->
+        drafts
+          .map { (token, draftId) ->
+            executor.submit(
+              Callable { givenToken(token).post("/v3/recipe-drafts/$draftId").statusCode },
+            )
+          }
+          .map { it.get() }
+      }
+
+    assertThat(statuses).containsExactlyInAnyOrder(200, 409)
+  }
+
+  private fun ingredient(label: String) = mapOf("id" to newId(), "label" to label)
 }

@@ -19,6 +19,9 @@ data class TestAccount(
     get() = "$username@example.org"
 }
 
+/** Meets the requirements for new passwords */
+const val NEW_PASSWORD = "New-Passw0rd"
+
 data class TestTokens(
   val access: String,
   val refresh: String,
@@ -69,6 +72,9 @@ fun login(
 ): TestTokens = requestLogin(username, password).then().statusCode(200).extract().toTokens()
 
 fun login(account: TestAccount): TestTokens = login(account.username, account.password)
+
+fun requestRefresh(tokens: TestTokens): Response =
+  givenToken(tokens.refresh).post("/v3/auth/refresh")
 
 fun io.restassured.response.ExtractableResponse<Response>.toTokens() =
   TestTokens(access = path("access_token"), refresh = path("refresh_token"))

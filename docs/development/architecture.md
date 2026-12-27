@@ -32,12 +32,26 @@ flowchart LR
 
 Changes to recipes and stories go through [drafts](../api/recipes.md). A new recipe field therefore has to be added in
 several places: the recipe and draft entities, their DTOs, the mappers in both directions, `saveRecipe` and usually the
-import and export models.
+import and export models. [Adding fields and endpoints](extending.md) lists them all.
+
+## Errors and transactions
+
+Errors for the client are thrown as one of the exceptions in `exceptions/FException.kt`, for example
+`FNotFoundException`. `ExceptionHandler` turns them into the [error response](../api/errors.md). Every other
+exception becomes a `500` with a generic message.
+
+!!! warning "Only throw unchecked exceptions"
+
+    `@Transactional` rolls back for unchecked exceptions such as `FException`, but not for checked ones such as
+    `IOException`. Kotlin does not point them out. Catch them and throw an `FException` instead, otherwise everything
+    changed before is saved although the request failed.
 
 ## Files
 
 Images are stored below `FLAVORMATE_PATHS_FILES`, in nested folders derived from the ID of the image. File changes that
 must match the database go through `TransactionService`, which runs them only after the transaction was committed.
+[Live updates](../api/live-updates.md) are sent the same way, after the files, so that clients can load the change
+immediately.
 
 An upload stores only the original. `ImageCron` creates the smaller versions shortly afterwards.
 
@@ -49,6 +63,7 @@ others by the matching OIDC provider from the database.
 Share, Bring!, recovery and registration links carry their token in the path. `AuthHeaderFilter` moves it to the
 `Authorization` header, using a fixed position per controller. Changing one of these paths means changing the position as
 well. New public endpoints also have to be added to `ValidationFilter` and the matching `PublicFilter`.
+[Authentication and access](authentication.md) explains tokens, roles and the filters.
 
 ## Add an optional feature
 
@@ -62,7 +77,7 @@ well. New public endpoints also have to be added to `ValidationFilter` and the m
 
 Implement `IEPlugin` as an `@ApplicationScoped` class. It is found automatically. Plugins work with the neutral models
 `IERecipe` and `IERecipeDraft` and never with entities. Every text in the plugin's metadata needs a translation for each
-`Language`, otherwise creating the plugin fails.
+`Language`, otherwise creating the plugin fails. [Import and export plugins](plugins.md) has a complete example.
 
 ## Database
 
@@ -73,7 +88,10 @@ with `v3__`.
 The global search reads from the view `v3__search_index`. Changes to searchable entities may need a migration that
 redefines it.
 
+The tables are described in [Data model](data-model.md).
+
 ## Texts and pages
 
 Emails and public pages are Qute templates in `src/main/resources/templates`. Their texts are declared in
-`AppMessages.kt` and translated in `messages/msg.properties` (English) and `messages/msg_de.properties` (German).
+`AppMessages.kt` and translated in `messages/msg.properties` (English) and `messages/msg_de.properties` (German). See
+[Translations](translations.md).

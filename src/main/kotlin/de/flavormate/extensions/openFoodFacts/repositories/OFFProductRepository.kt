@@ -3,7 +3,6 @@ package de.flavormate.extensions.openFoodFacts.repositories
 
 import de.flavormate.extensions.openFoodFacts.dao.models.OFFProductEntity
 import de.flavormate.extensions.openFoodFacts.enums.OFFProductState
-import io.quarkus.hibernate.orm.panache.kotlin.PanacheQuery
 import io.quarkus.hibernate.orm.panache.kotlin.PanacheRepositoryBase
 import jakarta.enterprise.context.ApplicationScoped
 
@@ -14,8 +13,10 @@ class OFFProductRepository : PanacheRepositoryBase<OFFProductEntity, String> {
     return count("id = :id", params) > 0
   }
 
-  fun findByState(state: OFFProductState): PanacheQuery<OFFProductEntity> {
+  fun findIdsByState(state: OFFProductState): List<String> {
     val params = mapOf("state" to state)
-    return find("state = :state", params)
+    return find("select id from OFFProductEntity where state = :state", params)
+      .project(String::class.java)
+      .list()
   }
 }

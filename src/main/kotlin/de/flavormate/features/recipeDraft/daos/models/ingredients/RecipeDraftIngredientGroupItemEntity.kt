@@ -2,14 +2,15 @@
 package de.flavormate.features.recipeDraft.daos.models.ingredients
 
 import de.flavormate.features.recipeDraft.daos.models.RecipeDraftIngredientGroupItemNutritionEntity
+import de.flavormate.features.recipeDraft.daos.models.RecipeDraftRow
 import de.flavormate.features.unit.daos.models.UnitLocalizedEntity
 import de.flavormate.shared.models.entities.CoreEntity
 import jakarta.persistence.*
 
 @Entity
 @Table(name = "v3__recipe_draft__ingredient_group__item")
-class RecipeDraftIngredientGroupItemEntity : CoreEntity() {
-  var index: Int = 0
+class RecipeDraftIngredientGroupItemEntity : CoreEntity(), RecipeDraftRow {
+  override var index: Int = 0
 
   var amount: Double? = null
 

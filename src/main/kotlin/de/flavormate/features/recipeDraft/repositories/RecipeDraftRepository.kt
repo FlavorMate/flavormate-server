@@ -18,10 +18,14 @@ class RecipeDraftRepository : PanacheRepositoryBase<RecipeDraftEntity, String> {
     return count(query = "originId = :id", params = params) > 0
   }
 
-  fun findByOriginId(id: String): RecipeDraftEntity? {
-    val params = mapOf("id" to id)
+  /** Every account has its own draft of a recipe */
+  fun findByOriginIdAndOwnedBy(
+    id: String,
+    accountId: String,
+  ): RecipeDraftEntity? {
+    val params = mapOf("id" to id, "accountId" to accountId)
 
-    return find(query = "originId = :id", params = params).firstResult()
+    return find(query = "originId = :id and ownedById = :accountId", params = params).firstResult()
   }
 
   fun countAllByOwnedBy(id: String): PanacheQuery<Long> {
@@ -34,7 +38,10 @@ class RecipeDraftRepository : PanacheRepositoryBase<RecipeDraftEntity, String> {
       .project(Long::class.java)
   }
 
-  fun findAllByOwnedBy(id: String, sort: Sort): PanacheQuery<RecipeDraftEntity> {
+  fun findAllByOwnedBy(
+    id: String,
+    sort: Sort,
+  ): PanacheQuery<RecipeDraftEntity> {
     val params = mapOf("id" to id)
 
     return find(

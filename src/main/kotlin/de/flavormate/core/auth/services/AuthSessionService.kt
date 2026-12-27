@@ -7,6 +7,7 @@ import de.flavormate.core.auth.dtos.mappers.SessionDtoSessionEntityMapper
 import de.flavormate.core.auth.dtos.models.SessionDto
 import de.flavormate.core.auth.models.TokenResponseDao
 import de.flavormate.core.auth.repositories.AccountSessionRepository
+import de.flavormate.exceptions.FNotFoundException
 import de.flavormate.exceptions.FUnauthorizedException
 import de.flavormate.features.account.dao.models.AccountEntity
 import de.flavormate.features.role.enums.RoleTypes
@@ -18,8 +19,13 @@ import de.flavormate.utils.JwtUtils
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.ws.rs.core.Context
 import jakarta.ws.rs.core.HttpHeaders
-import java.time.LocalDateTime
+import java.time.Instant
 
+/**
+ * Manages logins. A session is one login on one device and stores the hash of its refresh token.
+ *
+ * Access tokens are not stored and stay valid until they expire, even if their session is deleted.
+ */
 @ApplicationScoped
 class AuthSessionService(
   private val flavorMateProperties: FlavorMateProperties,
@@ -32,17 +38,20 @@ class AuthSessionService(
     get() = flavorMateProperties.auth().jwt()
 
   fun login(account: AccountEntity): TokenResponseDao {
+    if (accountSessionRepository.existsByAccountId(account.id)) account.firstLogin = false
+
     val refreshToken = createRefreshToken(account.id)
 
-    SessionEntity.create(
-        tokenHash = JwtUtils.hashJWT(refreshToken),
-        expiresIn = jwtProperties.refreshToken().duration(),
-        account = account,
-        userAgent = authorizationDetails.userAgent,
-      )
-      .also { accountSessionRepository.persist(it) }
+    val session =
+      SessionEntity.create(
+          tokenHash = JwtUtils.hashJWT(refreshToken),
+          expiresIn = jwtProperties.refreshToken().duration(),
+          account = account,
+          userAgent = authorizationDetails.userAgent,
+        )
+        .also { accountSessionRepository.persist(it) }
 
-    val accessToken = createAccessToken(account)
+    val accessToken = createAccessToken(account, session)
 
     return TokenResponseDao.create(
       accessToken = accessToken,
@@ -51,16 +60,25 @@ class AuthSessionService(
     )
   }
 
-  fun refreshToken(refreshToken: String, account: AccountEntity): TokenResponseDao {
+  /**
+   * Replaces the refresh token of a session. The old one stops working and the lifetime starts
+   * anew.
+   */
+  fun refreshToken(
+    refreshToken: String,
+    account: AccountEntity,
+  ): TokenResponseDao {
     val session =
       accountSessionRepository.findByTokenHashAndAccountId(
         tokenHash = JwtUtils.hashJWT(refreshToken),
         accountId = account.id,
       ) ?: throw FUnauthorizedException("Invalid refresh token")
 
-    if (session.revoked || session.expiresAt.isBefore(LocalDateTime.now())) {
+    if (session.revoked || session.expiresAt.isBefore(Instant.now())) {
       throw FUnauthorizedException("Refresh token expired")
     }
+
+    account.firstLogin = false
 
     val refreshToken = createRefreshToken(account.id)
 
@@ -70,7 +88,7 @@ class AuthSessionService(
       userAgent = authorizationDetails.userAgent,
     )
 
-    val accessToken = createAccessToken(account)
+    val accessToken = createAccessToken(account, session)
 
     return TokenResponseDao.create(
       accessToken = accessToken,
@@ -87,7 +105,10 @@ class AuthSessionService(
       duration = jwtProperties.refreshToken().duration(),
     )
 
-  private fun createAccessToken(account: AccountEntity): String {
+  private fun createAccessToken(
+    account: AccountEntity,
+    session: SessionEntity,
+  ): String {
     val roles = account.roles.map { it.role }.toSet()
 
     return JwtUtils.generateToken(
@@ -95,6 +116,7 @@ class AuthSessionService(
       account.id,
       roles,
       jwtProperties.accessToken().duration(),
+      sessionId = session.id,
     )
   }
 
@@ -123,17 +145,35 @@ class AuthSessionService(
   fun logoutAll(): Boolean =
     accountSessionRepository.deleteByAccountId(accountId = authorizationDetails.subject)
 
-  fun deleteSession(id: String): Boolean =
-    accountSessionRepository.deleteByAccountIdAndId(
-      accountId = authorizationDetails.subject,
-      id = id,
-    )
+  /**
+   * Ends the sessions of an account whose password was changed, so that nobody stays logged in with
+   * the old one. Only the session the request was sent from is kept, if it belongs to the account.
+   */
+  fun endSessionsAfterPasswordChange(accountId: String) {
+    val currentSession = authorizationDetails.sessionId
 
-  fun deleteAllSessionsButCurrent(): Boolean {
+    if (currentSession == null) {
+      accountSessionRepository.deleteByAccountId(accountId)
+    } else {
+      accountSessionRepository.deleteByAccountIdExcept(accountId = accountId, id = currentSession)
+    }
+  }
+
+  fun deleteSession(id: String) {
+    val deleted =
+      accountSessionRepository.deleteByAccountIdAndId(
+        accountId = authorizationDetails.subject,
+        id = id,
+      )
+
+    if (!deleted) throw FNotFoundException(message = "Session not found!")
+  }
+
+  fun deleteAllSessionsButCurrent() {
     val token = authorizationDetails.token
     val hash = JwtUtils.hashJWT(token)
 
-    return accountSessionRepository.deleteAllSessionsButCurrent(
+    accountSessionRepository.deleteAllSessionsButCurrent(
       accountId = authorizationDetails.subject,
       tokenHash = hash,
     )

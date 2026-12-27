@@ -74,7 +74,13 @@ class IERecipeDraftConvertService(
             categoryRepository.persist(category)
           }
         }
-        .apply { this.files = input.files.mapNotNullTo(mutableListOf()) { mapFile(it, this) } }
+        .apply {
+          for (file in input.files) {
+            val image = mapFile(file, this) ?: continue
+            this.files.add(image)
+            if (file == input.cover) this.coverFileId = image.id
+          }
+        }
 
     return recipe
   }
@@ -124,6 +130,8 @@ class IERecipeDraftConvertService(
     group: RecipeDraftIngredientGroupEntity,
     language: String,
   ): RecipeDraftIngredientGroupItemEntity? {
+    if (!input.isText) return mapStructuredIngredient(input, group, language)
+
     val formatted =
       StringUtils.trimToNull(input.label)?.let { NumberUtils.convertExtendedFractionString(it) }
         ?: return null
@@ -132,7 +140,7 @@ class IERecipeDraftConvertService(
 
     val results = regex.findAll(formatted).flatMapTo(mutableListOf()) { it.groupValues }
 
-    val amount = parseAmount(results[1], language)
+    val amount = NumberUtils.parseAmount(results[1], Language.from(language))
 
     val unit =
       StringUtils.trimToNull(results[2])
@@ -154,15 +162,29 @@ class IERecipeDraftConvertService(
     }
   }
 
-  /** Accepts a comma as decimal separator, except for English thousands such as `1,000`. */
-  private fun parseAmount(
-    input: String,
+  private fun mapStructuredIngredient(
+    input: IERecipeDraftIngredientGroupItem,
+    group: RecipeDraftIngredientGroupEntity,
     language: String,
-  ): Double? {
-    val isThousands =
-      language == Language.EN.value && input.matches("[1-9]\\d{0,2},\\d{3}".toRegex())
+  ): RecipeDraftIngredientGroupItemEntity? {
+    val unitLabel = StringUtils.trimToNull(input.unit)
+    val unit = unitLabel?.let { unitLocalizedRepository.findByLabel(it, language) }
 
-    return input.replace(",", if (isThousands) "" else ".").toDoubleOrNull()
+    // An unknown unit must not get lost
+    val label =
+      listOfNotNull(unitLabel.takeIf { unit == null }, StringUtils.trimToNull(input.label))
+        .joinToString(" ")
+        .ifEmpty {
+          return null
+        }
+
+    return RecipeDraftIngredientGroupItemEntity().apply {
+      this.amount = input.amount
+      this.unit = unit
+      this.label = label
+      this.group = group
+      this.nutrition = mapIngredientNutrition(input.nutrition)
+    }
   }
 
   private fun mapIngredientNutrition(
@@ -194,25 +216,29 @@ class IERecipeDraftConvertService(
     input: File,
     draft: RecipeDraftEntity,
   ): RecipeDraftFileEntity? {
-    var entity: RecipeDraftFileEntity? = null
-    try {
-      entity =
-        RecipeDraftFileEntity.create(
-            authorizationDetails.accountRequired,
-            draft,
-            ImageResolution.Original.fileName.name,
-          )
-          .apply { this.mimeType = MimeTypes.WEBP_MIME }
-          .also { fileRecipeDraftRepository.persist(it) }
+    val entity =
+      RecipeDraftFileEntity.create(
+          authorizationDetails.accountRequired,
+          draft,
+          index = draft.files.size,
+          temporaryFile = ImageResolution.Original.fileName.name,
+        )
+        .apply { this.mimeType = MimeTypes.WEBP_MIME }
 
+    try {
       val destination = fileService.createPath(FilePath.RecipeDraft, entity.id)
 
       ImageUtils.createOriginal(inputFile = input.toPath(), outputDir = destination)
     } catch (e: Exception) {
       Log.error("Failed to convert image ${input.path}", e)
+      fileService.deleteFolder(FilePath.RecipeDraft, entity.id)
+
+      return null
     } finally {
       input.delete()
     }
+
+    fileRecipeDraftRepository.persist(entity)
 
     return entity
   }

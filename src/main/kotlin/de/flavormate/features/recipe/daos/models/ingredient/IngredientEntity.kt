@@ -4,7 +4,6 @@ package de.flavormate.features.recipe.daos.models.ingredient
 import de.flavormate.features.recipe.daos.models.NutritionEntity
 import de.flavormate.features.unit.daos.models.UnitLocalizedEntity
 import de.flavormate.shared.models.entities.CoreEntity
-import de.flavormate.utils.NumberUtils
 import de.flavormate.utils.beautify
 import jakarta.persistence.*
 import org.apache.commons.lang3.StringUtils
@@ -31,7 +30,7 @@ class IngredientEntity : CoreEntity() {
   var nutrition: NutritionEntity? = null
 
   override fun toString(): String {
-    val amountLabel: String? = amount?.let { NumberUtils.beautify(it) }
+    val amountLabel: String? = amount?.beautify
 
     val unitLabel = unit?.getLabel(amount)
 
@@ -53,7 +52,7 @@ class IngredientEntity : CoreEntity() {
   fun requestServing(factor: Double): String {
     val requestedAmount = amount?.times(factor) ?: 1.0
 
-    val amountLabel: String? = amount?.let { NumberUtils.beautify(requestedAmount) }
+    val amountLabel: String? = amount?.let { requestedAmount.beautify }
 
     val unitLabel: String? = unit?.getLabel(requestedAmount)
 

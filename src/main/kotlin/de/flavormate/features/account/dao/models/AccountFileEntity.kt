@@ -12,7 +12,8 @@ import jakarta.persistence.Table
 class AccountFileEntity : OwnedEntity() {
   @Column(name = "mime_type") lateinit var mimeType: String
 
-  var schema: Int = 2
+  /** How the files are stored, see [de.flavormate.core.cron.FileCron] */
+  var schema: Int = 3
 
   companion object {
     fun create(account: AccountEntity): AccountFileEntity =

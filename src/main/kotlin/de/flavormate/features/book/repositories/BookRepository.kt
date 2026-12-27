@@ -23,23 +23,11 @@ class BookRepository : PanacheRepositoryBase<BookEntity, String> {
 
     return find(
       query =
-        "select b from BookEntity b where (ownedById = :accountId or visible = true) and lower(b.label) like lower(concat('%', :query, '%'))",
+        "select b from BookEntity b where (ownedById = :accountId or visible = true) and locate(lower(:query), lower(b.label)) > 0",
       sort = sort,
       params = params,
     )
   }
-
-  fun search(
-    email: String,
-    searchTerm: String,
-    sortBy: Sort,
-  ): PanacheQuery<BookEntity> =
-    find(
-      "select b from BookEntity b where (b.ownedBy.email = ?1 or b.visible = true) and lower(b.label) like lower(concat('%', ?2, '%')) ",
-      sortBy,
-      email,
-      searchTerm,
-    )
 
   fun findOwn(
     sort: Sort,
@@ -53,6 +41,23 @@ class BookRepository : PanacheRepositoryBase<BookEntity, String> {
       params = params,
     )
   }
+
+  fun findIdsByOwner(id: String): List<String> =
+    find(
+        query = "select b.id from BookEntity b where b.ownedById = :id",
+        params = mapOf("id" to id),
+      )
+      .project(String::class.java)
+      .list()
+
+  /** Books of others that contain recipes of the account or to which it has subscribed */
+  fun findOthersWithContentOf(accountId: String): List<BookEntity> =
+    find(
+        query =
+          "select b from BookEntity b where b.ownedById <> :id and (exists (select 1 from b.recipes r where r.ownedById = :id) or exists (select 1 from b.subscriber s where s.id = :id))",
+        params = mapOf("id" to accountId),
+      )
+      .list()
 
   fun countOwn(id: String): PanacheQuery<Long> {
     val params = mapOf("id" to id)
@@ -87,19 +92,6 @@ class BookRepository : PanacheRepositoryBase<BookEntity, String> {
         params = params,
       )
       .project(Long::class.java)
-  }
-
-  fun isBookAuthorized(
-    accountId: String,
-    bookId: String,
-  ): Boolean {
-    val params = mapOf("accountId" to accountId, "bookId" to bookId)
-
-    return count(
-      query =
-        "select b from BookEntity b left join b.subscriber bs where (b.ownedById = :accountId or bs.id = :accountId) and b.id = :bookId",
-      params = params,
-    ) > 0
   }
 
   fun findRecipes(

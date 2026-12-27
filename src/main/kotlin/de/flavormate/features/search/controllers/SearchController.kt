@@ -11,11 +11,12 @@ import de.flavormate.shared.models.api.Pagination
 import de.flavormate.shared.services.AuthorizationDetails
 import jakarta.annotation.security.RolesAllowed
 import jakarta.enterprise.context.RequestScoped
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotEmpty
 import jakarta.validation.constraints.NotNull
 import jakarta.ws.rs.BeanParam
 import jakarta.ws.rs.GET
 import jakarta.ws.rs.Path
-import jakarta.ws.rs.PathParam
 import org.jboss.resteasy.reactive.RestQuery
 import org.jboss.resteasy.reactive.Separator
 
@@ -27,16 +28,15 @@ class SearchController(
   private val authorizationDetails: AuthorizationDetails,
 ) {
   @GET
-  @Path("/{searchTerm}")
   fun search(
-    @PathParam("searchTerm") searchTerm: String,
+    @RestQuery @NotBlank query: String,
     @RestQuery @NotNull language: String,
-    @RestQuery @NotNull @Separator(",") filter: List<SearchFilter>,
+    @RestQuery @NotEmpty @Separator(",") filter: List<SearchFilter>,
     @BeanParam pagination: Pagination,
   ): PageableDto<SearchDto> {
     val dataQuery =
       searchRepository.findByQuery(
-        q = searchTerm,
+        q = query,
         ownerId = authorizationDetails.accountRequired.id,
         language = language,
         filter = filter,

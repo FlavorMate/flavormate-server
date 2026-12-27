@@ -15,7 +15,10 @@ import de.flavormate.features.unit.dtos.mappers.UnitLocalizedDtoMapper
 import de.flavormate.shared.interfaces.L10nMapper
 
 object RecipeDraftDtoFullMapper : L10nMapper<RecipeDraftEntity, RecipeDraftDtoFull>() {
-  override fun mapNotNullL10n(input: RecipeDraftEntity, language: String) =
+  override fun mapNotNullL10n(
+    input: RecipeDraftEntity,
+    language: String,
+  ) =
     RecipeDraftDtoFull(
       id = input.id,
       version = input.version,
@@ -28,15 +31,19 @@ object RecipeDraftDtoFullMapper : L10nMapper<RecipeDraftEntity, RecipeDraftDtoFu
       cookTime = input.cookTime,
       restTime = input.restTime,
       serving = mapServing(input.serving),
-      ingredientGroups = input.ingredientGroups.map(::mapIngredientGroup),
-      instructionGroups = input.instructionGroups.map(::mapInstructionGroup),
+      ingredientGroups = input.ingredientGroups.sortedBy { it.index }.map(::mapIngredientGroup),
+      instructionGroups = input.instructionGroups.sortedBy { it.index }.map(::mapInstructionGroup),
       categories =
         input.categories.map { CategoryDtoMapper.mapNotNullL10n(input = it, language = language) },
       tags = input.tags,
       course = input.course,
       diet = input.diet,
       url = input.url,
-      files = input.files.map { RecipeDraftFileEntityRecipeDraftFileDtoMapper.mapNotNullBasic(it) },
+      cover =
+        input.files
+          .find { it.id == input.coverFileId }
+          ?.let(RecipeDraftFileEntityRecipeDraftFileDtoMapper::mapNotNullBasic),
+      files = input.sortedFiles.map(RecipeDraftFileEntityRecipeDraftFileDtoMapper::mapNotNullBasic),
       originId = input.originId,
     )
 
@@ -47,7 +54,7 @@ object RecipeDraftDtoFullMapper : L10nMapper<RecipeDraftEntity, RecipeDraftDtoFu
     RecipeDraftIngredientGroupDto(
       id = input.id,
       index = input.index,
-      ingredients = input.ingredients.map(::mapIngredientGroupItem),
+      ingredients = input.ingredients.sortedBy { it.index }.map(::mapIngredientGroupItem),
       label = input.label,
     )
 
@@ -80,7 +87,7 @@ object RecipeDraftDtoFullMapper : L10nMapper<RecipeDraftEntity, RecipeDraftDtoFu
     RecipeDraftInstructionGroupDto(
       id = input.id,
       index = input.index,
-      instructions = input.instructions.map(::mapInstructionGroupItem),
+      instructions = input.instructions.sortedBy { it.index }.map(::mapInstructionGroupItem),
       label = input.label,
     )
 

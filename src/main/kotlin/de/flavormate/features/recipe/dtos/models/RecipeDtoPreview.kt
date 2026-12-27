@@ -3,11 +3,11 @@ package de.flavormate.features.recipe.dtos.models
 
 import de.flavormate.shared.enums.Diet
 import java.time.Duration
-import java.time.LocalDateTime
+import java.time.Instant
 
 data class RecipeDtoPreview(
   override val id: String,
-  override val createdOn: LocalDateTime,
+  override val createdOn: Instant,
   override val label: String,
   override val diet: Diet,
   override val cookTime: Duration,

@@ -17,9 +17,16 @@ class RecipeFileEntity : OwnedEntity() {
   @JoinColumn(name = "recipe_id", referencedColumnName = "id", nullable = false)
   lateinit var recipe: RecipeEntity
 
-  var schema: Int = 2
+  /** Position within the images, starting at 0 */
+  var index: Int = 0
+
+  /** How the files are stored, see [de.flavormate.core.cron.FileCron] */
+  var schema: Int = 3
 
   @Column(name = "temporary_file") var temporaryFile: String? = null
+
+  /** How often [de.flavormate.core.cron.ImageCron] could not convert this image */
+  @Column(name = "failed_attempts") var failedAttempts: Int = 0
 
   val isTemporary
     get() = temporaryFile != null

@@ -27,6 +27,7 @@ class FeatureRequestFilterTest {
     "Registration, /v3/registration/",
     "Share,        /v3/share/id",
     "Story,        /v3/stories",
+    "Story,        /v3/story-drafts",
     "Import,       /v3/import-export/import",
     "Export,       /v3/import-export/export",
   )

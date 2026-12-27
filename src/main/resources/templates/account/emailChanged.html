@@ -1,0 +1,25 @@
+{@String displayName}
+{@String username}
+{#include layouts/email} {#body}
+
+<!-- Main content -->
+<tr>
+    <td style="padding: 40px 30px;">
+        <p style="font-size: 20px; color: #000000; margin: 0 0 16px 0;">{msg:emailChangedMail_greeting(displayName)}</p>
+        <p style="color: #74787e; margin: 8px 0;">
+            {msg:emailChangedMail_hint1(username)}
+        </p>
+        <p style="color: #74787e; margin: 8px 0;">
+            {msg:emailChangedMail_hint2}
+        </p>
+
+        <p style="color: #74787e; margin: 8px 0;">
+            <span>{msg:emailChangedMail_hint3.raw}</span>
+        </p>
+
+        <p style="color: #74787e; margin: 16px 0 0 0; font-size: 14px;">
+            {msg:emailChangedMail_hint4}
+        </p>
+    </td>
+</tr>
+{/body} {/include}

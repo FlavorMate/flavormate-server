@@ -7,6 +7,7 @@ import tools.jackson.databind.annotation.JsonDeserialize
 
 /**
  * Represents the nutritional information of a product as retrieved from the OpenFoodFacts API.
+ * Values that are null are unknown.
  *
  * @param carbohydrates The amount of carbohydrates per 100 grams.
  * @param energy_kcal The amount of energy in kilocalories per 100 grams.
@@ -22,27 +23,29 @@ import tools.jackson.databind.annotation.JsonDeserialize
 data class OpenFoodFactsNutriments(
   @JsonProperty("carbohydrates_100g")
   @JsonDeserialize(using = OFFDoubleDeserializer::class)
-  val carbohydrates: Double?,
+  val carbohydrates: Double? = null,
   @JsonProperty("energy-kcal_100g")
   @JsonDeserialize(using = OFFDoubleDeserializer::class)
-  val energyKcal: Double?,
-  @JsonProperty("fat_100g") @JsonDeserialize(using = OFFDoubleDeserializer::class) val fat: Double?,
+  val energyKcal: Double? = null,
+  @JsonProperty("fat_100g")
+  @JsonDeserialize(using = OFFDoubleDeserializer::class)
+  val fat: Double? = null,
   @JsonProperty("fiber_100g")
   @JsonDeserialize(using = OFFDoubleDeserializer::class)
-  val fiber: Double?,
+  val fiber: Double? = null,
   @JsonProperty("proteins_100g")
   @JsonDeserialize(using = OFFDoubleDeserializer::class)
-  val proteins: Double?,
+  val proteins: Double? = null,
   @JsonProperty("salt_100g")
   @JsonDeserialize(using = OFFDoubleDeserializer::class)
-  val salt: Double?,
+  val salt: Double? = null,
   @JsonProperty("saturated-fat_100g")
   @JsonDeserialize(using = OFFDoubleDeserializer::class)
-  val saturatedFat: Double?,
+  val saturatedFat: Double? = null,
   @JsonProperty("sodium_100g")
   @JsonDeserialize(using = OFFDoubleDeserializer::class)
-  val sodium: Double?,
+  val sodium: Double? = null,
   @JsonProperty("sugars_100g")
   @JsonDeserialize(using = OFFDoubleDeserializer::class)
-  val sugars: Double?,
+  val sugars: Double? = null,
 )

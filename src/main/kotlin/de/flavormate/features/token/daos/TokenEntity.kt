@@ -6,14 +6,14 @@ import de.flavormate.features.token.enums.TokenType
 import de.flavormate.shared.models.entities.CoreEntity
 import jakarta.persistence.*
 import java.time.Duration
-import java.time.LocalDateTime
+import java.time.Instant
 
 @Entity
 @Table(name = "v3__token")
 class TokenEntity : CoreEntity() {
-  @Column(name = "issued_at") var issuedAt: LocalDateTime = LocalDateTime.now()
+  @Column(name = "issued_at") var issuedAt: Instant = Instant.now()
 
-  @Column(name = "expired_at") var expiredAt: LocalDateTime? = null
+  @Column(name = "expired_at") var expiredAt: Instant? = null
 
   var revoked: Boolean = false
 
@@ -38,7 +38,7 @@ class TokenEntity : CoreEntity() {
   val valid
     get(): Boolean {
       if (revoked) return false
-      if (expiredAt != null && expiredAt!!.isBefore(LocalDateTime.now())) return false
+      if (expiredAt != null && expiredAt!!.isBefore(Instant.now())) return false
       return true
     }
 
@@ -55,8 +55,8 @@ class TokenEntity : CoreEntity() {
         this.type = type
         this.securedResource = securedResource
         this.issuer = issuer
-        this.issuedAt = LocalDateTime.now()
-        this.expiredAt = duration?.let { LocalDateTime.now().plus(it) }
+        this.issuedAt = Instant.now()
+        this.expiredAt = duration?.let { Instant.now().plus(it) }
       }
   }
 }

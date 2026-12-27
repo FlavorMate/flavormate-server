@@ -25,21 +25,37 @@ abstract class BasicMapper<FROM, TO> {
   }
 }
 
+/** Like [BasicMapper], for results that belong to an account. */
 abstract class OwnedMapper<FROM, TO> {
-  abstract fun mapNotNullOwned(input: FROM, account: AccountEntity): TO
+  abstract fun mapNotNullOwned(
+    input: FROM,
+    account: AccountEntity,
+  ): TO
 
-  fun mapOwned(input: FROM?, account: AccountEntity): TO? {
+  fun mapOwned(
+    input: FROM?,
+    account: AccountEntity,
+  ): TO? {
     if (input == null) return null
     return mapNotNullOwned(input, account)
   }
 }
 
+/**
+ * Like [BasicMapper], for results that contain translated texts, such as the names of categories.
+ */
 abstract class L10nMapper<FROM, TO> {
   val objectMapper = CustomObjectMapper.instance
 
-  abstract fun mapNotNullL10n(input: FROM, language: String): TO
+  abstract fun mapNotNullL10n(
+    input: FROM,
+    language: String,
+  ): TO
 
-  fun mapL10n(input: FROM?, language: String): TO? {
+  fun mapL10n(
+    input: FROM?,
+    language: String,
+  ): TO? {
     if (input == null) return null
     return mapNotNullL10n(input, language)
   }

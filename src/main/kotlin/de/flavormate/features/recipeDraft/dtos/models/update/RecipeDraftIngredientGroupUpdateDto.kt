@@ -4,10 +4,9 @@ package de.flavormate.features.recipeDraft.dtos.models.update
 import java.util.*
 
 data class RecipeDraftIngredientGroupUpdateDto(
-  val id: String,
+  override val id: String,
   val label: Optional<String>?,
-  val index: Int?,
+  override val index: Int?,
   val ingredients: List<RecipeDraftIngredientGroupItemUpdateDto>?,
-  // CRUD flag
-  val delete: Boolean?,
-)
+  override val delete: Boolean?,
+) : RecipeDraftRowUpdateDto

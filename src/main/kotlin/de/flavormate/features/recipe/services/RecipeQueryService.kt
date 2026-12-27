@@ -37,33 +37,44 @@ class RecipeQueryService(
     )
   }
 
-  fun streamCover(id: String, resolution: ImageResolution): StreamingOutput {
+  fun streamCover(
+    id: String,
+    resolution: ImageResolution,
+  ): StreamingOutput {
     val recipe =
       repository.findById(id = id) ?: throw FNotFoundException(message = "Recipe not found")
 
     val cover = recipe.coverFile ?: throw FNotFoundException(message = "Recipe has no cover")
 
-    return fileService.streamFile(
+    return fileService.streamImage(
       prefix = FilePath.Recipe,
       uuid = cover.id,
-      fileName = if (cover.isTemporary) ImageResolution.Original.path else resolution.path,
+      resolution = if (cover.isTemporary) ImageResolution.Original else resolution,
     )
   }
 
-  fun streamFile(id: String, file: String, resolution: ImageResolution): StreamingOutput {
+  fun streamFile(
+    id: String,
+    file: String,
+    resolution: ImageResolution,
+  ): StreamingOutput {
     repository.findById(id = id) ?: throw FNotFoundException(message = "Recipe not found")
 
     val fileEntity =
-      fileRepository.findById(id = file) ?: throw FNotFoundException(message = "File not found")
+      fileRepository.findById(id = file)?.takeIf { it.recipe.id == id }
+        ?: throw FNotFoundException(message = "File not found")
 
-    return fileService.streamFile(
+    return fileService.streamImage(
       prefix = FilePath.Recipe,
       uuid = fileEntity.id,
-      fileName = if (fileEntity.isTemporary) ImageResolution.Original.path else resolution.path,
+      resolution = if (fileEntity.isTemporary) ImageResolution.Original else resolution,
     )
   }
 
-  fun getRecipe(id: String, language: String): RecipeDtoFull {
+  fun getRecipe(
+    id: String,
+    language: String,
+  ): RecipeDtoFull {
     val recipe = repository.findById(id) ?: throw FNotFoundException(message = "Recipe not found")
     return RecipeDtoFullMapper.mapNotNullL10n(input = recipe, language = language)
   }
@@ -84,7 +95,10 @@ class RecipeQueryService(
     )
   }
 
-  fun getRecipesSearch(query: String, pagination: Pagination): PageableDto<RecipeDtoPreview> {
+  fun getRecipesSearch(
+    query: String,
+    pagination: Pagination,
+  ): PageableDto<RecipeDtoPreview> {
     val dataQuery =
       repository.findBySearch(query = query, sort = pagination.sortRequest(AllowedSorts.recipes))
 
@@ -95,20 +109,20 @@ class RecipeQueryService(
     )
   }
 
-  fun getRecipesFiles(id: String, pagination: Pagination): PageableDto<RecipeFileDtoPreview> {
-    val dataQuery = repository.findFiles(id = id, sort = pagination.sortRequest(AllowedSorts.files))
+  fun getRecipesFiles(
+    id: String,
+    pagination: Pagination,
+  ): PageableDto<RecipeFileDtoPreview> {
+    val dataQuery =
+      repository.findFiles(
+        id = id,
+        sort = pagination.sortRequest(AllowedSorts.files, AllowedSorts.filesDefault),
+      )
 
     return PageableDto.fromQuery(
       dataQuery = dataQuery,
       page = pagination.pageRequest,
       mapper = RecipeFileDtoPreviewMapper::mapNotNullBasic,
     )
-  }
-
-  fun getRecipesIdIsInBook(recipeId: String, bookId: String): Boolean {
-    val recipe =
-      repository.findById(recipeId) ?: throw FNotFoundException(message = "Recipe not found")
-
-    return recipe.books.any { it.id == bookId }
   }
 }

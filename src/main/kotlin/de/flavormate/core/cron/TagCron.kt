@@ -1,9 +1,10 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.core.cron
 
+import de.flavormate.features.tag.daos.models.TagEntity
 import de.flavormate.features.tag.repositories.TagRepository
 import de.flavormate.shared.extensions.toKebabCase
-import de.flavormate.utils.DatabaseUtils
+import de.flavormate.shared.services.CoverService
 import io.quarkus.logging.Log
 import io.quarkus.runtime.Startup
 import io.quarkus.scheduler.Scheduled
@@ -11,7 +12,10 @@ import jakarta.enterprise.context.ApplicationScoped
 import jakarta.transaction.Transactional
 
 @ApplicationScoped
-class TagCron(private val tagRepository: TagRepository) {
+class TagCron(
+  private val tagRepository: TagRepository,
+  private val coverService: CoverService,
+) {
   @Scheduled(cron = "0 0 0 * * ?")
   @Startup
   @Transactional
@@ -35,20 +39,41 @@ class TagCron(private val tagRepository: TagRepository) {
     Log.info("Deleted $deletedTags orphaned tags")
   }
 
+  /** Tags whose labels become equal are merged, those without any letter or number are deleted */
   @Transactional
   fun cleanTagLabels() {
-    DatabaseUtils.batchedRun(query = tagRepository.findAll()) { items, _ ->
-      for (tag in items) {
-        val originalLabel = tag.label
-        val cleanedLabel = originalLabel.toKebabCase()
+    val tagsByLabel = tagRepository.findAll().list().groupBy { it.label.toKebabCase() }
+    var tagsDeleted = false
 
-        if (originalLabel == cleanedLabel) continue
+    for ((label, tags) in tagsByLabel) {
+      if (label.isEmpty()) {
+        tags.forEach { delete(it, "it contains no letters or numbers") }
+        tagsDeleted = true
+        continue
+      }
 
-        tag.label = tag.label.toKebabCase()
-        tagRepository.persist(tag)
+      val tag = tags.find { it.label == label } ?: tags.first()
 
-        Log.info("Tag '$originalLabel' was unoptimized and was optimized: '$cleanedLabel'")
+      if (tag.label != label) {
+        Log.info("Tag '${tag.label}' was unoptimized and was optimized: '$label'")
+        tag.label = label
+      }
+
+      for (duplicate in tags - tag) {
+        tag.recipes.addAll(duplicate.recipes)
+        delete(duplicate, "it was merged with '$label'")
+        tagsDeleted = true
       }
     }
+
+    if (tagsDeleted) coverService.updateCovers()
+  }
+
+  private fun delete(
+    tag: TagEntity,
+    reason: String,
+  ) {
+    tagRepository.delete(tag)
+    Log.info("Tag '${tag.label}' was deleted, because $reason")
   }
 }

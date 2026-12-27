@@ -22,5 +22,7 @@ data class IERecipeDraft(
   val categories: List<String>,
   val tags: List<String>,
   val files: List<File>,
+  /** One of [files], `null` to select it automatically */
+  val cover: File?,
   val url: String?,
 )

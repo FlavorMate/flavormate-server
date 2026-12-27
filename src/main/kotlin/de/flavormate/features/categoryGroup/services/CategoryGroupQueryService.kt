@@ -10,10 +10,18 @@ import de.flavormate.shared.models.api.Pagination
 import jakarta.enterprise.context.RequestScoped
 
 @RequestScoped
-class CategoryGroupQueryService(private val categoryGroupRepository: CategoryGroupRepository) {
-  fun getCategoryGroups(language: String, pagination: Pagination): PageableDto<CategoryGroupDto> {
+class CategoryGroupQueryService(
+  private val categoryGroupRepository: CategoryGroupRepository,
+) {
+  fun getCategoryGroups(
+    language: String,
+    pagination: Pagination,
+  ): PageableDto<CategoryGroupDto> {
     val dataQuery =
-      categoryGroupRepository.findAll(sort = pagination.sortRequest(AllowedSorts.categoryGroups))
+      categoryGroupRepository.findAll(
+        sort = pagination.sortRequest(AllowedSorts.categoryGroups),
+        language = language,
+      )
 
     return PageableDto.fromQuery(
       dataQuery = dataQuery,

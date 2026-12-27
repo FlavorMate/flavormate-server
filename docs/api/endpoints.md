@@ -1,7 +1,7 @@
 # Endpoints
 
 Unless noted otherwise, endpoints need an access token. `{...}` marks a part you replace. Lists accept the
-[list parameters](index.md#lists).
+[list parameters](index.md#lists). The fields of the bodies are described in [Requests and responses](models.md).
 
 ## Login and sessions
 
@@ -18,6 +18,8 @@ Unless noted otherwise, endpoints need an access token. `{...}` marks a part you
 | `DELETE /v3/tokens/{id}`         | Delete a token                                              |
 
 ## Identity providers
+
+See [Login with an identity provider](identity-providers.md) for the order of these requests.
 
 | Request                                       | Description                                              |
 |-----------------------------------------------|----------------------------------------------------------|
@@ -42,8 +44,7 @@ Unless noted otherwise, endpoints need an access token. `{...}` marks a part you
 | `GET /v3/recipes/{id}/cover`           | Cover image. Takes `resolution`                                      |
 | `GET /v3/recipes/{id}/files`           | List images                                                          |
 | `GET /v3/recipes/{id}/files/{file}`    | One image. Takes `resolution`                                        |
-| `GET /v3/recipes/{recipeId}/book/{bookId}` | Whether the recipe is in a book                                  |
-| `PUT /v3/recipes/{id}/transfer`        | Give the recipe to the account in `newOwner`. Admins only            |
+| `PUT /v3/recipes/{id}/transfer`        | Give the recipe and its images to the account in `newOwner`. Admins only |
 | `GET /v3/highlights`                   | Recipes of the day. Takes `diet`                                     |
 
 ## Recipe drafts
@@ -56,10 +57,10 @@ See [Creating and editing recipes](recipes.md).
 | `POST /v3/recipe-drafts`                     | Create an empty draft             |
 | `GET /v3/recipe-drafts/{id}`                 | One draft. Takes `language`       |
 | `PUT /v3/recipe-drafts/{id}`                 | Change a draft                    |
-| `POST /v3/recipe-drafts/{id}`                | Publish a draft                   |
+| `POST /v3/recipe-drafts/{id}`                | Publish a draft. Takes `force`, see [Somebody else changed it](recipes.md#somebody-else-changed-it) |
 | `DELETE /v3/recipe-drafts/{id}`              | Delete a draft                    |
 | `GET /v3/recipe-drafts/{id}/files`           | List images                       |
-| `POST /v3/recipe-drafts/{id}/files`          | Upload an image, form field `file` |
+| `POST /v3/recipe-drafts/{id}/files`          | Upload an image, form field `file`. Returns the image |
 | `GET /v3/recipe-drafts/{id}/files/{file}`    | One image. Takes `resolution`     |
 | `DELETE /v3/recipe-drafts/{id}/files/{file}` | Delete an image                   |
 
@@ -76,17 +77,19 @@ See [Creating and editing recipes](recipes.md).
 | `DELETE /v3/books/{id}`                 | Delete a book                              |
 | `GET /v3/books/{id}/recipes`            | List its recipes                           |
 | `GET /v3/books/{bookId}/recipes/{recipeId}` | Whether the book contains a recipe     |
-| `PUT /v3/books/{bookId}/recipes/{recipeId}` | Add or remove a recipe                 |
-| `GET /v3/books/{id}/subscribers`        | List subscribers                           |
+| `PUT /v3/books/{bookId}/recipes/{recipeId}` | Add a recipe                           |
+| `DELETE /v3/books/{bookId}/recipes/{recipeId}` | Remove a recipe                     |
+| `GET /v3/books/{id}/subscribers`        | List subscribers. Only for its owner and admins |
 | `GET /v3/books/{id}/subscriber`         | Whether you subscribed                     |
-| `PUT /v3/books/{id}/subscriber`         | Subscribe or unsubscribe                   |
+| `PUT /v3/books/{id}/subscriber`         | Subscribe                                  |
+| `DELETE /v3/books/{id}/subscriber`      | Unsubscribe                                |
 
 ## Categories, tags and units
 
 | Request                          | Description                                      |
 |----------------------------------|--------------------------------------------------|
-| `GET /v3/category-groups`        | List category groups. Takes `language`           |
-| `GET /v3/categories`             | List categories. Takes `language`                |
+| `GET /v3/category-groups`        | List category groups with all their categories. Takes `language` |
+| `GET /v3/categories`             | List the categories that have recipes. Takes `language` |
 | `GET /v3/categories/search`      | Search categories. Takes `query` and `language`  |
 | `GET /v3/categories/{id}`        | One category. Takes `language`                   |
 | `GET /v3/categories/{id}/recipes` | List its recipes                                |
@@ -98,8 +101,12 @@ See [Creating and editing recipes](recipes.md).
 
 ## Search
 
-`GET /v3/search/{searchTerm}` searches everything at once. It takes `language` and `filter`, a comma-separated list of
-`Account`, `Book`, `Category`, `Recipe`, `Story` and `Tag`.
+`GET /v3/search` searches everything at once. It takes `query`, `language` and `filter`, a comma-separated list of `Account`,
+`Book`, `Category`, `Recipe`, `Story` and `Tag`. All three are required.
+
+!!! note "Older servers"
+
+    Up to version 6.3.3, the text is part of the path: `GET /v3/search/{searchTerm}`.
 
 ## Accounts
 
@@ -107,6 +114,7 @@ See [Creating and editing recipes](recipes.md).
 |-----------------------------------------|--------------------------------------|
 | `GET /v3/accounts`                      | List accounts                        |
 | `GET /v3/accounts/self`                 | Your own account                     |
+| `POST /v3/accounts/self/delete`         | Delete your own account. Needs the [password](models.md#account) |
 | `GET /v3/accounts/search`               | Search accounts. Takes `query`       |
 | `GET /v3/accounts/{id}`                 | One account                          |
 | `PUT /v3/accounts/{id}`                 | Change an account                    |
@@ -114,7 +122,7 @@ See [Creating and editing recipes](recipes.md).
 | `GET /v3/accounts/{id}/recipes`         | List its recipes                     |
 | `GET /v3/accounts/{id}/stories`         | List its stories                     |
 | `GET /v3/accounts/{id}/avatar/{file}`   | Avatar. Takes `resolution`           |
-| `POST /v3/accounts/{id}/avatar`         | Upload an avatar, form field `file`  |
+| `POST /v3/accounts/{id}/avatar`         | Upload an avatar, form field `file`. Returns the image |
 | `DELETE /v3/accounts/{id}/avatar`       | Delete the avatar                    |
 
 ## Administration
@@ -124,10 +132,12 @@ Admins only.
 | Request                                | Description                                                       |
 |----------------------------------------|-------------------------------------------------------------------|
 | `GET /v3/admin/accounts`               | List all accounts                                                 |
-| `POST /v3/admin/account`               | Create an account from `displayName`, `username`, `password`, `email` |
-| `PUT /v3/admin/account/{id}`           | Set a new password, which is the request body                     |
-| `PUT /v3/admin/account/{id}/activeState` | Enable a disabled account and vice versa                        |
-| `DELETE /v3/admin/account/{id}`        | Delete an account                                                 |
+| `POST /v3/admin/account`               | Create an account from `displayName`, `username`, `password`, `email`. The same [rules](models.md#account) as for a registration apply |
+| `PUT /v3/admin/account/{id}`           | Set a new password with `{"password": "..."}`. Ends the sessions of the account. `400` if it does not meet the [requirements](../administration/accounts.md#passwords-and-sessions) |
+| `PUT /v3/admin/account/{id}/activeState` | Enable or disable an account with `{"enabled": true}` or `false`. `409` for the last admin |
+| `PUT /v3/admin/account/{id}/roles/{role}` | Give the account the role `Admin`, `Import` or `Export`       |
+| `DELETE /v3/admin/account/{id}/roles/{role}` | Take the role away. `409` for the last admin                 |
+| `DELETE /v3/admin/account/{id}`        | Delete an account. `409` for the last admin                       |
 
 ## Optional features
 
@@ -151,12 +161,55 @@ These answer with `404` while their [feature](../configuration/features.md) is o
 | `POST /v3/registration`                       | Registration | Create an account. No token needed                        |
 | `PUT /v3/recovery/password/reset`             | Recovery     | Request a reset email. No token needed                    |
 
-Story drafts are the exception: `/v3/story-drafts` works like the recipe drafts, without files, and is available even
-while the feature is off.
+`/v3/story-drafts` also belongs to the Stories feature. It works like the recipe drafts, without files.
+
+### Import and export
+
+`GET /v3/import-export/import` and `.../export` return a list of plugins without `metadata`. `import` contains
+`FileImport`, `UrlImport` or both, `importExtensions` the accepted file extensions.
+
+Send imports and exports as `multipart/form-data`. Repeat a field to send several values:
+
+```bash
+curl -X POST https://flavormate.example.com/v3/import-export/import/ldJson \
+  -H 'Authorization: Bearer <access_token>' \
+  -F 'url=https://example.org/pancakes'
+```
+
+```bash
+curl -X POST https://flavormate.example.com/v3/import-export/export/flavormate \
+  -H 'Authorization: Bearer <access_token>' \
+  -F 'recipe=<id>' -F 'recipe=<another id>' \
+  -o recipes.zip
+```
+
+An import returns a list with the IDs of the new drafts. An export returns the ZIP file. Its name is in the header
+`Content-Disposition` and, without anything around it, in the header `filename`. Both need the matching
+[role](../administration/accounts.md#roles).
+
+## Links
+
+These addresses are opened from emails, shared links and by Bring!. They contain a token instead of needing a login and
+belong to the feature of the same name.
+
+| Request                                        | Description                                                  |
+|------------------------------------------------|--------------------------------------------------------------|
+| `GET /s/{shortPath}`                           | Short link. Redirects to one of the addresses below          |
+| `GET /v3/share/{token}/{id}/web`               | Web page of a shared recipe                                  |
+| `GET /v3/share/{token}/{id}/in-app`            | The same recipe as JSON. Takes `language`                    |
+| `GET /v3/share/{token}/{id}/file/{fileId}`     | One of its images. Takes `resolution`                        |
+| `POST /v3/bring/{recipeId}`                    | Create a link for Bring!. Needs an access token              |
+| `GET /v3/bring/{token}/{id}`                   | Page that Bring! reads                                       |
+| `GET /v3/bring/{token}/{id}/file/{fileId}`     | One of its images. Takes `resolution`                        |
+| `GET /v3/registration/verify/{token}`          | Confirms an email address                                    |
+| `GET /v3/recovery/password/reset/{token}`      | Page to set a new password                                   |
+| `POST /v3/recovery/password/reset/{token}`     | Sets it. Takes the form field `password`                     |
 
 ## WebSockets
 
-| Path                       | Purpose                                                               |
-|----------------------------|-----------------------------------------------------------------------|
-| `/v3/websocket/common`     | Announces `NewHighlights`, `NewStories` and `NewRecipes`              |
-| `/v3/websocket/book/{id}`  | Announces changes to a book. Only for users with access to the book   |
+| Path                       | Purpose                                                                |
+|----------------------------|------------------------------------------------------------------------|
+| `/v3/websocket/common`     | New recipes, stories, ratings and recipes of the day                   |
+| `/v3/websocket/book/{id}`  | Changes of a book. For everyone who can see it                         |
+
+[Live updates](live-updates.md) describes the messages and how to connect.

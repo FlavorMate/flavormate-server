@@ -1,6 +1,7 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.extensions.importExport.plugins.flavormate.services
 
+import de.flavormate.exceptions.ErrorCode
 import de.flavormate.exceptions.FBadRequestException
 import de.flavormate.exceptions.FInternalErrorException
 import de.flavormate.extensions.importExport.interfaces.IEPlugin
@@ -16,16 +17,13 @@ import de.flavormate.extensions.importExport.plugins.flavormate.models.IEFlavorM
 import de.flavormate.extensions.importExport.plugins.flavormate.services.exporter.IEFlavorMateExporter
 import de.flavormate.extensions.importExport.plugins.flavormate.services.importer.IEPluginFlavorMateDownloader
 import de.flavormate.extensions.importExport.plugins.flavormate.services.importer.IEPluginFlavorMateImporter
+import de.flavormate.extensions.importExport.utils.ExportUtils
 import de.flavormate.shared.enums.Language
 import de.flavormate.shared.services.DownloadService
-import de.flavormate.utils.FileUtils
 import de.flavormate.utils.ZipUtils
-import io.quarkus.logging.Log
 import jakarta.enterprise.context.ApplicationScoped
 import java.nio.file.Files
 import java.nio.file.Path
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
 import kotlin.io.path.*
 import kotlin.streams.asSequence
 
@@ -86,7 +84,10 @@ class IEPluginFlavormate(
 
           is UrlInputSource -> {
             downloader.download(input.name)
-              ?: throw FInternalErrorException("Download failed for ${input.name}")
+              ?: throw FInternalErrorException(
+                "Download failed for ${input.name}",
+                code = ErrorCode.DOWNLOAD_FAILED,
+              )
           }
         }
 
@@ -104,7 +105,7 @@ class IEPluginFlavormate(
     // Every file needs its own folder, otherwise the recipes of the previous files are found again
     val zipContent = Files.createTempDirectory(workDirectory, "extracted")
 
-    ZipUtils.unzipDir(zipFile, zipContent)
+    ZipUtils.unzipDir(zipFile, zipContent, context.unzipLimit)
 
     val rootDirectory =
       Files.find(
@@ -116,7 +117,11 @@ class IEPluginFlavormate(
         )
         .use { stream ->
           stream.asSequence().firstOrNull()?.parent?.parent
-        } ?: throw FBadRequestException("No recipes found in zip file")
+        }
+        ?: throw FBadRequestException(
+          "No recipes found in zip file",
+          code = ErrorCode.NO_RECIPES_FOUND,
+        )
 
     if (!rootDirectory.normalize().startsWith(zipContent.normalize())) {
       throw FBadRequestException("Invalid zip file structure: path traversal detected")
@@ -132,6 +137,10 @@ class IEPluginFlavormate(
           ?.listDirectoryEntries()
           ?.filter { it.exists() }
           ?.map { it.toFile() }
+          // By number, so that 2.jpg comes before 10.jpg
+          ?.sortedWith(
+            compareBy({ it.nameWithoutExtension.toIntOrNull() ?: Int.MAX_VALUE }, { it.name }),
+          )
 
       val recipeFile = recipeFolder.resolve("recipe.json")
 
@@ -151,8 +160,8 @@ class IEPluginFlavormate(
    * - Recipe 1/
    * - - recipe.json
    * - - files/
-   * - - - {UUID}.webp
-   * - - - {UUID}.webp
+   * - - - 001.webp
+   * - - - 002.webp
    */
   override fun export(
     inputs: List<IERecipe>,
@@ -161,37 +170,25 @@ class IEPluginFlavormate(
   ): Path {
     val exporter = IEFlavorMateExporter()
 
-    val zipContent = workDirectory.resolve("zipContent").createDirectories()
+    return ExportUtils.createZip(inputs, workDirectory) { input, recipeFolder ->
+      recipeFolder.createDirectories()
 
-    for (input in inputs) {
-      runCatching {
-        val recipeFolder = zipContent.resolve(FileUtils.createExportName(input.label, input.id))
-        val fileFolder = recipeFolder.resolve("files")
+      // The names keep the order of the images
+      val imageNames =
+        input.files
+          .mapIndexed { index, image ->
+            image to "${(index + 1).toString().padStart(3, '0')}.${image.extension}"
+          }
+          .toMap()
 
-        val recipeFile = recipeFolder.resolve("recipe.json")
+      val recipe = exporter.export(input).copy(cover = imageNames[input.cover])
+      context.objectMapper.writeValue(recipeFolder.resolve("recipe.json").toFile(), recipe)
 
-        val recipe = exporter.export(input)
+      for ((image, name) in imageNames) {
+        val imageFile = recipeFolder.resolve("files").resolve(name)
 
-        context.objectMapper.writeValue(recipeFile.createParentDirectories().toFile(), recipe)
-
-        for (image in input.files) {
-          val imageFile = fileFolder.resolve(image.parentFile.name + "." + image.extension)
-
-          image.copyTo(imageFile.createParentDirectories().toFile())
-        }
+        image.copyTo(imageFile.createParentDirectories().toFile())
       }
-        .onFailure { Log.error("Failed to export recipe ${input.id}", it) }
     }
-
-    val zipFile =
-      workDirectory.resolve(
-        "Export ${
-                    LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss"))
-                }.zip",
-      )
-
-    ZipUtils.zipFile(sourceDir = zipContent, zipFile = zipFile)
-
-    return zipFile
   }
 }

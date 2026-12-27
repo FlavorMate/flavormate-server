@@ -20,6 +20,9 @@ enum class RoleTypes {
   Reset;
 
   companion object {
+    /** Every account needs [User], and the technical roles are only used in tokens. */
+    val assignable = setOf(Admin, Import, Export)
+
     // User roles
     const val ADMIN_VALUE = "Admin"
     const val USER_VALUE = "User"

@@ -12,6 +12,8 @@ import de.flavormate.features.recipe.daos.models.ingredient.IngredientEntity
 import de.flavormate.features.recipe.daos.models.ingredient.IngredientGroupEntity
 import de.flavormate.features.recipe.daos.models.instruction.InstructionEntity
 import de.flavormate.features.recipe.daos.models.instruction.InstructionGroupEntity
+import de.flavormate.features.unit.daos.models.UnitRefEntity
+import de.flavormate.features.unit.repositories.UnitConversionRepository
 import de.flavormate.shared.enums.FilePath
 import de.flavormate.shared.enums.ImageResolution
 import de.flavormate.shared.enums.Language
@@ -21,7 +23,6 @@ import de.flavormate.utils.beautify
 import jakarta.enterprise.context.RequestScoped
 import jakarta.transaction.Transactional
 import java.io.File
-import java.time.ZoneOffset
 import kotlin.io.path.exists
 import org.apache.commons.lang3.StringUtils
 
@@ -29,6 +30,7 @@ import org.apache.commons.lang3.StringUtils
 class IERecipeConvertService(
   private val fileService: FileService,
   private val languageDetectorService: LanguageDetectorService,
+  private val unitConversionRepository: UnitConversionRepository,
 ) {
   @Transactional
   fun convert(input: RecipeEntity): IERecipe {
@@ -51,11 +53,12 @@ class IERecipeConvertService(
         input.ingredientGroups.sortedBy { it.index }.map { mapIngredientGroup(it) },
       categories = input.categories.map { mapCategory(it, language) },
       tags = input.tags.map { it.label },
-      files = input.files.mapNotNull { mapFile(it) },
+      files = input.sortedFiles.mapNotNull { mapFile(it) },
+      cover = input.coverFile?.let { mapFile(it) },
       url = input.url,
       author = input.ownedBy.displayName,
-      createdOn = input.createdOn.toInstant(ZoneOffset.UTC),
-      lastModifiedOn = input.lastModifiedOn.toInstant(ZoneOffset.UTC),
+      createdOn = input.createdOn,
+      lastModifiedOn = input.lastModifiedOn,
     )
   }
 
@@ -106,12 +109,42 @@ class IERecipeConvertService(
       label = label,
       index = input.index,
       nutrition = input.nutrition?.let { mapNutrition(it) }?.takeUnless { it.isEmpty },
+      grams = getGrams(input),
+      amount = input.amount,
+      unit = input.unit?.labelSg,
+      name = input.label,
     )
   }
 
-  private fun mapNutrition(input: NutritionEntity): IENutrition =
-    IENutrition(
-      openFoodFactsId = input.openFoodFactsId?.id,
+  private fun getGrams(input: IngredientEntity): Double? {
+    val amount = input.amount ?: return null
+    val unitRef = input.unit?.unitRef?.id ?: return null
+
+    if (unitRef == UnitRefEntity.GRAM_ID) return amount
+
+    return unitConversionRepository.findFactor(unitRef, UnitRefEntity.GRAM_ID)?.times(amount)
+  }
+
+  private fun mapNutrition(input: NutritionEntity): IENutrition {
+    val product = input.openFoodFactsId
+
+    if (product != null) {
+      return IENutrition(
+        openFoodFactsId = product.id,
+        carbohydrates = product.carbohydrates,
+        energyKcal = product.energyKcal,
+        fat = product.fat,
+        saturatedFat = product.saturatedFat,
+        sugars = product.sugars,
+        fiber = product.fiber,
+        proteins = product.proteins,
+        salt = product.salt,
+        sodium = product.sodium,
+      )
+    }
+
+    return IENutrition(
+      openFoodFactsId = null,
       carbohydrates = input.carbohydrates,
       energyKcal = input.energyKcal,
       fat = input.fat,
@@ -122,6 +155,7 @@ class IERecipeConvertService(
       salt = input.salt,
       sodium = input.sodium,
     )
+  }
 
   private fun mapFile(input: RecipeFileEntity): File? {
     val filePath =

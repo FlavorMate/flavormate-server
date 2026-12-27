@@ -13,7 +13,10 @@ class CategoryRepository : PanacheRepositoryBase<CategoryEntity, String> {
   override fun findAll(sort: Sort): PanacheQuery<CategoryEntity> =
     find(query = "select c from CategoryEntity c left join  c.localizations l", sort = sort)
 
-  fun findAll(sort: Sort, language: String): PanacheQuery<CategoryEntity> {
+  fun findAll(
+    sort: Sort,
+    language: String,
+  ): PanacheQuery<CategoryEntity> {
     val params = mapOf("language" to language)
     return find(
       query =
@@ -32,10 +35,14 @@ class CategoryRepository : PanacheRepositoryBase<CategoryEntity, String> {
       .firstResult()
   }
 
-  fun findBySearch(sort: Sort, language: String, query: String): PanacheQuery<CategoryEntity> {
+  fun findBySearch(
+    sort: Sort,
+    language: String,
+    query: String,
+  ): PanacheQuery<CategoryEntity> {
     val params = mapOf("language" to language, "query" to query)
     return find(
-      "select c from CategoryEntity c left join c.localizations l where l.id.language = :language and lower(l.value) like lower(concat('%', :query, '%'))",
+      "select c from CategoryEntity c left join c.localizations l where l.id.language = :language and locate(lower(:query), lower(l.value)) > 0",
       sort,
       params,
     )
@@ -48,7 +55,10 @@ class CategoryRepository : PanacheRepositoryBase<CategoryEntity, String> {
       .project(Long::class.java)
   }
 
-  fun findRecipes(sort: Sort, id: String): PanacheQuery<RecipeEntity> {
+  fun findRecipes(
+    sort: Sort,
+    id: String,
+  ): PanacheQuery<RecipeEntity> {
     val params = mapOf("id" to id)
 
     return find("select r from CategoryEntity c join c.recipes r where c.id = :id", sort, params)

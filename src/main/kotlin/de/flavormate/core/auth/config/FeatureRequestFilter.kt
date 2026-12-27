@@ -3,6 +3,8 @@ package de.flavormate.core.auth.config
 
 import de.flavormate.configuration.properties.FlavorMateProperties
 import de.flavormate.core.features.enums.FeatureType
+import de.flavormate.exceptions.ErrorCode
+import de.flavormate.exceptions.ExceptionDto
 import de.flavormate.extensions.bring.controllers.BringController
 import de.flavormate.extensions.importExport.controllers.IEExportController
 import de.flavormate.extensions.importExport.controllers.IEImportController
@@ -11,6 +13,7 @@ import de.flavormate.extensions.recovery.controllers.RecoveryController
 import de.flavormate.extensions.registration.controllers.RegistrationController
 import de.flavormate.extensions.share.controllers.ShareController
 import de.flavormate.features.story.controllers.StoryController
+import de.flavormate.features.storyDraft.controllers.StoryDraftController
 import de.flavormate.utils.URLUtils
 import jakarta.annotation.Priority
 import jakarta.enterprise.context.ApplicationScoped
@@ -47,6 +50,8 @@ class FeatureRequestFilter(
 
   private val storyEnabled = flavorMateProperties.features()[FeatureType.Story]!!.enabled()
   private val storyPath = StoryController::class.java.getAnnotation(Path::class.java).value
+  private val storyDraftPath =
+    StoryDraftController::class.java.getAnnotation(Path::class.java).value
 
   private val importEnabled = flavorMateProperties.features()[FeatureType.Import]!!.enabled()
   private val importPath = IEImportController::class.java.getAnnotation(Path::class.java).value
@@ -71,12 +76,22 @@ class FeatureRequestFilter(
   private fun getRequestedPath(ctx: ContainerRequestContext): String =
     URLUtils.removeServerPath(ctx.uriInfo.requestUri.path, serverPath)
 
+  private fun reject(ctx: ContainerRequestContext) =
+    ctx.abortWith(
+      ExceptionDto.response(
+        uriInfo = ctx.uriInfo,
+        status = Response.Status.NOT_FOUND,
+        message = "This feature is turned off",
+        code = ErrorCode.FEATURE_DISABLED,
+      ),
+    )
+
   fun checkBringFeature(ctx: ContainerRequestContext) {
     val requestedPath = getRequestedPath(ctx)
 
     if (!requestedPath.startsWith(bringPath)) return
 
-    if (!bringEnabled) ctx.abortWith(Response.status(Response.Status.NOT_FOUND).build())
+    if (!bringEnabled) reject(ctx)
   }
 
   fun checkRatingsFeature(ctx: ContainerRequestContext) {
@@ -84,7 +99,7 @@ class FeatureRequestFilter(
 
     if (!requestedPath.startsWith(ratingsPath)) return
 
-    if (!ratingsEnabled) ctx.abortWith(Response.status(Response.Status.NOT_FOUND).build())
+    if (!ratingsEnabled) reject(ctx)
   }
 
   fun checkRecoveryFeature(ctx: ContainerRequestContext) {
@@ -92,7 +107,7 @@ class FeatureRequestFilter(
 
     if (!requestedPath.startsWith(recoveryPath)) return
 
-    if (!recoveryEnabled) ctx.abortWith(Response.status(Response.Status.NOT_FOUND).build())
+    if (!recoveryEnabled) reject(ctx)
   }
 
   fun checkRegistrationFeature(ctx: ContainerRequestContext) {
@@ -100,7 +115,7 @@ class FeatureRequestFilter(
 
     if (!requestedPath.startsWith(registrationPath)) return
 
-    if (!registrationEnabled) ctx.abortWith(Response.status(Response.Status.NOT_FOUND).build())
+    if (!registrationEnabled) reject(ctx)
   }
 
   fun checkShareFeature(ctx: ContainerRequestContext) {
@@ -108,15 +123,15 @@ class FeatureRequestFilter(
 
     if (!requestedPath.startsWith(sharePath)) return
 
-    if (!shareEnabled) ctx.abortWith(Response.status(Response.Status.NOT_FOUND).build())
+    if (!shareEnabled) reject(ctx)
   }
 
   fun checkStoryFeature(ctx: ContainerRequestContext) {
     val requestedPath = getRequestedPath(ctx)
 
-    if (!requestedPath.startsWith(storyPath)) return
+    if (!requestedPath.startsWith(storyPath) && !requestedPath.startsWith(storyDraftPath)) return
 
-    if (!storyEnabled) ctx.abortWith(Response.status(Response.Status.NOT_FOUND).build())
+    if (!storyEnabled) reject(ctx)
   }
 
   fun checkImportFeature(ctx: ContainerRequestContext) {
@@ -124,7 +139,7 @@ class FeatureRequestFilter(
 
     if (!requestedPath.startsWith(importPath)) return
 
-    if (!importEnabled) ctx.abortWith(Response.status(Response.Status.NOT_FOUND).build())
+    if (!importEnabled) reject(ctx)
   }
 
   fun checkExportFeature(ctx: ContainerRequestContext) {
@@ -132,6 +147,6 @@ class FeatureRequestFilter(
 
     if (!requestedPath.startsWith(exportPath)) return
 
-    if (!exportEnabled) ctx.abortWith(Response.status(Response.Status.NOT_FOUND).build())
+    if (!exportEnabled) reject(ctx)
   }
 }

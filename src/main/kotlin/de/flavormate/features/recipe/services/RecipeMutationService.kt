@@ -15,6 +15,7 @@ import de.flavormate.features.websocket.enums.CommonWebSocketType
 import de.flavormate.features.websocket.services.CommonWebSocketService
 import de.flavormate.shared.enums.FilePath
 import de.flavormate.shared.services.AuthorizationDetails
+import de.flavormate.shared.services.CoverService
 import de.flavormate.shared.services.FileService
 import de.flavormate.shared.services.TransactionService
 import jakarta.enterprise.context.RequestScoped
@@ -30,8 +31,9 @@ class RecipeMutationService(
   private val transactionService: TransactionService,
   private val categoryRepository: CategoryRepository,
   private val connections: CommonWebSocketService,
+  private val coverService: CoverService,
 ) {
-  fun delete(id: String): Boolean {
+  fun delete(id: String) {
     transactionService.initialize()
 
     val recipe =
@@ -47,9 +49,13 @@ class RecipeMutationService(
       }
     }
 
-    connections.sendMessage(CommonWebSocketType.NewRecipes)
+    transactionService.pendingOperations.add {
+      connections.sendMessage(CommonWebSocketType.NewRecipes)
+    }
 
-    return recipeRepository.deleteById(id)
+    recipeRepository.deleteById(id)
+
+    coverService.updateCovers()
   }
 
   // Returns the created draft id
@@ -61,11 +67,11 @@ class RecipeMutationService(
       throw FForbiddenException(message = "You are not allowed to create a draft for this recipe!")
     }
 
-    val draftEntity = recipeDraftRepository.findByOriginId(id)
+    val self = authorizationDetails.accountRequired
+
+    val draftEntity = recipeDraftRepository.findByOriginIdAndOwnedBy(id, accountId = self.id)
 
     if (draftEntity != null) return draftEntity.id
-
-    val self = authorizationDetails.accountRequired
 
     val entity =
       RecipeDraftEntityRecipeEntityMapper.mapNotNullOwned(input = recipe, account = self).also {
@@ -77,14 +83,18 @@ class RecipeMutationService(
       categoryRepository.persist(it)
     }
 
-    for (recipeFile in recipe.files) {
+    for (recipeFile in recipe.files.sortedBy { it.createdOn }) {
       val entityFile =
         RecipeDraftFileEntity.createFromRecipe(
             account = self,
             recipeDraft = entity,
-            originId = recipeFile.id,
+            recipeFile = recipeFile,
           )
           .also { recipeDraftFileRepository.persist(it) }
+
+      if (recipe.coverChosen && recipe.coverFile?.id == recipeFile.id) {
+        entity.coverFileId = entityFile.id
+      }
 
       recipeFileService.copyFolder(
         FilePath.Recipe,
@@ -97,7 +107,10 @@ class RecipeMutationService(
     return entity.id
   }
 
-  fun putRecipesIdTransfer(id: String, form: RecipeTransferDto) {
+  fun putRecipesIdTransfer(
+    id: String,
+    form: RecipeTransferDto,
+  ) {
     val recipe =
       recipeRepository.findById(id) ?: throw FNotFoundException(message = "Recipe not found!")
 
@@ -111,6 +124,12 @@ class RecipeMutationService(
 
     recipe.ownedBy = account
     recipe.ownedById = account.id
+
+    // Images are deleted together with their owner
+    for (file in recipe.files) {
+      file.ownedBy = account
+      file.ownedById = account.id
+    }
 
     recipeRepository.persist(recipe)
   }

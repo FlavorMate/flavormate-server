@@ -9,6 +9,16 @@ import jakarta.enterprise.context.ApplicationScoped
 
 @ApplicationScoped
 class CategoryGroupRepository : PanacheRepositoryBase<CategoryGroupEntity, String> {
-  override fun findAll(sort: Sort): PanacheQuery<CategoryGroupEntity> =
-    find(query = "select c from CategoryGroupEntity c", sort = sort)
+  fun findAll(
+    sort: Sort,
+    language: String,
+  ): PanacheQuery<CategoryGroupEntity> {
+    val params = mapOf("language" to language)
+    return find(
+      query =
+        "select c from CategoryGroupEntity c left join c.localizations l where l.id.language = :language",
+      sort = sort,
+      params = params,
+    )
+  }
 }

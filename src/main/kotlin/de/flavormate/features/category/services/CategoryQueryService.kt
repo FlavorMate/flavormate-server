@@ -13,8 +13,13 @@ import de.flavormate.shared.models.api.Pagination
 import jakarta.enterprise.context.RequestScoped
 
 @RequestScoped
-class CategoryQueryService(private val categoryRepository: CategoryRepository) {
-  fun getCategories(language: String, pagination: Pagination): PageableDto<CategoryDto> {
+class CategoryQueryService(
+  private val categoryRepository: CategoryRepository,
+) {
+  fun getCategories(
+    language: String,
+    pagination: Pagination,
+  ): PageableDto<CategoryDto> {
     val dataQuery =
       categoryRepository.findAll(
         sort = pagination.sortRequest(map = AllowedSorts.categories),
@@ -28,7 +33,10 @@ class CategoryQueryService(private val categoryRepository: CategoryRepository) {
     )
   }
 
-  fun getCategory(id: String, language: String): CategoryDto {
+  fun getCategory(
+    id: String,
+    language: String,
+  ): CategoryDto {
     val category =
       categoryRepository.findById(id = id)
         ?: throw FNotFoundException(message = "Category with id $id not found")
@@ -36,7 +44,10 @@ class CategoryQueryService(private val categoryRepository: CategoryRepository) {
     return CategoryDtoMapper.mapNotNullL10n(input = category, language = language)
   }
 
-  fun getCategoryRecipes(id: String, pagination: Pagination): PageableDto<RecipeDtoPreview> {
+  fun getCategoryRecipes(
+    id: String,
+    pagination: Pagination,
+  ): PageableDto<RecipeDtoPreview> {
     val dataQuery =
       categoryRepository.findRecipes(
         sort = pagination.sortRequest(map = AllowedSorts.recipes),
@@ -61,7 +72,7 @@ class CategoryQueryService(private val categoryRepository: CategoryRepository) {
       categoryRepository.findBySearch(
         query = query,
         language = language,
-        sort = pagination.sortRequest(AllowedSorts.recipes),
+        sort = pagination.sortRequest(AllowedSorts.categories),
       )
 
     return PageableDto.fromQuery(

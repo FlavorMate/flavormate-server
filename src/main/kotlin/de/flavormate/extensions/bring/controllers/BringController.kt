@@ -15,23 +15,31 @@ import org.jboss.resteasy.reactive.RestQuery
 
 @Path("/v3/bring")
 @RequestScoped
-class BringController(val bringService: BringService, private val shareService: ShareService) {
+class BringController(
+  val bringService: BringService,
+  private val shareService: ShareService,
+) {
   @POST
   @RolesAllowed(RoleTypes.USER_VALUE)
   @Path("/{recipeId}")
-  fun getBringUrl(@PathParam("recipeId") recipeId: String) = bringService.getBringUrl(recipeId)
+  fun getBringUrl(
+    @PathParam("recipeId") recipeId: String,
+  ) = bringService.getBringUrl(recipeId)
 
   @GET
   @Path("/{token}/{id}")
   @RolesAllowed(RoleTypes.BRING_VALUE)
   @Produces(MediaType.TEXT_HTML)
-  fun shareBring(@RestPath token: String, @RestPath id: String) = bringService.shareBring(id = id)
+  fun shareBring(
+    @RestPath token: String,
+    @RestPath id: String,
+  ) = bringService.shareBring(id = id)
 
   @GET
   @Path("/{token}/{id}/file/{fileId}")
   @RolesAllowed(RoleTypes.BRING_VALUE)
   @Produces(MimeTypes.WEBP_MIME)
-  fun shareFileId(
+  fun bringFileId(
     @RestPath token: String,
     @RestPath id: String,
     @RestPath fileId: String,

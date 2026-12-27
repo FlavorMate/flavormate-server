@@ -5,7 +5,7 @@
 - JDK 25
 - PostgreSQL
 - ImageMagick 7 or newer, with the `magick` command on the `PATH`
-- Docker, only for running the tests
+- Docker, only for the tests, the Docker image and [local services](local-services.md)
 
 ## Run the server
 
@@ -17,6 +17,13 @@
     ```bash
     ./gradlew quarkusDev
     ```
+
+[Local services](local-services.md) shows how to start a database, a mail server and an identity provider with Docker.
+
+!!! warning "Keep your keys out of `src/main/resources`"
+
+    Everything in that folder is packed into the JAR and the Docker image, even if Git ignores it. Store the `.pem` files
+    somewhere else, for example in the project root.
 
 !!! danger "Use a separate files folder"
 
@@ -32,7 +39,8 @@
 ```
 
 The tests start their own PostgreSQL container and ignore your `.env` file. GitHub Actions runs them for every push to a
-branch other than `main`. If a test fails, the run has a `test-report` to download.
+branch other than `main`. If a test fails, the run has a `test-report` to download. [Testing](testing.md) explains how to
+write tests and how to run them without Docker.
 
 ## Format
 
@@ -64,7 +72,12 @@ The pages in `docs/` are left out, because the Markdown formatter breaks notes a
 
 To serve the API under a path prefix, set `FLAVORMATE_SERVER_PATH` for the Gradle command.
 
+!!! note "Image formats in the Docker image"
+
+    The libraries in `Dockerfile.jvm`, such as `libheif`, look unused but are not. Alpine installs ImageMagick's support
+    for a format only if the matching library is installed. Removing one removes the format, adding one adds it.
+
 ## Branches and releases
 
-Work happens on `dev` and reaches `main` by pull request. To release, set the version in `build.gradle.kts` and push a tag
-that starts with `v`. GitHub Actions then publishes the JAR and the Docker image.
+Work happens on `dev` and reaches `main` by pull request. Pushing a tag that starts with `v` publishes a release. See
+[Releasing](releasing.md).

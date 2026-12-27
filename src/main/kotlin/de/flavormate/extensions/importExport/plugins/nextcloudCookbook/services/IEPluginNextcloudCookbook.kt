@@ -1,6 +1,7 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.extensions.importExport.plugins.nextcloudCookbook.services
 
+import de.flavormate.exceptions.ErrorCode
 import de.flavormate.exceptions.FBadRequestException
 import de.flavormate.exceptions.FInternalErrorException
 import de.flavormate.extensions.importExport.interfaces.IEPlugin
@@ -16,17 +17,14 @@ import de.flavormate.extensions.importExport.plugins.ldJson.models.LDJsonRecipe
 import de.flavormate.extensions.importExport.plugins.nextcloudCookbook.services.exporter.IEPluginLDNextcloudCookbookExporter
 import de.flavormate.extensions.importExport.plugins.nextcloudCookbook.services.importer.IEPluginNextcloudCookbookDownloader
 import de.flavormate.extensions.importExport.plugins.nextcloudCookbook.services.importer.IEPluginNextcloudCookbookImporter
+import de.flavormate.extensions.importExport.utils.ExportUtils
 import de.flavormate.shared.enums.Language
 import de.flavormate.shared.services.DownloadService
 import de.flavormate.shared.services.LanguageDetectorService
-import de.flavormate.utils.FileUtils
 import de.flavormate.utils.ZipUtils
-import io.quarkus.logging.Log
 import jakarta.enterprise.context.ApplicationScoped
 import java.nio.file.Files
 import java.nio.file.Path
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
 import kotlin.io.path.createDirectories
 import kotlin.io.path.exists
 import kotlin.io.path.listDirectoryEntries
@@ -91,7 +89,10 @@ class IEPluginNextcloudCookbook(
 
           is UrlInputSource -> {
             downloader.download(input.name)
-              ?: throw FInternalErrorException("Download failed for ${input.name}")
+              ?: throw FInternalErrorException(
+                "Download failed for ${input.name}",
+                code = ErrorCode.DOWNLOAD_FAILED,
+              )
           }
         }
 
@@ -107,7 +108,7 @@ class IEPluginNextcloudCookbook(
     // Every file needs its own folder, otherwise the recipes of the previous files are found again
     val zipContent = Files.createTempDirectory(workDirectory, "extracted")
 
-    ZipUtils.unzipDir(zipFile, zipContent)
+    ZipUtils.unzipDir(zipFile, zipContent, context.unzipLimit)
 
     val rootDirectory =
       Files.find(
@@ -119,7 +120,11 @@ class IEPluginNextcloudCookbook(
         )
         .use { stream ->
           stream.asSequence().firstOrNull()?.parent?.parent
-        } ?: throw FBadRequestException("No recipes found in zip file")
+        }
+        ?: throw FBadRequestException(
+          "No recipes found in zip file",
+          code = ErrorCode.NO_RECIPES_FOUND,
+        )
 
     if (!rootDirectory.normalize().startsWith(zipContent.normalize())) {
       throw FBadRequestException("Invalid zip file structure: path traversal detected")
@@ -157,38 +162,19 @@ class IEPluginNextcloudCookbook(
     workDirectory: Path,
     context: IEPluginContext,
   ): Path {
-    val zipContent = workDirectory.resolve("zipContent")
-
     val exporter = IEPluginLDNextcloudCookbookExporter()
 
-    for (input in inputs) {
-      runCatching {
-        val ldJson = exporter.export(input)
-        val image = input.files.firstOrNull()
+    return ExportUtils.createZip(inputs, workDirectory) { input, recipeFolder ->
+      recipeFolder.createDirectories()
 
-        val recipeFolder =
-          zipContent.resolve(FileUtils.createExportName(input.label, input.id)).createDirectories()
+      val ldJson = exporter.export(input)
+      context.objectMapper.writeValue(recipeFolder.resolve("recipe.json").toFile(), ldJson)
 
-        context.objectMapper.writeValue(recipeFolder.resolve("recipe.json").toFile(), ldJson)
-
-        /*
-         * Only copy the full-resolution image. There is no need to generate thumbnails, because the
-         * Nextcloud Cookbook App already does that.
-         */
-        image?.copyTo(recipeFolder.resolve("full.jpg").toFile())
-      }
-        .onFailure { Log.error("Failed to export recipe ${input.id}", it) }
+      /*
+       * Only copy the full-resolution image. There is no need to generate thumbnails, because the
+       * Nextcloud Cookbook App already does that.
+       */
+      (input.cover ?: input.files.firstOrNull())?.copyTo(recipeFolder.resolve("full.jpg").toFile())
     }
-
-    val zipFile =
-      workDirectory.resolve(
-        "Export ${
-                    LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss"))
-                }.zip",
-      )
-
-    ZipUtils.zipFile(sourceDir = zipContent, zipFile = zipFile)
-
-    return zipFile
   }
 }

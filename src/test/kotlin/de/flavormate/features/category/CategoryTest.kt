@@ -15,6 +15,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
+import org.junit.jupiter.params.provider.ValueSource
 
 @QuarkusTest
 class CategoryTest {
@@ -79,6 +80,37 @@ class CategoryTest {
     val categories = groups.getList<List<String>>("data.categories.label")
     assertThat(categories.flatten()).contains("Kuchen").doesNotContain("Cakes")
     assertThat(categories).allSatisfy { assertThat(it).isSorted() }
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = ["de", "en"])
+  fun `groups can be sorted by their translated label`(language: String) {
+    val path = "/v3/category-groups?language=$language&pageSize=-1"
+    val unsorted = getJson(token, path).getList<String>("data.label")
+
+    val ascending = getJson(token, "$path&orderBy=Label")
+    val descending = getJson(token, "$path&orderBy=Label&orderDirection=Descending")
+
+    // The database decides how umlauts are sorted, so only compare both directions
+    val labels = ascending.getList<String>("data.label")
+    assertThat(labels).containsExactlyInAnyOrderElementsOf(unsorted).doesNotHaveDuplicates()
+    assertThat(descending.getList<String>("data.label")).isEqualTo(labels.reversed())
+    assertThat(ascending.getInt("metadata.totalElements")).isEqualTo(labels.size)
+  }
+
+  @Test
+  fun `the search can be sorted by label`() {
+    val path = "/v3/categories/search?language=en&query=c&pageSize=-1"
+
+    val ascending = getJson(token, "$path&orderBy=Label").getList<String>("data.label")
+    val descending =
+      getJson(token, "$path&orderBy=Label&orderDirection=Descending").getList<String>("data.label")
+
+    assertThat(ascending).hasSizeGreaterThan(1)
+    assertThat(descending).isEqualTo(ascending.reversed())
+    // Columns a list does not support are ignored
+    assertThat(getJson(token, "$path&orderBy=CreatedOn").getList<String>("data.label"))
+      .containsExactlyInAnyOrderElementsOf(ascending)
   }
 
   @Test

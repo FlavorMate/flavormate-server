@@ -3,6 +3,7 @@ package de.flavormate.core.auth.services
 
 import de.flavormate.core.auth.models.LoginForm
 import de.flavormate.core.auth.models.TokenResponseDao
+import de.flavormate.exceptions.ErrorCode
 import de.flavormate.exceptions.FNotFoundException
 import de.flavormate.exceptions.FUnauthorizedException
 import de.flavormate.features.account.dao.models.AccountEntity
@@ -12,6 +13,7 @@ import de.flavormate.shared.services.AuthorizationDetails
 import io.quarkus.elytron.security.common.BcryptUtil
 import jakarta.enterprise.context.ApplicationScoped
 import jakarta.transaction.Transactional
+import java.util.UUID
 
 @ApplicationScoped
 class AuthService(
@@ -19,17 +21,29 @@ class AuthService(
   private val authorizationDetails: AuthorizationDetails,
   private val sessionService: AuthSessionService,
 ) {
+  private val unknownAccountPassword =
+    BcryptUtil.bcryptHash(UUID.randomUUID().toString().toCharArray())
+
   @Transactional
   fun login(loginForm: LoginForm): TokenResponseDao {
-    val account =
-      accountRepository.findByUsername(loginForm.username)
-        ?: throw FNotFoundException(message = "Account with id ${loginForm.username} not found")
+    val account = accountRepository.findByUsername(loginForm.username)
 
-    requireActive(account)
+    // Also for unknown usernames, otherwise the faster answer would reveal them
+    val matches =
+      BcryptUtil.matches(
+        loginForm.password.toCharArray(),
+        account?.password ?: unknownAccountPassword,
+      )
 
-    if (!BcryptUtil.matches(loginForm.password, account.password)) {
-      throw FUnauthorizedException(message = "Invalid password")
+    if (account == null || !matches) {
+      throw FUnauthorizedException(
+        message = "Invalid username or password",
+        code = ErrorCode.CREDENTIALS_INVALID,
+      )
     }
+
+    // Only for those who know the password, because it reveals that the account exists
+    requireActive(account)
 
     return sessionService.login(account)
   }
@@ -69,10 +83,16 @@ class AuthService(
 
   private fun requireActive(account: AccountEntity) {
     if (!account.enabled) {
-      throw FUnauthorizedException(message = "Account not enabled by an administrator yet")
+      throw FUnauthorizedException(
+        message = "Account not enabled by an administrator yet",
+        code = ErrorCode.ACCOUNT_NOT_ENABLED,
+      )
     }
     if (!account.verified) {
-      throw FUnauthorizedException(message = "Account not validated. Please check your email")
+      throw FUnauthorizedException(
+        message = "Account not validated. Please check your email",
+        code = ErrorCode.ACCOUNT_NOT_VERIFIED,
+      )
     }
   }
 }

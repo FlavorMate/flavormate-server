@@ -1,7 +1,9 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.features.recipeDraft.services
 
+import de.flavormate.exceptions.ErrorCode
 import de.flavormate.exceptions.FBadRequestException
+import de.flavormate.exceptions.FConflictException
 import de.flavormate.exceptions.FForbiddenException
 import de.flavormate.exceptions.FNotFoundException
 import de.flavormate.extensions.openFoodFacts.dao.models.OFFProductEntity
@@ -16,6 +18,7 @@ import de.flavormate.features.recipe.repositories.RecipeFileRepository
 import de.flavormate.features.recipe.repositories.RecipeRepository
 import de.flavormate.features.recipeDraft.daos.models.RecipeDraftEntity
 import de.flavormate.features.recipeDraft.daos.models.RecipeDraftIngredientGroupItemNutritionEntity
+import de.flavormate.features.recipeDraft.daos.models.RecipeDraftRow
 import de.flavormate.features.recipeDraft.daos.models.ingredients.RecipeDraftIngredientGroupEntity
 import de.flavormate.features.recipeDraft.daos.models.ingredients.RecipeDraftIngredientGroupItemEntity
 import de.flavormate.features.recipeDraft.daos.models.instructions.RecipeDraftInstructionGroupEntity
@@ -28,10 +31,12 @@ import de.flavormate.features.unit.repositories.UnitLocalizedRepository
 import de.flavormate.features.websocket.enums.CommonWebSocketType
 import de.flavormate.features.websocket.services.CommonWebSocketService
 import de.flavormate.shared.enums.FilePath
+import de.flavormate.shared.extensions.findByIdForUpdate
 import de.flavormate.shared.extensions.mapToSet
 import de.flavormate.shared.extensions.toKebabCase
 import de.flavormate.shared.extensions.trimToNull
 import de.flavormate.shared.services.AuthorizationDetails
+import de.flavormate.shared.services.CoverService
 import de.flavormate.shared.services.FileService
 import de.flavormate.shared.services.TransactionService
 import de.flavormate.utils.URLUtils
@@ -39,6 +44,12 @@ import de.flavormate.utils.ValidatorUtils
 import jakarta.enterprise.context.RequestScoped
 import kotlin.jvm.optionals.getOrNull
 
+/**
+ * Creates, changes and publishes recipe drafts. This is the only way to create or change a recipe.
+ *
+ * In updates, `null` means that a field was not sent and stays as it is. An empty `Optional` clears
+ * the value. A new recipe field has to be copied in [updateDraft] and in `saveRecipe`.
+ */
 @RequestScoped
 class RecipeDraftMutationService(
   private val authorizationDetails: AuthorizationDetails,
@@ -57,12 +68,13 @@ class RecipeDraftMutationService(
   private val recipeDraftInstructionGroupRepository: RecipeDraftInstructionGroupRepository,
   private val recipeDraftInstructionGroupItemRepository: RecipeDraftInstructionGroupItemRepository,
   private val connections: CommonWebSocketService,
+  private val coverService: CoverService,
 ) {
-  fun delete(id: String): Boolean {
+  fun delete(id: String) {
     transactionService.initialize()
 
     val draft =
-      recipeDraftRepository.findById(id)
+      recipeDraftRepository.findByIdForUpdate(id)
         ?: throw FNotFoundException(message = "Recipe draft not found!")
 
     if (!authorizationDetails.isAdminOrOwner(draft)) {
@@ -76,7 +88,7 @@ class RecipeDraftMutationService(
       fileDraftRepository.deleteById(file.id)
     }
 
-    return recipeDraftRepository.deleteById(id)
+    recipeDraftRepository.deleteById(id)
   }
 
   // Returns the created draft id
@@ -91,8 +103,9 @@ class RecipeDraftMutationService(
     id: String,
     form: RecipeDraftUpdateDto,
   ) {
+    // Clients save while the user types, so requests can overlap
     val entity =
-      recipeDraftRepository.findById(id)
+      recipeDraftRepository.findByIdForUpdate(id)
         ?: throw FNotFoundException(message = "Recipe draft not found!")
 
     if (!authorizationDetails.isAdminOrOwner(entity)) {
@@ -100,7 +113,7 @@ class RecipeDraftMutationService(
     }
 
     if (form.cookTime != null) {
-      entity.cookTime = form.cookTime
+      entity.cookTime = ValidatorUtils.requireNotNegative(form.cookTime, "cookTime")
     }
 
     if (form.course != null) {
@@ -120,11 +133,11 @@ class RecipeDraftMutationService(
     }
 
     if (form.prepTime != null) {
-      entity.prepTime = form.prepTime
+      entity.prepTime = ValidatorUtils.requireNotNegative(form.prepTime, "prepTime")
     }
 
     if (form.restTime != null) {
-      entity.restTime = form.restTime
+      entity.restTime = ValidatorUtils.requireNotNegative(form.restTime, "restTime")
     }
 
     if (form.serving != null) {
@@ -147,6 +160,10 @@ class RecipeDraftMutationService(
         form.categories.filter { !entity.categories.map { c -> c.id }.contains(it) }
 
       val addedCategories = categoryRepository.findByIdsIn(addedCategoriesIds)
+      val unknownIds = addedCategoriesIds - addedCategories.map { it.id }.toSet()
+      if (unknownIds.isNotEmpty()) {
+        throw FBadRequestException(message = "Unknown categories: ${unknownIds.joinToString(", ")}")
+      }
       addedCategories.forEach { it.recipeDrafts.add(entity) }
     }
 
@@ -159,7 +176,34 @@ class RecipeDraftMutationService(
       entity.url = form.url.getOrNull()?.trimToNull()?.let { URLUtils.cleanURL(it).toString() }
     }
 
+    if (form.files != null) {
+      sortFiles(entity, form.files)
+    }
+
+    if (form.cover != null) {
+      val id = form.cover.getOrNull()
+      if (id != null && entity.files.none { it.id == id }) {
+        throw FBadRequestException(message = "Unknown image: $id")
+      }
+      entity.coverFileId = id
+    }
+
     recipeDraftRepository.persist(entity)
+  }
+
+  /** Images that are missing in [ids] follow at the end, as they might have just been uploaded. */
+  private fun sortFiles(
+    entity: RecipeDraftEntity,
+    ids: List<String>,
+  ) {
+    val unknownIds = ids - entity.files.map { it.id }.toSet()
+    if (unknownIds.isNotEmpty()) {
+      throw FBadRequestException(message = "Unknown images: ${unknownIds.joinToString(", ")}")
+    }
+
+    entity.sortedFiles
+      .sortedBy { file -> ids.indexOf(file.id).takeIf { it >= 0 } ?: ids.size }
+      .forEachIndexed { index, file -> file.index = index }
   }
 
   private fun updateServing(
@@ -167,7 +211,8 @@ class RecipeDraftMutationService(
     form: RecipeDraftServingUpdateDto,
   ) {
     if (form.amount != null) {
-      entity.serving.amount = form.amount.getOrNull()
+      entity.serving.amount =
+        ValidatorUtils.requireNotNegative(form.amount.getOrNull(), "serving.amount")
     }
 
     if (form.label != null) {
@@ -175,104 +220,106 @@ class RecipeDraftMutationService(
     }
   }
 
+  /**
+   * Applies the changes to a list of groups, ingredients or instructions. Rows with an unknown id
+   * are created, at the end of the list unless they have an index.
+   *
+   * If rows are added or deleted, the whole list is numbered again. Clients use the number of rows
+   * as index of a new row, which is only correct without gaps.
+   */
+  private fun <E : RecipeDraftRow, F : RecipeDraftRowUpdateDto> updateRows(
+    rows: MutableList<E>,
+    forms: List<F>,
+    existsById: (id: String) -> Boolean,
+    create: (id: String?, index: Int) -> E,
+    update: (row: E, form: F) -> Unit,
+  ) {
+    var renumber = false
+
+    // New rows come last, so that their position refers to the changed list
+    val (knownForms, newForms) = forms.partition { form -> rows.any { it.id == form.id } }
+
+    for (form in knownForms + newForms) {
+      var row = rows.find { it.id == form.id }
+
+      if (form.delete == true) {
+        if (row != null) {
+          rows.remove(row)
+          renumber = true
+        }
+        continue
+      }
+
+      if (row == null) {
+        val id = form.id.takeIf { ValidatorUtils.validateUUID4(it) }?.takeUnless(existsById)
+        row = create(id, rows.maxOfOrNull { it.index + 1 } ?: 0)
+        rows.add(row)
+        renumber = true
+      }
+
+      form.index?.let { row.index = it }
+
+      update(row, form)
+    }
+
+    if (renumber) {
+      // Of two rows with the same index, the new one comes last
+      rows.sortedBy { it.index }.forEachIndexed { index, row -> row.index = index }
+    }
+  }
+
   private fun updateIngredientGroups(
     entity: RecipeDraftEntity,
     forms: List<RecipeDraftIngredientGroupUpdateDto>,
-  ) {
-    val missingGroups = mutableListOf<RecipeDraftIngredientGroupUpdateDto>()
-    for (form in forms) {
-      val target = entity.ingredientGroups.find { it.id == form.id }
-
-      if (target == null) {
-        missingGroups.add(form)
-        continue
-      }
-
-      if (form.delete == true) {
-        entity.ingredientGroups.remove(target)
-        continue
-      }
-
-      if (form.label != null) {
-        target.label = form.label.getOrNull()?.trimToNull()
-      }
-
-      if (form.index != null) {
-        target.index = form.index
-      }
-
-      if (form.ingredients != null) {
-        updateIngredientGroupsItem(entity = target, forms = form.ingredients)
-      }
-    }
-
-    for (form in missingGroups) {
-      RecipeDraftIngredientGroupEntity.create(
-          label = form.label?.getOrNull()?.trimToNull(),
-          index = entity.ingredientGroups.size,
+  ) =
+    updateRows(
+      rows = entity.ingredientGroups,
+      forms = forms,
+      existsById = recipeDraftIngredientGroupRepository::existsById,
+      create = { id, index ->
+        RecipeDraftIngredientGroupEntity.create(
+          label = null,
+          index = index,
           ingredients = listOf(),
           recipe = entity,
-          id =
-            form.id
-              .takeIf { ValidatorUtils.validateUUID4(it) }
-              ?.takeUnless { recipeDraftIngredientGroupRepository.existsById(id = it) },
+          id = id,
         )
-        .also { entity.ingredientGroups.add(it) }
+      },
+    ) { group, form ->
+      form.label?.let { group.label = it.getOrNull()?.trimToNull() }
+      form.ingredients?.let { updateIngredients(group, it) }
     }
-  }
 
-  fun updateIngredientGroupsItem(
+  private fun updateIngredients(
     entity: RecipeDraftIngredientGroupEntity,
     forms: List<RecipeDraftIngredientGroupItemUpdateDto>,
-  ) {
-    val missingInstructions = mutableListOf<RecipeDraftIngredientGroupItemUpdateDto>()
-    for (form in forms) {
-      val target = entity.ingredients.find { it.id == form.id }
-
-      if (target == null) {
-        missingInstructions.add(form)
-        continue
-      }
-
-      if (form.delete == true) {
-        entity.ingredients.remove(target)
-        continue
-      }
-
-      if (form.index != null) {
-        target.index = form.index
-      }
-
-      if (form.amount != null) {
-        target.amount = form.amount.getOrNull()
-      }
-
-      if (form.unit != null) {
-        target.unit = form.unit.getOrNull()?.let { unitLocalizedRepository.findById(it) }
-      }
-
-      if (form.label != null) {
-        target.label = form.label.getOrNull()?.trimToNull()
-      }
-
-      if (form.nutrition != null) {
-        updateIngredientGroupsItemNutrition(target.nutrition, form.nutrition)
-      }
-    }
-
-    for (form in missingInstructions) {
-      RecipeDraftIngredientGroupItemEntity.create(
-          label = form.label?.getOrNull()?.trimToNull(),
-          index = entity.ingredients.size,
+  ) =
+    updateRows(
+      rows = entity.ingredients,
+      forms = forms,
+      existsById = recipeDraftIngredientGroupItemRepository::existsById,
+      create = { id, index ->
+        RecipeDraftIngredientGroupItemEntity.create(
+          label = null,
+          index = index,
           group = entity,
-          id =
-            form.id
-              .takeIf { ValidatorUtils.validateUUID4(it) }
-              ?.takeUnless { recipeDraftIngredientGroupItemRepository.existsById(id = it) },
+          id = id,
         )
-        .also { entity.ingredients.add(it) }
+      },
+    ) { ingredient, form ->
+      form.label?.let { ingredient.label = it.getOrNull()?.trimToNull() }
+      form.amount?.let {
+        ingredient.amount = ValidatorUtils.requireNotNegative(it.getOrNull(), "amount")
+      }
+      form.unit?.let {
+        ingredient.unit =
+          it.getOrNull()?.let { id ->
+            unitLocalizedRepository.findById(id)
+              ?: throw FBadRequestException(message = "Unknown unit: $id")
+          }
+      }
+      form.nutrition?.let { updateIngredientGroupsItemNutrition(ingredient.nutrition, it) }
     }
-  }
 
   private fun updateIngredientGroupsItemNutrition(
     entity: RecipeDraftIngredientGroupItemNutritionEntity,
@@ -293,96 +340,59 @@ class RecipeDraftMutationService(
   private fun updateInstructionGroups(
     entity: RecipeDraftEntity,
     forms: List<RecipeDraftInstructionGroupUpdateDto>,
-  ) {
-    val missingGroups = mutableListOf<RecipeDraftInstructionGroupUpdateDto>()
-    for (form in forms) {
-      val target = entity.instructionGroups.find { it.id == form.id }
-
-      if (target == null) {
-        missingGroups.add(form)
-        continue
-      }
-
-      if (form.delete == true) {
-        entity.instructionGroups.remove(target)
-        continue
-      }
-
-      if (form.label != null) {
-        target.label = form.label.getOrNull()?.trimToNull()
-      }
-
-      if (form.index != null) {
-        target.index = form.index
-      }
-
-      if (form.instructions != null) {
-        updateInstructionGroupsItem(entity = target, forms = form.instructions)
-      }
-    }
-
-    for (form in missingGroups) {
-      RecipeDraftInstructionGroupEntity.create(
-          label = form.label?.getOrNull()?.trimToNull(),
-          index = entity.instructionGroups.size,
+  ) =
+    updateRows(
+      rows = entity.instructionGroups,
+      forms = forms,
+      existsById = recipeDraftInstructionGroupRepository::existsById,
+      create = { id, index ->
+        RecipeDraftInstructionGroupEntity.create(
+          label = null,
+          index = index,
           instructions = listOf(),
           recipe = entity,
-          id =
-            form.id
-              .takeIf { ValidatorUtils.validateUUID4(it) }
-              ?.takeUnless { recipeDraftInstructionGroupRepository.existsById(id = it) },
+          id = id,
         )
-        .also { entity.instructionGroups.add(it) }
+      },
+    ) { group, form ->
+      form.label?.let { group.label = it.getOrNull()?.trimToNull() }
+      form.instructions?.let { updateInstructions(group, it) }
     }
-  }
 
-  fun updateInstructionGroupsItem(
+  private fun updateInstructions(
     entity: RecipeDraftInstructionGroupEntity,
     forms: List<RecipeDraftInstructionGroupItemUpdateDto>,
-  ) {
-    val missingInstructions = mutableListOf<RecipeDraftInstructionGroupItemUpdateDto>()
-    for (form in forms) {
-      val target = entity.instructions.find { it.id == form.id }
-
-      if (target == null) {
-        missingInstructions.add(form)
-        continue
-      }
-
-      if (form.delete == true) {
-        entity.instructions.remove(target)
-        continue
-      }
-
-      if (form.label != null) {
-        target.label = form.label.getOrNull()?.trimToNull()
-      }
-
-      if (form.index != null) {
-        target.index = form.index
-      }
-    }
-
-    for (form in missingInstructions) {
-      RecipeDraftInstructionGroupItemEntity.create(
-          label = form.label?.getOrNull()?.trimToNull(),
-          index = entity.instructions.size,
+  ) =
+    updateRows(
+      rows = entity.instructions,
+      forms = forms,
+      existsById = recipeDraftInstructionGroupItemRepository::existsById,
+      create = { id, index ->
+        RecipeDraftInstructionGroupItemEntity.create(
+          label = null,
+          index = index,
           group = entity,
-          id =
-            form.id
-              .takeIf { ValidatorUtils.validateUUID4(it) }
-              ?.takeUnless { recipeDraftInstructionGroupItemRepository.existsById(id = it) },
+          id = id,
         )
-        .also { entity.instructions.add(it) }
+      },
+    ) { instruction, form ->
+      form.label?.let { instruction.label = it.getOrNull()?.trimToNull() }
     }
-  }
 
-  // returns the created recipe id
-  fun createOrUpdateRecipe(id: String): String {
+  /**
+   * Returns the id of the recipe.
+   *
+   * @param force Replaces the recipe even if somebody else changed it since the draft was created
+   */
+  fun createOrUpdateRecipe(
+    id: String,
+    force: Boolean,
+  ): String {
     transactionService.initialize()
 
+    // Locked, so that sending the request twice does not create two recipes
     val draftEntity =
-      recipeDraftRepository.findById(id)
+      recipeDraftRepository.findByIdForUpdate(id)
         ?: throw FNotFoundException(message = "Recipe draft not found!")
 
     if (!authorizationDetails.isAdminOrOwner(draftEntity)) {
@@ -393,17 +403,33 @@ class RecipeDraftMutationService(
 
     val recipe =
       if (draftEntity.originId == null) {
-        RecipeEntity.create(authorizationDetails.accountRequired)
+        RecipeEntity.create(draftEntity.ownedBy)
       } else {
-        recipeRepository.findById(draftEntity.originId!!)
+        recipeRepository.findByIdForUpdate(draftEntity.originId!!)
           ?: throw FNotFoundException(message = "Recipe not found!")
       }
+
+    // The recipe might have been transferred after the draft was created
+    if (!authorizationDetails.isAdminOrOwner(recipe)) {
+      throw FForbiddenException(message = "You are not allowed to update this recipe!")
+    }
+
+    val originRevision = draftEntity.originRevision
+    if (!force && originRevision != null && originRevision != recipe.revision) {
+      throw FConflictException(
+        message = "The recipe was changed by somebody else since this draft was created!",
+        code = ErrorCode.CHANGED_MEANWHILE,
+      )
+    }
+    recipe.revision++
 
     saveRecipe(draftEntity, recipe, transactionService.pendingOperations)
 
     recipeDraftRepository.deleteById(id)
 
-    connections.sendMessage(CommonWebSocketType.NewRecipes)
+    transactionService.pendingOperations.add {
+      connections.sendMessage(CommonWebSocketType.NewRecipes)
+    }
 
     return recipe.id
   }
@@ -422,6 +448,7 @@ class RecipeDraftMutationService(
       if (draft.course == null) add("course")
       if (draft.diet == null) add("diet")
       if (draft.serving.amount == null || draft.serving.label == null) add("serving")
+      if (draft.totalTime.isZero) add("prepTime/cookTime/restTime")
       if (!hasIngredients) add("ingredientGroups")
       if (!hasInstructions) add("instructionGroups")
     }
@@ -429,6 +456,7 @@ class RecipeDraftMutationService(
     if (missing.isNotEmpty()) {
       throw FBadRequestException(
         message = "Recipe draft is incomplete: ${missing.joinToString(", ")}",
+        code = ErrorCode.DRAFT_INCOMPLETE,
       )
     }
   }
@@ -499,26 +527,38 @@ class RecipeDraftMutationService(
       fileOperations.add { fileService.deleteFolder(FilePath.Recipe, file.id) }
     }
 
-    // add new files
+    // add new files in the order of their upload, so that the last one becomes the cover
     val addedFiles =
-      draft.files.filter { draftFile ->
-        recipe.files.none { recipeFile -> recipeFile.id == draftFile.originId }
-      }
+      draft.files
+        .sortedBy { it.createdOn }
+        .filter { draftFile ->
+          recipe.files.none { recipeFile -> recipeFile.id == draftFile.originId }
+        }
+
+    val addedFileIds = mutableMapOf<String, String>()
 
     for (file in addedFiles) {
       val fileEntity =
-        RecipeFileEntity.create(authorizationDetails.accountRequired, recipe, file.temporaryFile)
-          .also { recipeFileRepository.persist(it) }
+        RecipeFileEntity.create(recipe.ownedBy, recipe, file.temporaryFile).also {
+          recipeFileRepository.persist(it)
+        }
 
       recipe.files.add(fileEntity)
+      addedFileIds[file.id] = fileEntity.id
       fileOperations.add {
         fileService.copyFolder(FilePath.RecipeDraft, file.id, FilePath.Recipe, fileEntity.id)
         fileService.deleteFolder(FilePath.RecipeDraft, file.id)
       }
     }
 
-    // Applying the new cover
-    recipe.setCoverFile()
+    // apply the order and the cover
+    val recipeFiles =
+      draft.sortedFiles.mapNotNull { draftFile ->
+        val recipeFileId = addedFileIds[draftFile.id] ?: draftFile.originId
+        recipe.files.find { it.id == recipeFileId }?.let { draftFile.id to it }
+      }
+    recipeFiles.forEachIndexed { index, (_, recipeFile) -> recipeFile.index = index }
+    recipe.selectCover(chosen = recipeFiles.toMap()[draft.coverFileId])
 
     // removed deleted categories
     val removedCategories =
@@ -529,7 +569,6 @@ class RecipeDraftMutationService(
     for (category in removedCategories) {
       recipe.categories.remove(category)
       category.recipes.remove(recipe)
-      category.setCoverRecipe()
       categoryRepository.persist(category)
     }
 
@@ -543,7 +582,6 @@ class RecipeDraftMutationService(
       categoryRepository.findById(category.id)?.also {
         recipe.categories.add(it)
         it.recipes.add(recipe)
-        it.setCoverRecipe()
         categoryRepository.persist(it)
       }
     }
@@ -557,7 +595,6 @@ class RecipeDraftMutationService(
     for (tag in removedTags) {
       recipe.tags.remove(tag)
       tag.recipes.removeIf { it.id == recipe.id }
-      tag.setCoverRecipe()
       tagRepository.persist(tag)
     }
 
@@ -574,10 +611,13 @@ class RecipeDraftMutationService(
           ?: TagEntity.create(label).also { tagRepository.persist(it) }
       recipe.tags.add(tagEntity)
       tagEntity.recipes.add(recipe)
-      tagEntity.setCoverRecipe()
       tagRepository.persist(tagEntity)
     }
 
     recipeRepository.persist(recipe)
+
+    coverService.updateCovers()
+
+    if (removedFiles.isNotEmpty()) fileDraftRepository.renumberAll()
   }
 }

@@ -1,6 +1,7 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.features.token.services
 
+import de.flavormate.exceptions.FNotFoundException
 import de.flavormate.features.token.dtos.mappers.TokenDtoTokenEntityMapper
 import de.flavormate.features.token.dtos.models.TokenDto
 import de.flavormate.features.token.repositories.TokenRepository
@@ -32,6 +33,10 @@ class TokenService(
   }
 
   @Transactional
-  fun deleteToken(id: String): Boolean =
-    tokenRepository.deleteByOwnedByIdAndId(ownedById = authorizationDetails.subject, id = id)
+  fun deleteToken(id: String) {
+    val deleted =
+      tokenRepository.deleteByOwnedByIdAndId(ownedById = authorizationDetails.subject, id = id)
+
+    if (!deleted) throw FNotFoundException(message = "Token not found!")
+  }
 }

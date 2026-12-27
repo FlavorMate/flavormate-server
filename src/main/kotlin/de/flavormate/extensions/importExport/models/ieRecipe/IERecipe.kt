@@ -25,15 +25,18 @@ data class IERecipe(
   val categories: List<String>,
   val tags: List<String>,
   val files: List<File>,
+  /** One of [files] */
+  val cover: File?,
   val url: String?,
   val author: String,
   val createdOn: Instant,
   val lastModifiedOn: Instant,
 ) {
+  /** The nutrition of the whole recipe, as far as it is known */
   fun calculateNutrition(): IENutrition? =
     ingredientGroups
       .flatMap { it.ingredients }
-      .map { it.nutrition }
+      .map { it.calculateNutrition() }
       .fold(IENutrition.empty) { a, b -> a.plus(b) }
       .takeUnless { it.isEmpty }
 }

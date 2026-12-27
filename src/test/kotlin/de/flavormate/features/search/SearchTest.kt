@@ -5,15 +5,17 @@ import de.flavormate.testing.TestAccounts
 import de.flavormate.testing.createBook
 import de.flavormate.testing.createRecipe
 import de.flavormate.testing.createRecipeWithImage
-import de.flavormate.testing.getJson
 import de.flavormate.testing.givenToken
 import de.flavormate.testing.login
 import de.flavormate.testing.uniqueLabel
 import io.quarkus.test.junit.QuarkusTest
 import jakarta.inject.Inject
 import org.assertj.core.api.Assertions.assertThat
+import org.hamcrest.Matchers.equalTo
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 
 @QuarkusTest
 class SearchTest {
@@ -65,6 +67,29 @@ class SearchTest {
       .containsExactly(label, "$label with more text")
   }
 
+  @ParameterizedTest
+  @ValueSource(strings = ["accounts", "books", "categories", "tags"])
+  fun `wildcards have no meaning in the search of a single type`(type: String) {
+    for (query in listOf("%", "_")) {
+      givenToken(token)
+        .queryParam("query", query)
+        .queryParam("language", "en")
+        .get("/v3/$type/search")
+        .then()
+        .statusCode(200)
+        .body("metadata.totalElements", equalTo(0))
+    }
+  }
+
+  @Test
+  fun `wildcards have no meaning`() {
+    val label = uniqueLabel("Wildcard")
+    createRecipe(token, label = label)
+
+    assertThat(search(token, label)).hasSize(1)
+    assertThat(search(token, label.replace(" ", "_"))).isEmpty()
+  }
+
   @Test
   fun `results link to their cover`() {
     val label = uniqueLabel("Cover")
@@ -81,9 +106,47 @@ class SearchTest {
     language: String = "en",
     filter: String = "Account,Book,Category,Recipe,Story,Tag",
   ): List<Map<String, String>> =
-    getJson(token, "/v3/search/$term?language=$language&filter=$filter").getList("data")
+    givenToken(token)
+      .queryParam("query", term)
+      .queryParam("language", language)
+      .queryParam("filter", filter)
+      .get("/v3/search")
+      .then()
+      .statusCode(200)
+      .extract()
+      .jsonPath()
+      .getList("data")
 
   private fun List<Map<String, String>>.ids() = map { it["id"] }
 
   private fun List<Map<String, String>>.sources() = map { it["source"] }
+
+  /** They have a meaning in a path, so they only work as a parameter */
+  @ParameterizedTest
+  @ValueSource(strings = [".", "..", "\\", "/", "100 %", "a+b", "?&#"])
+  fun `special characters can be searched`(text: String) {
+    val label = "${uniqueLabel("Special")} $text"
+    val recipeId = createRecipe(token, label = label)
+
+    assertThat(search(token, label).ids()).containsExactly(recipeId)
+    assertThat(search(token, text, filter = "Recipe").map { it["label"]!! }).isNotEmpty().allMatch {
+      text in it
+    }
+  }
+
+  @Test
+  fun `a search needs a term`() {
+    for (query in listOf("", "&query=", "&query=%20")) {
+      givenToken(token)
+        .urlEncodingEnabled(false)
+        .get("/v3/search?language=en&filter=Recipe$query")
+        .then()
+        .statusCode(400)
+    }
+  }
+
+  @Test
+  fun `the term is not part of the path anymore`() {
+    givenToken(token).get("/v3/search/soup?language=en&filter=Recipe").then().statusCode(404)
+  }
 }

@@ -1,6 +1,7 @@
 /* Licensed under AGPLv3 2024 - 2026 */
 package de.flavormate.features.account.controllers
 
+import de.flavormate.features.account.dtos.models.AccountDeleteDto
 import de.flavormate.features.account.dtos.models.AccountFullDto
 import de.flavormate.features.account.dtos.models.AccountUpdateDto
 import de.flavormate.features.account.services.AccountService
@@ -29,40 +30,62 @@ class AccountController(
   private val accountFileService: AccountFileService,
   private val accountIdService: AccountIdService,
 ) {
-  @GET fun getAccounts(@BeanParam pagination: Pagination) = service.getAccounts(pagination)
+  @GET
+  fun getAccounts(
+    @BeanParam pagination: Pagination,
+  ) = service.getAccounts(pagination)
 
   @GET @Path("/self") fun getAccountsSelf(): AccountFullDto = service.getAccountsSelf()
+
+  // Not a DELETE request, because proxies may drop its body
+  @POST
+  @Path("/self/delete")
+  fun deleteAccountsSelf(
+    @NotNull form: AccountDeleteDto,
+  ) = accountIdService.deleteAccountsSelf(form = form)
 
   // Children
   @GET
   @Path("/search")
-  fun getAccountsSearch(@RestQuery @NotBlank query: String, @BeanParam pagination: Pagination) =
-    service.getAccountsSearch(query = query, pagination = pagination)
+  fun getAccountsSearch(
+    @RestQuery @NotBlank query: String,
+    @BeanParam pagination: Pagination,
+  ) = service.getAccountsSearch(query = query, pagination = pagination)
 
   // ID
   @GET
   @Path("/{id}")
-  fun getAccountsId(@RestPath("id") @NotBlank id: String) = accountIdService.getAccountsId(id = id)
+  fun getAccountsId(
+    @RestPath("id") @NotBlank id: String,
+  ) = accountIdService.getAccountsId(id = id)
 
   @PUT
   @Path("/{id}")
-  fun putAccountsId(@RestPath("id") @NotBlank id: String, @NotNull form: AccountUpdateDto) =
-    accountIdService.putAccountsId(id = id, form = form)
+  fun putAccountsId(
+    @RestPath("id") @NotBlank id: String,
+    @NotNull form: AccountUpdateDto,
+  ) = accountIdService.putAccountsId(id = id, form = form)
 
   @GET
   @Path("/{id}/books")
-  fun getAccountsIdBooks(@RestPath @NotBlank id: String, @BeanParam pagination: Pagination) =
-    accountIdService.getAccountsIdBooks(id = id, pagination = pagination)
+  fun getAccountsIdBooks(
+    @RestPath @NotBlank id: String,
+    @BeanParam pagination: Pagination,
+  ) = accountIdService.getAccountsIdBooks(id = id, pagination = pagination)
 
   @GET
   @Path("/{id}/recipes")
-  fun getAccountsIdRecipes(@RestPath @NotBlank id: String, @BeanParam pagination: Pagination) =
-    accountIdService.getAccountsIdRecipes(id = id, pagination = pagination)
+  fun getAccountsIdRecipes(
+    @RestPath @NotBlank id: String,
+    @BeanParam pagination: Pagination,
+  ) = accountIdService.getAccountsIdRecipes(id = id, pagination = pagination)
 
   @GET
   @Path("/{id}/stories")
-  fun getAccountsIdStories(@RestPath @NotBlank id: String, @BeanParam pagination: Pagination) =
-    accountIdService.getAccountsIdStories(id = id, pagination = pagination)
+  fun getAccountsIdStories(
+    @RestPath @NotBlank id: String,
+    @BeanParam pagination: Pagination,
+  ) = accountIdService.getAccountsIdStories(id = id, pagination = pagination)
 
   // ID - Avatar
   @GET
@@ -84,11 +107,14 @@ class AccountController(
 
   @POST
   @Path("/{id}/avatar")
-  fun createAccountsIdAvatar(@RestForm @NotNull file: File, @RestPath @NotBlank id: String) =
-    accountFileService.createAccountsIdAvatar(file = file, id = id)
+  fun createAccountsIdAvatar(
+    @RestForm @NotNull file: File,
+    @RestPath @NotBlank id: String,
+  ) = accountFileService.createAccountsIdAvatar(file = file, id = id)
 
   @DELETE
   @Path("/{id}/avatar")
-  fun deleteAccountsIdAvatar(@RestPath @NotBlank id: String) =
-    accountFileService.deleteAccountsIdAvatar(id = id)
+  fun deleteAccountsIdAvatar(
+    @RestPath @NotBlank id: String,
+  ) = accountFileService.deleteAccountsIdAvatar(id = id)
 }

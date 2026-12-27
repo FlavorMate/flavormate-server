@@ -13,7 +13,10 @@ import jakarta.enterprise.context.ApplicationScoped
 import java.time.Duration
 
 @ApplicationScoped
-class AuthTokenService(val tokenRepository: TokenRepository, val jwtProperties: JWTProperties) {
+class AuthTokenService(
+  val tokenRepository: TokenRepository,
+  val jwtProperties: JWTProperties,
+) {
   fun createAndSaveResetToken(account: AccountEntity): String {
     val roles = setOf(RoleTypes.Reset)
 
@@ -46,7 +49,10 @@ class AuthTokenService(val tokenRepository: TokenRepository, val jwtProperties: 
     return jwt
   }
 
-  fun createAndSaveBringToken(account: AccountEntity, recipe: RecipeEntity): String {
+  fun createAndSaveBringToken(
+    account: AccountEntity,
+    recipe: RecipeEntity,
+  ): String {
     val roles = setOf(RoleTypes.Bring)
 
     val jwt =
@@ -62,7 +68,10 @@ class AuthTokenService(val tokenRepository: TokenRepository, val jwtProperties: 
     return jwt
   }
 
-  fun createAndSaveShareToken(account: AccountEntity, recipe: RecipeEntity): String {
+  fun createAndSaveShareToken(
+    account: AccountEntity,
+    recipe: RecipeEntity,
+  ): String {
     val roles = setOf(RoleTypes.Share)
 
     val jwt =
@@ -86,10 +95,17 @@ class AuthTokenService(val tokenRepository: TokenRepository, val jwtProperties: 
 
   // General jwt functions
 
-  fun validateAccess(token: String, id: String): Boolean {
+  /**
+   * Whether the token of a public link gives access to the object with this [id]. Links of a
+   * disabled account do not work until it is enabled again.
+   */
+  fun validateAccess(
+    token: String,
+    id: String,
+  ): Boolean {
     val tokenEntity = tokenRepository.findByToken(JwtUtils.hashJWT(token)) ?: return false
 
-    return tokenEntity.securedResource == id
+    return tokenEntity.securedResource == id && tokenEntity.issuer?.enabled != false
   }
 
   private fun saveToken(

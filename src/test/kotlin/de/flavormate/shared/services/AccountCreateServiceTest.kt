@@ -53,7 +53,7 @@ class AccountCreateServiceTest {
     val stored = accountRepository.findById(account.id)!!.password
 
     assertThat(stored).doesNotContain(account.password)
-    assertThat(BcryptUtil.matches(account.password, stored)).isTrue()
+    assertThat(BcryptUtil.matches(account.password.toCharArray(), stored)).isTrue()
   }
 
   @Test

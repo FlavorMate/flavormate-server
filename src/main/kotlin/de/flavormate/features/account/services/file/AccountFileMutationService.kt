@@ -4,6 +4,8 @@ package de.flavormate.features.account.services.file
 import de.flavormate.exceptions.FForbiddenException
 import de.flavormate.exceptions.FNotFoundException
 import de.flavormate.features.account.dao.models.AccountFileEntity
+import de.flavormate.features.account.dtos.mappers.AccountFileDtoMapper
+import de.flavormate.features.account.dtos.models.AccountFileDto
 import de.flavormate.features.account.repositories.AccountFileRepository
 import de.flavormate.features.account.repositories.AccountRepository
 import de.flavormate.shared.enums.FilePath
@@ -26,7 +28,7 @@ class AccountFileMutationService(
 ) {
   // DELETE
   @Transactional
-  fun deleteAccountsIdFile(id: String): Boolean {
+  fun deleteAccountsIdFile(id: String) {
     transactionService.initialize()
 
     val account =
@@ -36,16 +38,21 @@ class AccountFileMutationService(
       throw FForbiddenException(message = "You are not allowed to delete this account!")
     }
 
+    val uuid = account.avatar?.id ?: throw FNotFoundException(message = "Avatar not found!")
+
     transactionService.pendingOperations.add {
-      fileService.deleteFolder(prefix = FilePath.AccountAvatar, uuid = account.avatar!!.id)
+      fileService.deleteFolder(prefix = FilePath.AccountAvatar, uuid = uuid)
     }
 
-    return avatarRepository.deleteByOwnedById(id)
+    avatarRepository.deleteByOwnedById(id)
   }
 
   // POST
   @Transactional
-  fun createAccountsIdFile(file: File, id: String) {
+  fun createAccountsIdFile(
+    file: File,
+    id: String,
+  ): AccountFileDto {
     transactionService.initialize()
 
     val account =
@@ -53,7 +60,7 @@ class AccountFileMutationService(
 
     if (!authorizationDetails.isAdminOrOwner(target = account)) {
       throw FForbiddenException(
-        message = "You are not allowed to upload an avatar for this account!"
+        message = "You are not allowed to upload an avatar for this account!",
       )
     }
 
@@ -76,5 +83,7 @@ class AccountFileMutationService(
     val outputDir = fileService.createPath(prefix = FilePath.AccountAvatar, uuid = avatarEntity.id)
 
     ImageUtils.createPlaneImage(inputFile = inputFile, outputDir = outputDir)
+
+    return AccountFileDtoMapper.mapNotNullBasic(avatarEntity)
   }
 }
