@@ -6,6 +6,7 @@ on:
       - "docs/**"
       - "zensical.toml"
       - ".github/workflows/docs-workflow.yaml"
+      - "requirements.txt"
   workflow_dispatch:
 
 concurrency:
@@ -34,7 +35,7 @@ jobs:
           python-version: 3.x
 
       - name: Install Zensical
-        run: pip install zensical==0.1.8
+        run: pip install -r requirements.txt
 
       - name: Build documentation
         run: zensical build --clean --strict
