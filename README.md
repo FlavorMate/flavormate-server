@@ -51,6 +51,17 @@ a lot of disk space. If you want to go back to version 6, restore the images fro
 The Docker image now checks by itself whether the server and its database work. Remove the `healthcheck` of the backend from
 your `docker-compose.yaml`, because it replaces the new one and does not notice a missing database.
 
+### Logins:
+
+Upper and lower case no longer matter in usernames. If two of your accounts differ only in that, e.g. `Anna` and `anna`, their
+users have to enter the name exactly as in the account list.
+
+A login at an identity provider belongs to only one account now. If it was linked to several, only the oldest link is kept.
+
+### Technical information:
+
+`/q/info` now needs the access token of an admin. If a monitoring tool uses it, change it to `/q/health`.
+
 ### Environment Changes:
 
 The following properties have been added:

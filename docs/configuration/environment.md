@@ -3,6 +3,9 @@
 The server is configured with environment variables. It also reads them from a `.env` file in the directory it is started
 in. Changes take effect after a restart.
 
+Remove variables you do not need, or put a `#` in front of them. If one is there without a value, for example
+`FLAVORMATE_FEATURE_SHARE=`, the server may not start and reports `is defined as the empty String`.
+
 ## Server
 
 | Variable                                 | Required | Default | Description                                                             |

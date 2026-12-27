@@ -30,7 +30,7 @@ docker build -f src/main/docker/Dockerfile.jvm -t flavormate .
 
 ### Running locally
 
-Dev services are disabled outside tests, so you need your own PostgreSQL. Configuration comes from `FLAVORMATE_*` environment variables, which Quarkus also reads from a git-ignored `.env`. `examples/.env.template` is a starting point but is incomplete: it lacks `FLAVORMATE_DB_ENCRYPTION_KEY` (required, `openssl rand -base64 32`) and some feature flags. `src/main/resources/application.yaml` is the authoritative list, and the README documents each variable. `FLAVORMATE_AUTH_PUBLIC_KEY` and `FLAVORMATE_AUTH_PRIVATE_KEY` are paths to `.pem` files.
+Dev services are disabled outside tests, so you need your own PostgreSQL. Configuration comes from `FLAVORMATE_*` environment variables, which Quarkus also reads from a git-ignored `.env`. `examples/.env.template` is the starting point: required variables are active, optional ones commented out, because the server does not start with empty ones. Its paths and database host are those of the Docker setup. `src/main/resources/application.yaml` is the authoritative list, and the README documents each variable. `FLAVORMATE_AUTH_PUBLIC_KEY` and `FLAVORMATE_AUTH_PRIVATE_KEY` are paths to `.pem` files.
 
 `FLAVORMATE_SERVER_PATH` feeds `quarkus.http.root-path`, which Quarkus fixes at build time. Setting it only at runtime does not move the API; it has to be set when running the Gradle build.
 
