@@ -1,62 +1,62 @@
+{! Mail clients need tables and inline styles. The style element only adds the dark colors. !}
+{@String locale}
 {@String displayName}
-{@String username}
-{@Long expiresInMinutes}
 {@String shortUrl}
 {@String backendUrl}
 <!DOCTYPE html>
-<html lang="de">
+<html lang="{locale}">
 <head>
     <meta charset="UTF-8"/>
-    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-    <title>FlavorMate</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <meta name="color-scheme" content="light dark"/>
+    <meta name="supported-color-schemes" content="light dark"/>
+    <title>{#insert title}FlavorMate{/insert}</title>
+    <style>
+        @media (prefers-color-scheme: dark) {
+            .page { background-color: #12140e !important; }
+            .card { background-color: #1e201a !important; }
+            .text, .title { color: #e2e3d8 !important; }
+            .muted { color: #c5c8ba !important; }
+            .link { color: #b0d18b !important; }
+            .button { background-color: #b0d18b !important; }
+            .button-text { color: #1e3702 !important; }
+            .alert { background-color: #93000a !important; }
+            .alert-text { color: #ffdad6 !important; }
+        }
+    </style>
 </head>
-
-<body style="margin: 0; font-family: Arial, 'Helvetica Neue', Helvetica, sans-serif; line-height: 1.5; background-color: #f2f4f6;">
-<!-- Wrapper table for better email client compatibility -->
-<table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #f2f4f6;">
-    <tr>
-        <td align="center" style="padding: 20px;">
-            <!-- Main content table -->
-            <table width="600" cellpadding="0" cellspacing="0" border="0"
-                   style="background-color: #ffffff; max-width: 600px;">
-                <!-- Header -->
-                <tr>
-                    <td align="center" style="background-color: #f2f4f6; padding: 16px;">
-                        <table cellpadding="0" cellspacing="0" border="0">
-                            <tr>
-                                <td align="center">
-                                    <img
-                                            alt="FlavorMate Logo"
-                                            style="width: 48px; height: 48px; display: block;"
-                                            src="{backendUrl}/icons/icon.png"
-                                    />
-                                </td>
-                            </tr>
-                            <tr>
-                                <td align="center"
-                                    style="font-size: 24px; font-weight: bold; color: #000000; padding-top: 8px;">
-                                    FlavorMate
-                                </td>
-                            </tr>
-                        </table>
-                    </td>
-                </tr>
-
-                {#insert body} No body! {/insert}
-
-                <!-- Footer -->
-                <tr>
-                    <td align="center"
-                        style="background-color: #f2f4f6; padding: 16px; font-size: 14px; color: #74787e;">
-                        &copy; 2024 - 2025
-                        <a href="https://flavormate.de" target="_blank" style="color: #8bc34a; text-decoration: none;">
-                            FlavorMate
-                        </a>
-                    </td>
-                </tr>
-            </table>
-        </td>
-    </tr>
+<body class="page" style="margin:0;padding:0;background-color:#f9faef;font-family:'Google Sans Flex',Roboto,'Helvetica Neue',Arial,sans-serif;">
+<div style="display:none;max-height:0;overflow:hidden;">{#insert text}{/insert}</div>
+<table role="presentation" class="page" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f9faef" style="background-color:#f9faef;">
+<tr><td align="center" style="padding:24px 16px;">
+    <!--[if mso]><table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;">
+        <tr><td align="center" style="padding:0 0 24px;">
+            <img src="{backendUrl}/icons/icon.png" width="48" height="48" alt="FlavorMate" style="display:block;border:0;"/>
+        </td></tr>
+        <tr><td class="card" bgcolor="#eeefe4" style="border-radius:28px;background-color:#eeefe4;padding:32px 24px;text-align:left;font-family:'Google Sans Flex',Roboto,'Helvetica Neue',Arial,sans-serif;">
+            <h1 class="title" style="margin:0 0 24px;font-size:24px;line-height:32px;font-weight:bold;text-align:center;color:#1a1c16;">{#insert title}FlavorMate{/insert}</h1>
+            <p class="text" style="margin:0 0 16px;font-size:16px;line-height:24px;color:#1a1c16;">{msg:mail_greeting(displayName)}</p>
+            <p class="text" style="margin:0 0 16px;font-size:16px;line-height:24px;color:#1a1c16;">{#insert text}{/insert}</p>
+            {#if shortUrl??}
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" style="padding:8px 0 24px;">
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td class="button" align="center" bgcolor="#4b662c" style="border-radius:24px;background-color:#4b662c;">
+                    <a class="button-text" href="{shortUrl}" style="display:inline-block;padding:14px 28px;font-size:16px;line-height:20px;font-weight:bold;color:#ffffff;text-decoration:none;">{#insert button}{/insert}</a>
+                </td></tr></table>
+            </td></tr></table>
+            {/if}
+            {#insert notes}{/insert}
+            {#if shortUrl??}
+            <p class="muted" style="margin:0;font-size:14px;line-height:20px;color:#44483d;">{msg:mail_linkFallback}<br/><a class="link" href="{shortUrl}" style="color:#4b662c;word-break:break-all;">{shortUrl}</a></p>
+            {/if}
+        </td></tr>
+        <tr><td class="muted" align="center" style="padding:24px 8px 0;font-size:14px;line-height:20px;color:#44483d;font-family:'Google Sans Flex',Roboto,'Helvetica Neue',Arial,sans-serif;">
+            {msg:mail_automatic}<br/>
+            &copy; 2024 - 2026 <a class="link" href="https://flavormate.de" style="color:#4b662c;">FlavorMate</a>
+        </td></tr>
+    </table>
+    <!--[if mso]></td></tr></table><![endif]-->
+</td></tr>
 </table>
 </body>
 </html>

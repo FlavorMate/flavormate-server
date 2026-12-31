@@ -1,0 +1,117 @@
+/* Pages with a single message or form, such as setting a new password */
+main {
+  align-items: center;
+  justify-content: center;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: 28rem;
+  padding: 2rem 1.5rem;
+  border-radius: 1.75rem;
+  background-color: var(--surface-container-low);
+}
+
+.card h1 {
+  font-size: 1.5rem;
+  line-height: 2rem;
+}
+
+.card p {
+  line-height: 1.25rem;
+}
+
+.card :is(h1, p) {
+  text-wrap: balance;
+}
+
+.intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.emblem {
+  display: grid;
+  place-items: center;
+  inline-size: 4rem;
+  block-size: 4rem;
+  border-radius: 1.25rem;
+  color: var(--on-primary-container);
+  background-color: var(--primary-container);
+}
+
+.emblem.failed {
+  color: var(--on-error-container);
+  background-color: var(--error-container);
+}
+
+.emblem > svg.icon {
+  inline-size: 2rem;
+  block-size: 2rem;
+}
+
+/* Password form */
+.field.border.large > input {
+  padding-inline-end: 3.5rem;
+}
+
+.field > .reveal {
+  position: absolute;
+  inset: 0.25rem 0.25rem auto auto;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  inline-size: 3rem;
+  block-size: 3rem;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  color: var(--on-surface-variant);
+  background: none;
+  cursor: pointer;
+}
+
+.field > .reveal[aria-pressed="true"] {
+  color: var(--primary);
+}
+
+.rules {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.rules > li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  line-height: 1.5rem;
+  color: var(--on-surface-variant);
+}
+
+.rules > .met {
+  color: var(--on-surface);
+}
+
+.rules > .met > svg {
+  color: var(--primary);
+}
+
+.rules.checked > li:not(.met) {
+  color: var(--error);
+}
+
+.submit {
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: 3rem;
+  margin: 0;
+  font-size: 1rem;
+}

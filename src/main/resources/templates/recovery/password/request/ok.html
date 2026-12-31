@@ -1,10 +1,12 @@
-{#include layouts/main} {#body}
-<section class="content">
-  <p class="h4 text-primary">{msg:passwordRecoverySuccess_title}</p>
-  <p>
-    {msg:passwordRecoverySuccess_hint1}
-    <br />
-    {msg:passwordRecoverySuccess_hint2}
-  </p>
+{#include layouts/card}
+{#title}{msg:passwordRecoverySuccess_title}{/title}
+{#card}
+<section class="card">
+    <div class="intro">
+        <span class="emblem"><svg class="icon" aria-hidden="true"><use href="#check"/></svg></span>
+        <h1>{msg:passwordRecoverySuccess_title}</h1>
+        <p class="hint">{msg:passwordRecoverySuccess_hint}</p>
+    </div>
 </section>
-{/body} {/include}
+{/card}
+{/include}

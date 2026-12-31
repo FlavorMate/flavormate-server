@@ -70,6 +70,10 @@ With the [Share feature](../configuration/features.md#share), every user can cre
 including recipes of other users. The link opens a page with the recipe and its images. It shows the current state of the
 recipe, not the state at the time it was shared.
 
+The page looks like the recipe in the app. Visitors can change the serving, which also scales
+the amounts in the instructions, check off steps, and open the recipe in the app. The page shows the display name of the
+owner, but not the username. Ratings and nutrition are only visible in the app.
+
 Each request creates a new link. A link stops working when
 
 - it expires, by default after 1800 days,

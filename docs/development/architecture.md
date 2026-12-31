@@ -95,3 +95,27 @@ The tables are described in [Data model](data-model.md).
 Emails and public pages are Qute templates in `src/main/resources/templates`. Their texts are declared in
 `AppMessages.kt` and translated in `messages/msg.properties` (English) and `messages/msg_de.properties` (German). See
 [Translations](translations.md).
+
+All pages follow the design of the app. They are built with [Beer CSS](https://www.beercss.com), a CSS
+framework for Material 3 Expressive. All files are part of the server, nothing is loaded from other hosts:
+
+| File                               | Content                                                                    |
+|------------------------------------|----------------------------------------------------------------------------|
+| `templates/layouts/material.html`  | The frame around every page                                                |
+| `templates/layouts/card.html`      | The frame of pages with a single card, such as setting a password. Contains their icons |
+| `templates/links/invalid.html`     | The page for links that no longer work, see below                          |
+| `templates/share/recipe.html`      | The page of a shared recipe                                                |
+| `templates/share/icons.html`       | Its icons, as SVG symbols                                                  |
+| `META-INF/resources/beercss-*/`    | Beer CSS, unchanged                                                        |
+| `META-INF/resources/css/theme.css` | The colors, taken from the default color scheme of the app                 |
+| `META-INF/resources/css/page.css`  | The layout of all pages                                                    |
+| `META-INF/resources/css/card.css`, `recipe.css` | What only these pages need                                    |
+| `META-INF/resources/js/recipe.js`  | Scales the amounts and checks off steps. The page is readable without it   |
+| `META-INF/resources/js/password.js` | Shows which requirements a password meets. Without it, the browser checks them |
+
+If somebody opens a link of a mail that was used or has expired, `InvalidLinkPageService` replaces the JSON error with
+a page. It does this only for requests that ask for `text/html`, like browsers do.
+
+Mails consist of an HTML and a text template with the same name, for example `registration/welcome.html` and
+`welcome.txt`, inside `layouts/email.html` and `layouts/email.txt`. Send them with `TemplateService.createMail`. Mail
+programs ignore most of CSS, so the HTML uses tables and inline styles.

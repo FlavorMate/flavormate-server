@@ -10,6 +10,7 @@ import de.flavormate.testing.createDraft
 import de.flavormate.testing.createRecipe
 import de.flavormate.testing.fillDraft
 import de.flavormate.testing.getRecipe
+import de.flavormate.testing.givenJson
 import de.flavormate.testing.givenToken
 import de.flavormate.testing.login
 import de.flavormate.testing.publishDraft
@@ -75,7 +76,9 @@ class SharedPagesTest {
     val sharePage = getPage(getShareUrl(token, recipeId))
     val bringPage = getPage(create(token, "/v3/bring/$recipeId"))
 
-    assertThat(sharePage.substringAfter("<body")).contains(cover).doesNotContain(last, first)
+    val body = sharePage.substringAfter("<body")
+    assertThat(listOf(first, last, cover).sortedBy { body.indexOf(it) })
+      .containsExactly(cover, last, first)
     for (page in listOf(sharePage, bringPage)) {
       val json =
         page.substringAfter("""<script type="application/ld+json">""").substringBefore("</script>")
@@ -100,6 +103,47 @@ class SharedPagesTest {
       .then()
       .statusCode(200)
       .body(containsString("$amount g"))
+  }
+
+  @Test
+  fun `amounts in instructions can be scaled`() {
+    val token = login(accounts.create()).access
+    val instructions = listOf("Add [[250]] g and [[0,5]] l, not [[some]]")
+
+    assertThat(getPage(getShareUrl(token, createRecipe(token, instructions = instructions))))
+      .contains(
+        """Add <span data-scale="250.0">250</span> g and """ +
+          """<span data-scale="0.5">0.50</span> l, not [[some]]""",
+      )
+  }
+
+  @Test
+  fun `the share page shows only the display name of the owner`() {
+    val account = accounts.create()
+    val token = login(account).access
+    givenJson(token, mapOf("displayName" to "Anna Example"))
+      .put("/v3/accounts/${account.id}")
+      .then()
+      .statusCode(204)
+
+    assertThat(getPage(getShareUrl(token, createRecipe(token))))
+      .contains("Anna Example")
+      .doesNotContain(account.username)
+  }
+
+  @Test
+  fun `the files of the share page exist`() {
+    val token = login(accounts.create()).access
+    val page = getPage(getShareUrl(token, createRecipe(token)))
+    val files =
+      Regex("""(?:href|src)="($SERVER_URL/[^"]+\.(?:css|js|png))"""").findAll(page).toList()
+
+    assertThat(files).hasSizeGreaterThanOrEqualTo(6)
+    files.forEach { getPage(it.groupValues[1]) }
+
+    val fonts = Regex("""url\("\.\.(/fonts/[^"]+)"\)""").findAll(getPage("/css/font.css")).toList()
+    assertThat(fonts).isNotEmpty()
+    fonts.forEach { given().get(it.groupValues[1]).then().statusCode(200) }
   }
 
   @ParameterizedTest

@@ -1,0 +1,5 @@
+{@String username}
+{#include layouts/email.txt}
+{#text}{msg:emailChangedMail_text(username)}{/text}
+{#notes}{msg:emailChangedMail_notYou}{/notes}
+{/include}

@@ -1,0 +1,16 @@
+{@String displayName}
+{@String shortUrl}
+{msg:mail_greeting(displayName)}
+
+{#insert text}{/insert}
+{#if shortUrl??}
+
+{#insert button}{/insert}:
+{shortUrl}
+{/if}
+
+{#insert notes}{/insert}
+
+-- 
+{msg:mail_automatic}
+FlavorMate, https://flavormate.de

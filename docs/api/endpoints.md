@@ -205,6 +205,9 @@ belong to the feature of the same name.
 | `GET /v3/recovery/password/reset/{token}`      | Page to set a new password                                   |
 | `POST /v3/recovery/password/reset/{token}`     | Sets it. Takes the form field `password`                     |
 
+If a short link or a link of a mail no longer works, requests with `Accept: text/html` get a page instead of the
+[JSON error](errors.md). The status is the same.
+
 ## WebSockets
 
 | Path                       | Purpose                                                                |

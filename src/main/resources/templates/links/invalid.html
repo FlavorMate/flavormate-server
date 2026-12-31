@@ -1,0 +1,13 @@
+{@String hint}
+{#include layouts/card}
+{#title}{msg:linkInvalid_title}{/title}
+{#card}
+<section class="card">
+    <div class="intro">
+        <span class="emblem failed"><svg class="icon" aria-hidden="true"><use href="#alert"/></svg></span>
+        <h1>{msg:linkInvalid_title}</h1>
+        <p class="hint">{hint}</p>
+    </div>
+</section>
+{/card}
+{/include}

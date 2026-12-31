@@ -20,9 +20,10 @@ These features are off by default. Turn one on by setting its variable to `true`
 
 A new account can log in only after both of these steps:
 
-1. The user opens the verification link from the email the server sends. This needs a working
+1. The user confirms the email address with the link in the email the server sends. This needs a working
    [mail configuration](environment.md#mail).
-2. An admin [activates the account](../administration/accounts.md).
+2. An admin [activates the account](../administration/accounts.md). The email and the page behind the link tell the user
+   about this step. The server does not tell the admins about new accounts.
 
 The link is valid for 5 minutes by default, see `FLAVORMATE_AUTH_VERIFY_TOKEN_DURATION`. If it has expired, the user can
 register again with the same username and email address.
@@ -31,6 +32,9 @@ register again with the same username and email address.
 
 The server emails a link to a page where the user sets a new password. This also needs a working
 [mail configuration](environment.md#mail).
+
+The link works once and is valid for 5 minutes by default, see `FLAVORMATE_AUTH_RESET_TOKEN_DURATION`. After that, it
+leads to a page that asks the user to request a new one.
 
 ## Share
 

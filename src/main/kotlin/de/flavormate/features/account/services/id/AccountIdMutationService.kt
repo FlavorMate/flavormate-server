@@ -21,7 +21,6 @@ import de.flavormate.shared.services.TransactionService
 import de.flavormate.utils.ValidatorUtils
 import io.quarkus.elytron.security.common.BcryptUtil
 import io.quarkus.logging.Log
-import io.quarkus.mailer.Mail
 import io.quarkus.mailer.reactive.ReactiveMailer
 import io.quarkus.qute.Location
 import io.quarkus.qute.Template
@@ -39,7 +38,9 @@ class AccountIdMutationService(
   private val templateService: TemplateService,
   private val transactionService: TransactionService,
 ) {
-  @Location("account/emailChanged.html") private lateinit var emailChangedTemplate: Template
+  @Location("account/emailChanged.html") private lateinit var emailChangedHtml: Template
+
+  @Location("account/emailChanged.txt") private lateinit var emailChangedText: Template
 
   fun putAccountsId(
     id: String,
@@ -139,16 +140,13 @@ class AccountIdMutationService(
     account: AccountEntity,
     oldEmail: String,
   ) {
-    val data =
-      mutableMapOf<String, Any?>(
-        "displayName" to account.displayName,
-        "username" to account.username,
-      )
     val mail =
-      Mail.withHtml(
-        oldEmail,
-        templateService.getMessage { it.emailChangedMail_subject() },
-        templateService.handleTemplate(emailChangedTemplate, data).render(),
+      templateService.createMail(
+        recipient = oldEmail,
+        subject = { it.emailChangedMail_subject() },
+        html = emailChangedHtml,
+        text = emailChangedText,
+        data = mapOf("displayName" to account.displayName, "username" to account.username),
       )
 
     transactionService.initialize()

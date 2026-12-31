@@ -1,0 +1,96 @@
+/* Shared by all public pages. Measures of the app, everything else comes from Beer CSS. */
+body {
+  --space: 1rem;
+
+  font-size: 0.875rem;
+  letter-spacing: normal;
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space);
+  padding: var(--space);
+}
+
+main * {
+  margin-block: 0 !important;
+}
+
+svg.icon {
+  flex: none;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  fill: currentcolor;
+}
+
+/* Top app bar */
+body > header {
+  grid-template-columns: 3rem minmax(0, 1fr) 3rem;
+  align-items: center;
+  background-color: var(--surface);
+  transition: background-color var(--speed2);
+}
+
+body > header.scrolled {
+  background-color: var(--surface-container);
+}
+
+body > header img {
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+}
+
+body > header .title {
+  font-size: 1.375rem;
+  line-height: 1.75rem;
+}
+
+.title,
+h1 {
+  font-weight: 700;
+  text-align: center;
+}
+
+/* Typography */
+h1,
+h2 {
+  font-size: 1.75rem;
+  line-height: 2.25rem;
+  overflow-wrap: anywhere;
+}
+
+h2 {
+  font-weight: 500;
+  text-align: center;
+}
+
+h3 {
+  font-size: 1.375rem;
+  font-weight: 500;
+  line-height: 1.75rem;
+  text-align: center;
+}
+
+.hint {
+  color: var(--on-surface-variant);
+  text-align: center;
+}
+
+footer {
+  display: block;
+  min-block-size: 0;
+  padding-block: var(--space);
+  text-align: center;
+  color: var(--on-surface-variant);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}

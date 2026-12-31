@@ -48,11 +48,13 @@ class RegistrationTest {
     register(username, email).then().statusCode(200)
     requestLogin(username, NEW_PASSWORD).then().statusCode(401)
 
+    val path = verificationPath(email)
     given()
-      .get(verificationPath(email))
+      .get(path)
       .then()
       .statusCode(200)
-      .body(containsString("Account was successfully activated!"))
+      .body(containsString("Email address confirmed"))
+      .body(containsString("An admin still has to activate your account"))
       .body(not(containsStringIgnoringCase("password")))
     requestLogin(username, NEW_PASSWORD).then().statusCode(401)
 
@@ -62,6 +64,30 @@ class RegistrationTest {
       .then()
       .statusCode(204)
     requestLogin(username, NEW_PASSWORD).then().statusCode(200)
+    given().get(path).then().statusCode(200).body(containsString("You can now log in"))
+  }
+
+  @Test
+  fun `the mail has a text version with the link`() {
+    val username = "new-${UUID.randomUUID()}"
+    val email = "$username@example.org"
+    register(username, email).then().statusCode(200)
+
+    assertThat(mailbox.getMailsSentTo(email).single().text)
+      .contains("Hi $username,", "an admin still has to activate your account")
+      .contains(SERVER_URL + mailbox.linkSentTo(email))
+      .doesNotContain("<", "&")
+  }
+
+  @Test
+  fun `browsers show a page if the link is invalid`() {
+    given()
+      .header("Accept", "text/html")
+      .get("/v3/registration/verify/unknown")
+      .then()
+      .statusCode(401)
+      .contentType(ContentType.HTML)
+      .body(containsString("Please register again"))
   }
 
   @Test

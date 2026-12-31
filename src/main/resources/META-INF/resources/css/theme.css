@@ -1,0 +1,80 @@
+/* The default color scheme of the app: FlexTones.material with the seed color #7db73b */
+:root {
+  color-scheme: light dark;
+}
+
+body {
+  --primary: #4b662c;
+  --on-primary: #ffffff;
+  --primary-container: #cceda4;
+  --on-primary-container: #344e16;
+  --secondary: #57624a;
+  --on-secondary: #ffffff;
+  --secondary-container: #dbe7c8;
+  --on-secondary-container: #404a33;
+  --tertiary: #386663;
+  --on-tertiary: #ffffff;
+  --tertiary-container: #bbece8;
+  --on-tertiary-container: #1f4e4c;
+  --error: #ba1a1a;
+  --on-error: #ffffff;
+  --error-container: #ffdad6;
+  --on-error-container: #93000a;
+  --background: #f9faef;
+  --on-background: #1a1c16;
+  --surface: #f9faef;
+  --on-surface: #1a1c16;
+  --surface-variant: #e2e3d8;
+  --on-surface-variant: #44483d;
+  --outline: #75796c;
+  --outline-variant: #c5c8ba;
+  --inverse-surface: #2f312a;
+  --inverse-on-surface: #f0f2e6;
+  --inverse-primary: #b0d18b;
+  --surface-dim: #d9dbd0;
+  --surface-bright: #f9faef;
+  --surface-container-lowest: #ffffff;
+  --surface-container-low: #f3f5e9;
+  --surface-container: #eeefe4;
+  --surface-container-high: #e8e9de;
+  --surface-container-highest: #e2e3d8;
+}
+
+@media (prefers-color-scheme: dark) {
+  body {
+    --primary: #b0d18b;
+    --on-primary: #1e3702;
+    --primary-container: #344e16;
+    --on-primary-container: #cceda4;
+    --secondary: #bfcbad;
+    --on-secondary: #2a331e;
+    --secondary-container: #404a33;
+    --on-secondary-container: #dbe7c8;
+    --tertiary: #a0cfcc;
+    --on-tertiary: #003735;
+    --tertiary-container: #1f4e4c;
+    --on-tertiary-container: #bbece8;
+    --error: #ffb4ab;
+    --on-error: #690005;
+    --error-container: #93000a;
+    --on-error-container: #ffdad6;
+    --background: #12140e;
+    --on-background: #e2e3d8;
+    --surface: #12140e;
+    --on-surface: #e2e3d8;
+    --surface-variant: #33362e;
+    --on-surface-variant: #c5c8ba;
+    --outline: #8e9285;
+    --outline-variant: #44483d;
+    --inverse-surface: #e2e3d8;
+    --inverse-on-surface: #2f312a;
+    --inverse-primary: #4b662c;
+    --surface-dim: #12140e;
+    --surface-bright: #373a33;
+    --surface-container-lowest: #0c0f09;
+    --surface-container-low: #1a1c16;
+    --surface-container: #1e201a;
+    --surface-container-high: #282b24;
+    --surface-container-highest: #33362e;
+  }
+}

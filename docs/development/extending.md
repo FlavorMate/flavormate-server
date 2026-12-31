@@ -46,7 +46,7 @@ If the field should also be imported, exported or shown on shared pages, continu
 - the importer of **every** plugin, because `IERecipeDraft` has no default values. Pass `null` in plugins that do not
   support the field, otherwise the build fails
 - the model and exporter of each plugin that supports it
-- `SharedRecipe`, `SharedRecipeMapper` and `templates/share/recipe.html`
+- `SharedRecipe`, `SharedRecipeMapper` and `templates/share/recipe.html`, plus `recipe.js` if it depends on the serving
 
 !!! danger "Keep old FlavorMate exports readable"
 

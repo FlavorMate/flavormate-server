@@ -1,0 +1,6 @@
+{@Long expiresInMinutes}
+{#include layouts/email.txt}
+{#text}{msg:verifyMail_text}{/text}
+{#button}{msg:verifyMail_button}{/button}
+{#notes}{msg:verifyMail_notes(expiresInMinutes)}{/notes}
+{/include}
