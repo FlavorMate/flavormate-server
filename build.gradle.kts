@@ -63,7 +63,7 @@ dependencies {
 
 group = "de.flavormate"
 
-version = "7.0.0"
+version = "7.1.0"
 
 java {
   sourceCompatibility = JavaVersion.VERSION_25
