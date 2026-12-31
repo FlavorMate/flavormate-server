@@ -6,24 +6,6 @@ import io.quarkus.qute.i18n.MessageBundle
 @Suppress("ktlint:standard:function-naming")
 @MessageBundle
 interface AppMessages {
-  // Error page
-  fun error_title(): String
-
-  fun error_hint(): String
-
-  fun error_openFlavormate(): String
-
-  // Bring page
-  fun bring_title(): String
-
-  fun bring_hint1(): String
-
-  fun bring_hint2(): String
-
-  fun bring_promotion(input: String): String
-
-  fun bring_promotionUrl(): String
-
   // Password Recovery
   fun passwordRecovery_title(): String
 

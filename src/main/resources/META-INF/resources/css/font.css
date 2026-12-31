@@ -20,12 +20,6 @@
   src: url("../fonts/Google_Sans_Flex/GoogleSansFlex_24pt-Bold.woff2")
     format("woff2");
 }
-@font-face {
-  font-family: "Google Sans Code";
-  font-weight: 300 800;
-  font-display: swap;
-  src: url("../fonts/Google_Sans_Code/GoogleSansCode-VariableFont_wght.ttf");
-}
 
 body {
   --font: "Google Sans Flex", system-ui, sans-serif;
