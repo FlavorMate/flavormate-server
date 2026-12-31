@@ -1,0 +1,343 @@
+/* Measures of the recipe view of the app. Everything else comes from Beer CSS. */
+body {
+  --space: 1rem;
+
+  font-size: 0.875rem;
+  letter-spacing: normal;
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space);
+  padding: var(--space);
+}
+
+main * {
+  margin-block: 0 !important;
+}
+
+svg.icon {
+  flex: none;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  fill: currentcolor;
+}
+
+.chip > svg.icon {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  color: var(--primary);
+}
+
+/* Top app bar */
+body > header {
+  grid-template-columns: 3rem minmax(0, 1fr) 3rem;
+  align-items: center;
+  background-color: var(--surface);
+  transition: background-color var(--speed2);
+}
+
+body > header.scrolled {
+  background-color: var(--surface-container);
+}
+
+body > header img {
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+}
+
+body > header .title {
+  font-size: 1.375rem;
+  line-height: 1.75rem;
+}
+
+.title,
+h1 {
+  font-weight: 700;
+  text-align: center;
+}
+
+/* Typography */
+h1,
+h2 {
+  font-size: 1.75rem;
+  line-height: 2.25rem;
+  overflow-wrap: anywhere;
+}
+
+h2 {
+  font-weight: 500;
+  text-align: center;
+}
+
+h3 {
+  font-size: 1.375rem;
+  font-weight: 500;
+  line-height: 1.75rem;
+  text-align: center;
+}
+
+.description {
+  text-align: center;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* Sections, next to each other on wide screens */
+.columns {
+  display: grid;
+  gap: var(--space);
+}
+
+.columns > * {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space);
+  min-inline-size: 0;
+}
+
+.columns > * + * {
+  border-block-start: 0.0625rem solid var(--outline-variant);
+  border-radius: 0;
+  padding-block-start: var(--space);
+}
+
+.columns.hero > * {
+  border: none;
+  padding: 0;
+}
+
+.wrap {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space);
+}
+
+.group + .group {
+  padding-block-start: var(--space);
+}
+
+.chip {
+  block-size: auto;
+  min-block-size: 2rem;
+  max-inline-size: 100%;
+  padding-block: 0.25rem;
+  color: var(--on-surface);
+  overflow-wrap: anywhere;
+}
+
+/* Images */
+.columns > .photos {
+  flex-direction: row;
+  gap: 0.5rem;
+  block-size: 15.625rem;
+  border-radius: 1.75rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+}
+
+.photos > a {
+  flex: 0 0 85%;
+  border-radius: 1.75rem;
+  overflow: hidden;
+  scroll-snap-align: start;
+}
+
+.photos > a:only-child {
+  flex-basis: 100%;
+}
+
+.photos > a:focus-visible {
+  outline-offset: -0.25rem;
+}
+
+.photos img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+/* Buttons */
+.wide {
+  inline-size: 15.625rem;
+  box-sizing: border-box;
+}
+
+.hint {
+  color: var(--on-surface-variant);
+  text-align: center;
+}
+
+.serving {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-block-size: 2.5rem;
+}
+
+/* Ingredients */
+.ingredients {
+  table-layout: fixed;
+}
+
+.ingredients :is(th, td) {
+  padding: 0.875rem 0.5rem;
+  line-height: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+.ingredients th {
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.ingredients tr > :first-child {
+  inline-size: 30%;
+  text-align: end;
+}
+
+.ingredients tr > * {
+  border-color: var(--outline-variant) !important;
+}
+
+/* Instructions */
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space);
+  padding: 0;
+  list-style: none;
+}
+
+.steps > li {
+  display: flex;
+  align-items: center;
+  gap: var(--space);
+}
+
+.steps > li > span {
+  min-inline-size: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.step {
+  flex: none;
+  inline-size: 2.5rem;
+  font-size: 1rem;
+  color: var(--on-primary-container);
+  background-color: var(--primary-container);
+}
+
+/* Beer CSS hides text in round buttons */
+.step[aria-pressed="false"] > span {
+  display: inline;
+}
+
+.step[aria-pressed="false"] > svg.icon,
+.step[aria-pressed="true"] > span {
+  display: none;
+}
+
+.step[aria-pressed="true"] {
+  color: var(--on-primary);
+  background-color: var(--primary);
+  border-radius: 0.75rem !important;
+}
+
+/* Author */
+.author {
+  display: flex;
+  align-items: center;
+  align-self: center;
+  gap: var(--space);
+  box-sizing: border-box;
+  inline-size: 15.625rem;
+  padding: 0.75rem;
+  border: 0.0625rem solid var(--outline-variant);
+  border-radius: 1.75rem;
+}
+
+.author > .avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border-radius: 50%;
+  color: var(--on-primary-container);
+  background-color: var(--primary-container);
+}
+
+.author > div {
+  min-inline-size: 0;
+}
+
+.author strong {
+  display: block;
+  font-size: 1rem;
+  color: var(--primary);
+}
+
+.columns .button {
+  align-self: center;
+}
+
+footer {
+  display: block;
+  min-block-size: 0;
+  padding-block: var(--space);
+  text-align: center;
+  color: var(--on-surface-variant);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* The app switches to its desktop layout at the same width */
+@media (width > 900px) {
+  .columns:has(> :nth-child(2)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: calc(var(--space) * 2);
+  }
+
+  .columns > * + * {
+    border-block-start: none;
+    border-inline-start: 0.0625rem solid var(--outline-variant);
+    padding-block-start: 0;
+    padding-inline-start: calc(var(--space) * 2);
+  }
+
+  .columns.hero > :last-child {
+    justify-content: space-evenly;
+  }
+
+  .columns > .photos {
+    block-size: 17.875rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+
+@media print {
+  body > header,
+  footer,
+  .serving > button,
+  .no-print {
+    display: none !important;
+  }
+}

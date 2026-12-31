@@ -124,8 +124,8 @@ spotless {
   }
   format("styling") {
     target("**/*.css", "**/*.js", "**/*.json", "**/*.yaml")
-    // Generated, see ApiDescriptionTest
-    targetExclude("docs/api/openapi.yaml")
+    // Generated, see ApiDescriptionTest, and libraries
+    targetExclude("docs/api/openapi.yaml", "src/main/resources/META-INF/resources/beercss-*/**")
     prettier()
   }
   kotlin {

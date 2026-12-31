@@ -112,9 +112,15 @@ interface AppMessages {
 
   fun recipe_ingredientsTitle(): String
 
-  fun recipe_instructionsTitle(): String
+  fun recipe_ingredientAmount(): String
 
-  fun recipe_informationTitle(): String
+  fun recipe_ingredient(): String
+
+  fun recipe_servingLess(): String
+
+  fun recipe_servingMore(): String
+
+  fun recipe_instructionsTitle(): String
 
   fun recipe_categoriesTitle(): String
 
@@ -122,15 +128,13 @@ interface AppMessages {
 
   fun recipe_publishedTitle(): String
 
-  fun recipe_versionTitle(): String
-
   fun recipe_openOriginal(): String
 
-  fun recipe_appHint1(): String
+  fun recipe_openInApp(): String
 
-  fun recipe_appHint2(): String
+  fun recipe_getApp(): String
 
-  fun recipe_appHint3(): String
+  fun recipe_appHint(): String
 
   // Course
   fun course_appetizer(): String

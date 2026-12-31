@@ -1,8 +1,34 @@
+/* Only these weights exist, others look like the nearest one */
 @font-face {
-  font-family: Roboto;
-  src: url(/fonts/Roboto-Regular.ttf);
+  font-family: "Google Sans Flex";
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/Google_Sans_Flex/GoogleSansFlex_24pt-Regular.woff2")
+    format("woff2");
+}
+@font-face {
+  font-family: "Google Sans Flex";
+  font-weight: 500;
+  font-display: swap;
+  src: url("../fonts/Google_Sans_Flex/GoogleSansFlex_24pt-Medium.woff2")
+    format("woff2");
+}
+@font-face {
+  font-family: "Google Sans Flex";
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/Google_Sans_Flex/GoogleSansFlex_24pt-Bold.woff2")
+    format("woff2");
+}
+@font-face {
+  font-family: "Google Sans Code";
+  font-weight: 300 800;
+  font-display: swap;
+  src: url("../fonts/Google_Sans_Code/GoogleSansCode-VariableFont_wght.ttf");
 }
 
 body {
-  font-family: Roboto;
+  --font: "Google Sans Flex", system-ui, sans-serif;
+
+  font-family: var(--font);
 }

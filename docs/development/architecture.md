@@ -95,3 +95,15 @@ The tables are described in [Data model](data-model.md).
 Emails and public pages are Qute templates in `src/main/resources/templates`. Their texts are declared in
 `AppMessages.kt` and translated in `messages/msg.properties` (English) and `messages/msg_de.properties` (German). See
 [Translations](translations.md).
+
+The page of a shared recipe follows the recipe view of the app. It is built with [Beer CSS](https://www.beercss.com), a CSS
+framework for Material 3 Expressive. All files are part of the server, nothing is loaded from other hosts:
+
+| File                               | Content                                                                    |
+|------------------------------------|----------------------------------------------------------------------------|
+| `templates/share/recipe.html`      | The page. `templates/layouts/material.html` is the frame around it         |
+| `templates/share/icons.html`       | The icons, as SVG symbols                                                  |
+| `META-INF/resources/beercss-*/`    | Beer CSS, unchanged                                                        |
+| `META-INF/resources/css/theme.css` | The colors, taken from the default color scheme of the app                 |
+| `META-INF/resources/css/recipe.css` | The layout                                                                |
+| `META-INF/resources/js/recipe.js`  | Scales the amounts and checks off steps. The page is readable without it   |
