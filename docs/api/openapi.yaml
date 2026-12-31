@@ -5828,7 +5828,7 @@ paths:
       - Version
 info:
   title: FlavorMate API
-  version: 7.0.0
+  version: 7.1.0
   license:
     name: AGPL-3.0
     url: https://www.gnu.org/licenses/agpl-3.0.html
