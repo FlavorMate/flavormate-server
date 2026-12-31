@@ -9,12 +9,12 @@ import de.flavormate.extensions.recovery.controllers.RecoveryController
 import de.flavormate.extensions.urlShortener.services.ShortenerService
 import de.flavormate.features.account.repositories.AccountRepository
 import de.flavormate.shared.services.AuthorizationDetails
+import de.flavormate.shared.services.InvalidLinkPageService
 import de.flavormate.shared.services.TemplateService
 import de.flavormate.shared.services.TransactionService
 import de.flavormate.utils.ValidatorUtils
 import io.quarkus.elytron.security.common.BcryptUtil
 import io.quarkus.logging.Log
-import io.quarkus.mailer.Mail
 import io.quarkus.mailer.reactive.ReactiveMailer
 import io.quarkus.qute.Location
 import io.quarkus.qute.Template
@@ -32,6 +32,7 @@ import org.jboss.resteasy.reactive.RestForm
  * @param accountRepository Repository for accessing account-related data.
  * @param authorizationDetails Provides details about the currently authenticated user.
  * @param flavorMateProperties Configuration of the server.
+ * @param invalidLinkPageService Service to render the page for links that no longer work.
  * @param mailer Service used to send emails.
  * @param sessionService Service to manage logins.
  * @param shortenerService Service to generate shortened URLs.
@@ -46,6 +47,7 @@ class RecoveryService(
   val accountRepository: AccountRepository,
   val authorizationDetails: AuthorizationDetails,
   val flavorMateProperties: FlavorMateProperties,
+  val invalidLinkPageService: InvalidLinkPageService,
   val mailer: ReactiveMailer,
   val sessionService: AuthSessionService,
   val shortenerService: ShortenerService,
@@ -57,11 +59,11 @@ class RecoveryService(
   @Location("recovery/password/request/recovery.html")
   private lateinit var recoveryTemplate: Template
 
-  @Location("recovery/password/request/email.html") private lateinit var emailTemplate: Template
+  @Location("recovery/password/request/email.html") private lateinit var emailHtml: Template
+
+  @Location("recovery/password/request/email.txt") private lateinit var emailText: Template
 
   @Location("recovery/password/request/ok.html") private lateinit var successTemplate: Template
-
-  @Location("recovery/password/request/error.html") private lateinit var failureTemplate: Template
 
   private val resetTokenExpiration
     get() = flavorMateProperties.auth().jwt().resetToken().duration()
@@ -91,22 +93,20 @@ class RecoveryService(
 
     val shortUrl = shortenerService.generateUrl(path, token)
 
-    val data =
-      mutableMapOf<String, Any?>(
-        "displayName" to account.displayName,
-        "username" to account.username,
-        "shortUrl" to shortUrl,
-        "expiresInMinutes" to resetTokenExpiration.toMinutes(),
-      )
-
-    val html = templateService.handleTemplate(emailTemplate, data).render()
-
     // Not to the address of the request, which may differ in its case and belong to somebody else
     val mail =
-      Mail.withHtml(
-        account.email,
-        templateService.getMessage { it.passwordRecoveryMail_subject() },
-        html,
+      templateService.createMail(
+        recipient = account.email,
+        subject = { it.passwordRecoveryMail_subject() },
+        html = emailHtml,
+        text = emailText,
+        data =
+          mapOf(
+            "displayName" to account.displayName,
+            "username" to account.username,
+            "shortUrl" to shortUrl,
+            "expiresInMinutes" to resetTokenExpiration.toMinutes(),
+          ),
       )
 
     transactionService.pendingOperations.add {
@@ -155,7 +155,7 @@ class RecoveryService(
 
       return templateService.handleTemplate(successTemplate)
     } catch (_: Exception) {
-      return templateService.handleTemplate(failureTemplate)
+      return invalidLinkPageService.render { it.linkInvalid_recoveryHint() }
     }
   }
 }

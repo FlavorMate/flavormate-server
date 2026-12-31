@@ -4,6 +4,7 @@ package de.flavormate.shared.services
 import de.flavormate.configuration.properties.FlavorMateProperties
 import de.flavormate.shared.enums.Language
 import de.flavormate.shared.resourceBundles.AppMessages
+import io.quarkus.mailer.Mail
 import io.quarkus.qute.Template
 import io.quarkus.qute.TemplateInstance
 import io.quarkus.qute.i18n.Localized
@@ -62,6 +63,24 @@ class TemplateService(
     data["locale"] = locale
     return template.data(data).setLocale(locale)
   }
+
+  /**
+   * Creates a mail with a version in plain text, for clients that do not show HTML and because spam
+   * filters expect one.
+   */
+  fun createMail(
+    recipient: String,
+    subject: (AppMessages) -> String,
+    html: Template,
+    text: Template,
+    data: Map<String, Any?>,
+  ): Mail =
+    Mail.withHtml(
+        recipient,
+        getMessage(subject),
+        handleTemplate(html, data.toMutableMap()).render(),
+      )
+      .setText(handleTemplate(text, data.toMutableMap()).render())
 
   /**
    * Retrieves a localized message based on the provided selector function.

@@ -91,7 +91,7 @@ Request a new password for the admin account, using the address from `FLAVORMATE
 
 ```bash
 curl -X PUT http://localhost:8080/v3/recovery/password/reset \
-  -H 'Content-Type: text/plain' -d 'admin@example.com'
+  -H 'Content-Type: application/json' -d '{"email": "admin@example.com"}'
 ```
 
 The mail appears on <http://localhost:8025>. Nothing is sent to the real address.

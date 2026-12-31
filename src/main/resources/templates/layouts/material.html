@@ -1,6 +1,5 @@
 {@String locale}
 {@String backendUrl}
-{@String ldJson}
 <!DOCTYPE html>
 <html lang="{locale}">
 <head>
@@ -10,9 +9,8 @@
     <link rel="stylesheet" href="{backendUrl}/beercss-5.0.4/beer.min.css"/>
     <link rel="stylesheet" href="{backendUrl}/css/theme.css"/>
     <link rel="stylesheet" href="{backendUrl}/css/font.css"/>
+    <link rel="stylesheet" href="{backendUrl}/css/page.css"/>
     {#insert head}{/insert}
-
-    <script type="application/ld+json">{ldJson.safe}</script>
 
     <title>{#insert title}FlavorMate{/insert}</title>
 </head>
@@ -20,7 +18,7 @@
 <body>
 <header class="fixed">
     <img alt="FlavorMate" src="{backendUrl}/icons/icon.png"/>
-    <div class="title truncate" aria-hidden="true">{#insert title}FlavorMate{/insert}</div>
+    <div class="title truncate" aria-hidden="true">{#insert heading}FlavorMate{/insert}</div>
 </header>
 <main class="responsive">{#insert body} No body! {/insert}</main>
 <footer>

@@ -304,8 +304,9 @@ class AccountTest {
       .statusCode(204)
 
     val mail = mailbox.getMailsSentTo(account.email).single()
-    assertThat(mail.subject).isEqualTo("FlavorMate - Deine E-Mail-Adresse wurde geändert")
+    assertThat(mail.subject).isEqualTo("FlavorMate: Deine E-Mail-Adresse wurde geändert")
     assertThat(mail.html).contains(account.username).doesNotContain(email)
+    assertThat(mail.text).contains(account.username, "Du warst das nicht?").doesNotContain(email)
     assertThat(mailbox.getMailsSentTo(email)).isEmpty()
   }
 

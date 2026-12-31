@@ -1,11 +1,14 @@
 {@de.flavormate.extensions.share.models.SharedRecipe recipe}
 {@String appUrl}
 {@String backendUrl}
+{@String ldJson}
 {#include layouts/material}
 {#title}{recipe.label}{/title}
+{#heading}{recipe.label}{/heading}
 {#head}
     <link rel="stylesheet" href="{backendUrl}/css/recipe.css"/>
     <script src="{backendUrl}/js/recipe.js" defer></script>
+    <script type="application/ld+json">{ldJson.safe}</script>
 {/head}
 {#body}
 {#include share/icons /}

@@ -10,6 +10,7 @@ fun MockMailbox.linkSentTo(email: String): String {
 
   return Regex("href=\"${Regex.escape(SERVER_URL)}(/s/[^\"]+)\"")
     .findAll(html)
+    .map { it.groupValues[1] }
+    .distinct()
     .single()
-    .groupValues[1]
 }

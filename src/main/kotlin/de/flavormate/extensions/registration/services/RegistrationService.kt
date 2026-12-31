@@ -11,7 +11,6 @@ import de.flavormate.shared.services.AccountCreateService
 import de.flavormate.shared.services.AuthorizationDetails
 import de.flavormate.shared.services.TemplateService
 import de.flavormate.utils.ValidatorUtils
-import io.quarkus.mailer.Mail
 import io.quarkus.mailer.Mailer
 import io.quarkus.qute.Location
 import io.quarkus.qute.Template
@@ -31,7 +30,9 @@ class RegistrationService(
   val accountCreateService: AccountCreateService,
   val flavorMateProperties: FlavorMateProperties,
 ) {
-  @Location("registration/welcome.html") private lateinit var emailTemplate: Template
+  @Location("registration/welcome.html") private lateinit var emailHtml: Template
+
+  @Location("registration/welcome.txt") private lateinit var emailText: Template
 
   @Location("registration/ok.html") private lateinit var successTemplate: Template
 
@@ -60,17 +61,19 @@ class RegistrationService(
 
     val shortUrl = shortenerService.generateUrl(path, token)
 
-    val data =
-      mutableMapOf<String, Any?>(
-        "displayName" to account.displayName,
-        "shortUrl" to shortUrl,
-        "expiresInMinutes" to verifyTokenExpiration.toMinutes(),
-      )
-
-    val html = templateService.handleTemplate(emailTemplate, data).render()
-
     val mail =
-      Mail.withHtml(account.email, templateService.getMessage { it.verifyMail_subject() }, html)
+      templateService.createMail(
+        recipient = account.email,
+        subject = { it.verifyMail_subject() },
+        html = emailHtml,
+        text = emailText,
+        data =
+          mapOf(
+            "displayName" to account.displayName,
+            "shortUrl" to shortUrl,
+            "expiresInMinutes" to verifyTokenExpiration.toMinutes(),
+          ),
+      )
 
     mailer.send(mail)
 
@@ -84,6 +87,9 @@ class RegistrationService(
 
     tokenService.revokeJWT(authorizationDetails.token)
 
-    return templateService.handleTemplate(successTemplate)
+    return templateService.handleTemplate(
+      successTemplate,
+      mutableMapOf("enabled" to account.enabled),
+    )
   }
 }

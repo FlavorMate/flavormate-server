@@ -27,9 +27,7 @@ interface AppMessages {
   // Password Recovery
   fun passwordRecovery_title(): String
 
-  fun passwordRecovery_hint1(): String
-
-  fun passwordRecovery_hint2(): String
+  fun passwordRecovery_hint(): String
 
   fun passwordRecovery_requirement1(): String
 
@@ -41,6 +39,8 @@ interface AppMessages {
 
   fun passwordRecovery_requirement5(): String
 
+  fun passwordRecovery_requirementMet(): String
+
   fun passwordRecovery_newPassword(): String
 
   fun passwordRecovery_showPassword(): String
@@ -50,50 +50,43 @@ interface AppMessages {
   // Password Recovery - OK
   fun passwordRecoverySuccess_title(): String
 
-  fun passwordRecoverySuccess_hint1(): String
+  fun passwordRecoverySuccess_hint(): String
 
-  fun passwordRecoverySuccess_hint2(): String
+  // Links that were used, deleted or have expired
+  fun linkInvalid_title(): String
 
-  // Password Recovery - Failed
-  fun passwordRecoveryFailed_title(): String
+  fun linkInvalid_hint(): String
 
-  fun passwordRecoveryFailed_hint1(): String
+  fun linkInvalid_recoveryHint(): String
 
-  fun passwordRecoveryFailed_hint2(): String
+  fun linkInvalid_registrationHint(): String
+
+  // All mails
+  fun mail_greeting(input: String): String
+
+  fun mail_linkFallback(): String
+
+  fun mail_automatic(): String
 
   // Password Recovery - Mail
   fun passwordRecoveryMail_subject(): String
 
-  fun passwordRecoveryMail_greeting1(input: String): String
+  fun passwordRecoveryMail_title(): String
 
-  fun passwordRecoveryMail_greeting2(input: String): String
+  fun passwordRecoveryMail_text(input: String): String
 
-  fun passwordRecoveryMail_username(input: String): String
+  fun passwordRecoveryMail_button(): String
 
-  fun passwordRecoveryMail_notYou(): String
-
-  fun passwordRecoveryMail_hint1(): String
-
-  fun passwordRecoveryMail_hint2(input: Long): String
-
-  fun passwordRecoveryMail_hint3(): String
-
-  fun passwordRecoveryMail_hint4(): String
-
-  fun passwordRecoveryMail_resetPassword(): String
+  fun passwordRecoveryMail_notes(input: Long): String
 
   // Email address changed - Mail
   fun emailChangedMail_subject(): String
 
-  fun emailChangedMail_greeting(input: String): String
+  fun emailChangedMail_title(): String
 
-  fun emailChangedMail_hint1(input: String): String
+  fun emailChangedMail_text(input: String): String
 
-  fun emailChangedMail_hint2(): String
-
-  fun emailChangedMail_hint3(): String
-
-  fun emailChangedMail_hint4(): String
+  fun emailChangedMail_notYou(): String
 
   // Public Recipe
   fun recipe_prepTime(): String
@@ -161,24 +154,18 @@ interface AppMessages {
   // Verify Mail
   fun verifyMail_subject(): String
 
-  fun verifyMail_greeting1(input: String): String
+  fun verifyMail_title(): String
 
-  fun verifyMail_greeting2(input: String): String
+  fun verifyMail_text(): String
 
-  fun verifyMail_hint1(): String
+  fun verifyMail_button(): String
 
-  fun verifyMail_hint2(input: Long): String
-
-  fun verifyMail_hint3(): String
-
-  fun verifyMail_hint4(): String
-
-  fun verifyMail_verifyAccount(): String
+  fun verifyMail_notes(input: Long): String
 
   // Verify Mail - OK
   fun verifyMailSuccess_title(): String
 
-  fun verifyMailSuccess_hint1(): String
+  fun verifyMailSuccess_approval(): String
 
-  fun verifyMailSuccess_hint2(): String
+  fun verifyMailSuccess_login(): String
 }

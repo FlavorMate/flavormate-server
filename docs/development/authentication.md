@@ -92,7 +92,8 @@ rights as small as possible.
 
 - Passwords are hashed with bcrypt.
 - Every new way to set a password or an email address has to call `ValidatorUtils.requireSecurePassword` or
-  `ValidatorUtils.requireEmail`. The page for resetting a password repeats the requirements in `recovery.html`.
+  `ValidatorUtils.requireEmail`. The page for resetting a password repeats the requirements in `recovery.html`, once for
+  `password.js` and once as `pattern`.
 - Client secrets of identity providers are encrypted with `FLAVORMATE_DB_ENCRYPTION_KEY`, because the server has to send
   them to the provider. `EncryptionService` uses AES-GCM, which rejects values that were changed in the database.
 - Tokens are stored as SHA-256 hashes.

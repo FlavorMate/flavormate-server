@@ -1,0 +1,7 @@
+{@String username}
+{@Long expiresInMinutes}
+{#include layouts/email.txt}
+{#text}{msg:passwordRecoveryMail_text(username)}{/text}
+{#button}{msg:passwordRecoveryMail_button}{/button}
+{#notes}{msg:passwordRecoveryMail_notes(expiresInMinutes)}{/notes}
+{/include}
